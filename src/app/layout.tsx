@@ -4,6 +4,7 @@ import "./globals.css";
 import { Toaster } from "react-hot-toast";
 import { Providers } from "@/components/shared/providers";
 import { Footer } from "@/components/shared/footer";
+import { CopilotChat } from "@/components/shared/CopilotChat";
 
 const nunito = Nunito({
   subsets: ["cyrillic"],
@@ -29,6 +30,7 @@ export default function RootLayout({
           <div className="flex-1">{children}</div>
           <Footer />
           <Toaster />
+          <CopilotChat />
         </Providers>
       </body>
     </html>
