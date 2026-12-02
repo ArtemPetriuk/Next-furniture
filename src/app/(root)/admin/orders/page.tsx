@@ -94,6 +94,16 @@ export default async function OrdersPage() {
                             <span className="text-xs text-gray-500">
                               Wariant: {item.productItem?.options || "Standard"}
                             </span>
+                            {item.colors?.[0] && (
+                              <span className="flex items-center gap-1 text-xs text-gray-500">
+                                Kolor:
+                                <span
+                                  className="inline-block h-2.5 w-2.5 rounded-full border border-gray-200"
+                                  style={{ backgroundColor: item.colors[0].hex }}
+                                />
+                                {item.colors[0].name}
+                              </span>
+                            )}
                             {/* Opcjonalnie: Jeśli są dodatki (np. montaż) */}
                             {item.additionally &&
                               item.additionally.length > 0 && (

@@ -43,6 +43,7 @@ export const ProductForm: React.FC<Props> = ({
       await addCartItem({
         productItemId: itemId,
         additionally,
+        colorId,
       });
 
       toast.success(product.name + " dodano do koszyka");
