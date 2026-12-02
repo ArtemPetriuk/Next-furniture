@@ -53,6 +53,7 @@ export const CheckoutCart: React.FC<Props> = ({
           const details = getCartItemDetails(
             item.additionally as Additionally[],
             item.productItem.options,
+            item.color?.name,
           );
 
           return (
