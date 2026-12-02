@@ -2,6 +2,7 @@ import {
   Cart,
   CartItem,
   Additionally,
+  Color,
   Product,
   ProductItem,
 } from "@prisma/client";
@@ -11,6 +12,7 @@ export type CartItemDTO = CartItem & {
     product: Product;
   };
   additionally: Additionally[];
+  colors?: Color[];
 };
 
 export interface CartDTO extends Cart {
@@ -20,6 +22,7 @@ export interface CartDTO extends Cart {
 export interface CreateCartItemValues {
   productItemId: number;
   additionally?: number[];
+  colorId?: number; // вибраний колір (Color.id), має належати товару
   options?: Record<string, any>;
   quantity?: number; // <- тепер поле quantity дозволене
 }

@@ -105,6 +105,7 @@ export const CartDrawer: React.FC<React.PropsWithChildren> = ({ children }) => {
                       details={getCartItemDetails(
                         item.additionally as Additionally[],
                         item.productItem.options,
+                        item.color?.name,
                       )}
                       disabled={item.disabled}
                       name={item.name}

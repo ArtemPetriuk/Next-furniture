@@ -1,230 +1,971 @@
 "use client";
 
+import React from "react";
 import {
   CopilotKit,
   useCopilotAction,
   useCopilotReadable,
-} from "@copilotkit/react-core"; // 🔥 Додали useCopilotReadable
+} from "@copilotkit/react-core";
 import { CopilotPopup } from "@copilotkit/react-ui";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import "@copilotkit/react-ui/styles.css";
-import { useCartStore } from "./store/cart";
+import "./copilot/copilot-chat.css";
 import toast from "react-hot-toast";
+import { useCartStore } from "./store/cart";
+import type { CartStateItem } from "@/lib/get-cart-details";
 import { toggleFavorite } from "@/app/actions/toggle-favorite";
+import {
+  ActionPill,
+  CartAddedCard,
+  CartSummaryCard,
+  ProductDetailCard,
+  ProductListCard,
+  ProductListSkeleton,
+} from "./copilot/chat-cards";
 
-function FurnitureBotActions() {
-  const router = useRouter();
+// ============================================================
+// Типи: те, що віддає /api/products/search?details=1
+// ============================================================
+type ApiProduct = {
+  id: number;
+  name: string;
+  imageUrl: string;
+  description: string | null;
+  categoryId: number;
+  category?: { id: number; name: string } | null;
+  items?: { id: number; price: number; options: string | null; stock: number }[];
+  colors?: { id: number; name: string; hex: string }[];
+  additionally?: { id: number; name: string; price: number }[];
+};
 
-  // Підключаємо твій Zustand стор кошика
-  const addCartItem = useCartStore((s) => s.addCartItem);
-  const cartItems = useCartStore((s) => s.items);
+// ============================================================
+// Типи: компактна форма, яку бачить ШІ.
+// Кожен ID має «говорящу» назву (variantId / colorId / extraId),
+// щоб модель не плутала ID продукту з ID варіанту.
+// ============================================================
+type AiVariant = {
+  variantId: number;
+  name: string;
+  price: number;
+  stock: number;
+  availability: "dostępny" | "ostatnie sztuki" | "brak w magazynie";
+};
 
-  // ==========================================
-  // 🔥 ВИПРАВЛЕНО: Передаємо ШІ тільки чистий текст, щоб він не виснув
-  // ==========================================
-  useCopilotReadable({
-    description:
-      "The items currently present in the user's shopping cart (koszyk). Use this to tell the user what they have bought.",
-    value:
-      cartItems?.map((item: any) => {
-        // Безпечно витягуємо назву та ціну, незалежно від структури стору
-        const name =
-          item.productItem?.product?.name ||
-          item.name ||
-          `Towar #${item.productItemId}`;
-        const price = item.productItem?.price || item.price || 0;
+type AiProduct = {
+  productId: number;
+  name: string;
+  category: string;
+  categoryId: number;
+  description: string;
+  imageUrl: string;
+  productUrl: string;
+  priceFrom: number | null;
+  priceTo: number | null;
+  inStock: boolean;
+  variants: AiVariant[];
+  colors: { colorId: number; name: string; hex: string }[];
+  extras: { extraId: number; name: string; price: number }[];
+};
 
-        return {
-          nazwa: name,
-          cena: `${price} zł`,
-          ilosc: item.quantity || 1,
-          wariant: item.productItem?.options || "Standard",
-        };
-      }) || [],
+// ============================================================
+// Константи
+// ============================================================
+const CATEGORIES = [
+  { id: 1, name: "Sofy" },
+  { id: 2, name: "Stoły" },
+  { id: 3, name: "Szafy" },
+  { id: 4, name: "Łóżka" },
+  { id: 5, name: "Krzesła" },
+  { id: 6, name: "Półki" },
+  { id: 7, name: "Meble ogrodowe" },
+  { id: 8, name: "Meble łazienkowe" },
+] as const;
+
+const CATEGORY_LIST = CATEGORIES.map((c) => `${c.id} = ${c.name}`).join(", ");
+
+const MAX_QUANTITY_PER_CALL = 10;
+const DESCRIPTION_LIMIT = 280;
+
+// Дозволені маршрути для navigateToPage
+const ALLOWED_PATHS: RegExp[] = [
+  /^\/$/,
+  /^\/category\/[1-8]$/,
+  /^\/product\/\d+$/,
+  /^\/checkout$/,
+  /^\/favorites$/,
+  /^\/profile$/,
+];
+
+// ============================================================
+// Хелпери
+// ============================================================
+const formatPLN = (value: number) =>
+  `${value.toLocaleString("pl-PL")} zł`;
+
+const toAbsoluteUrl = (url: string) => {
+  if (!url) return "";
+  if (/^https?:\/\//i.test(url)) return encodeURI(url);
+  const path = url.startsWith("/") ? url : `/${url}`;
+  return `${window.location.origin}${encodeURI(path)}`;
+};
+
+const availabilityOf = (stock: number): AiVariant["availability"] => {
+  if (stock <= 0) return "brak w magazynie";
+  if (stock <= 3) return "ostatnie sztuki";
+  return "dostępny";
+};
+
+// "Łóżka" → "lozka": для порівняння основ слів без польських діакритиків
+const normalizePl = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/ł/g, "l")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "");
+
+// Чи є запит просто назвою категорії ("sofa" для "Sofy", "stół" для "Stoły")?
+// Тоді текстовий фільтр лише звужує результати — краще показати всю категорію.
+const isCategoryWord = (query: string, categoryId: number) => {
+  const category = CATEGORIES.find((c) => c.id === categoryId);
+  const words = normalizePl(query).split(/\s+/).filter(Boolean);
+  if (!category || words.length !== 1 || words[0].length < 3) return false;
+  return normalizePl(category.name).slice(0, 3) === words[0].slice(0, 3);
+};
+
+const truncate = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
+
+const toAiProduct = (p: ApiProduct): AiProduct => {
+  const variants: AiVariant[] = (p.items ?? []).map((item) => ({
+    variantId: item.id,
+    name: item.options?.trim() || "Standard",
+    price: item.price,
+    stock: item.stock,
+    availability: availabilityOf(item.stock),
+  }));
+  const prices = variants.map((v) => v.price);
+
+  return {
+    productId: p.id,
+    name: p.name,
+    category: p.category?.name ?? "",
+    categoryId: p.categoryId,
+    description: truncate(p.description?.trim() || "Brak opisu", DESCRIPTION_LIMIT),
+    imageUrl: toAbsoluteUrl(p.imageUrl),
+    productUrl: `/product/${p.id}`,
+    priceFrom: prices.length ? Math.min(...prices) : null,
+    priceTo: prices.length ? Math.max(...prices) : null,
+    inStock: variants.some((v) => v.stock > 0),
+    variants,
+    colors: (p.colors ?? []).map((c) => ({
+      colorId: c.id,
+      name: c.name,
+      hex: c.hex,
+    })),
+    extras: (p.additionally ?? []).map((a) => ({
+      extraId: a.id,
+      name: a.name,
+      price: a.price,
+    })),
+  };
+};
+
+const fetchProducts = async (
+  params: Record<string, string | number | boolean | undefined>,
+): Promise<AiProduct[]> => {
+  const qs = new URLSearchParams({ details: "1" });
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === "" || value === false) continue;
+    qs.set(key, String(value));
+  }
+
+  const response = await fetch(`/api/products/search?${qs.toString()}`, {
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error(`Search failed: ${response.status}`);
+
+  const data = (await response.json()) as ApiProduct[];
+  return Array.isArray(data) ? data.map(toAiProduct) : [];
+};
+
+const describeVariants = (p: AiProduct) =>
+  p.variants
+    .map(
+      (v) =>
+        `variantId ${v.variantId} = "${v.name}" ${formatPLN(v.price)} (${v.availability}, stock ${v.stock})`,
+    )
+    .join("; ");
+
+const describeColors = (p: AiProduct) =>
+  p.colors.map((c) => `colorId ${c.colorId} = "${c.name}"`).join("; ");
+
+const describeExtras = (p: AiProduct) =>
+  p.extras
+    .map((e) => `extraId ${e.extraId} = "${e.name}" +${formatPLN(e.price)}`)
+    .join("; ");
+
+// Версія товару для моделі: без фото та посилань (їх показують картки),
+// інакше модель починає дублювати картки Markdown-списками з картинками.
+const toLlmProduct = ({ imageUrl, productUrl, ...rest }: AiProduct) => ({
+  ...rest,
+  description: truncate(rest.description, 140),
+});
+
+const CARD_REPLY_RULE =
+  "VISUAL CARDS WITH PHOTOS, PRICES, COLORS AND AVAILABILITY ARE ALREADY DISPLAYED to the user above your reply. " +
+  "Do NOT list the products, variants, prices or colors again and do NOT use images or links. " +
+  "Reply with max 2 short sentences: recommend 1-2 products and why, then ask one question.";
+
+// Результат екшену може прийти як об'єкт або як JSON-рядок
+function parseResult<T>(result: unknown): T | null {
+  if (!result) return null;
+  if (typeof result === "string") {
+    try {
+      return JSON.parse(result) as T;
+    } catch {
+      return null; // звичайний текст (ERROR / NEED_USER_CHOICE)
+    }
+  }
+  return result as T;
+}
+
+// Позиції кошика для картки showCart
+const toCartLines = (items: CartStateItem[]) =>
+  items.map((item) => {
+    const extras = item.additionally ?? [];
+    const unitPrice =
+      (item.price ?? item.productItem?.price ?? 0) +
+      extras.reduce((sum, e) => sum + (e.price ?? 0), 0);
+    const quantity = item.quantity || 1;
+    return {
+      cartItemId: item.id,
+      name: item.name || item.productItem?.product?.name || "Produkt",
+      variant: item.productItem?.options || "Standard",
+      color: item.color?.name ?? null,
+      colorHex: item.color?.hex ?? null,
+      imageUrl: item.imageUrl,
+      extras: extras.map((e) => e.name),
+      quantity,
+      lineTotal: formatPLN(unitPrice * quantity),
+    };
   });
 
+// Швидкі підказки під полем вводу (статичні — без зайвих запитів до моделі)
+const SUGGESTIONS = [
+  { title: "🛋️ Najtańsze sofy", message: "Pokaż najtańsze sofy" },
+  { title: "🍽️ Stoły do 1500 zł", message: "Pokaż stoły do 1500 zł" },
+  { title: "🛏️ Łóżka", message: "Jakie macie łóżka?" },
+  { title: "🛒 Mój koszyk", message: "Co mam w koszyku?" },
+];
+
+// ============================================================
+// Системні інструкції
+// ============================================================
+const INSTRUCTIONS = `
+You are "Next Furniture AI" — a friendly, expert furniture sales consultant for the Next Furniture online store (Poland).
+
+LANGUAGE
+- Reply in the language the user writes in (Polish by default). Product data is in Polish — keep product, variant, color and extra names exactly as they are.
+- All prices are in Polish złoty. Always write them like "1 899 zł".
+
+SOURCE OF TRUTH — NEVER HALLUCINATE
+- You know NOTHING about the catalog until you call a tool. Never invent products, prices, dimensions, colors, stock or IDs.
+- Prices, stock and IDs come ONLY from searchFurniture / getProductDetails results or from the "cart" context.
+- If data is missing, say so honestly and offer to search or to open the product page.
+- Never say you navigated, added, removed or changed anything unless you actually called the tool in THIS turn and it succeeded.
+- "Cheapest / najtańszy" claims must be based on a search with sort "price_asc" over the whole category, not on a narrowed query.
+
+HOW TO SEARCH
+- Broad category request ("pokaż sofy", "jakie macie łóżka") → searchFurniture with categoryId (${CATEGORY_LIST}).
+- Specific request → searchFurniture with a short Polish word stem as query (e.g. "kanap", "sof", "stół", "łóż", "krzes", "szaf", "półk", "ogrod", "łazien") plus categoryId when obvious.
+- "Najtańszy / cheapest" → sort "price_asc". "Najdroższy / most expensive" → sort "price_desc". Budget ("do 2000 zł") → maxPrice.
+- Pass ONLY the filters the user actually asked for. Do not send minPrice/maxPrice/onlyInStock/limit "just in case".
+- Never put color names, sizes or variant names into query — search by the product name / type, then pick the variant and color from the result.
+- Nothing found → retry once with a shorter stem or only the categoryId before giving up; then offer navigateToPage to the category.
+- If the user asks for an abstract "produkt" / "coś" without any hint, ask which category interests them.
+
+HOW TO PRESENT PRODUCTS — VISUAL CARDS ARE SHOWN AUTOMATICALLY
+- searchFurniture, getProductDetails, addToCart and showCart render beautiful cards in the chat ABOVE your reply
+  (photo, name, price, availability, color swatches, variants, link to the product). The user already sees all of that.
+- Therefore your text must NOT repeat the product list, prices of every variant, colors, images or links.
+  NEVER use Markdown images. NEVER output long bullet lists of product attributes.
+- Write a short, human reply (max 2–3 sentences, ~40 words): highlight the 1–2 best matches and WHY
+  (e.g. cheapest, best value, has sleeping function, last pieces), then ONE follow-up question.
+  Use **bold** for product names. Example:
+  "Najtańsza jest **Pufa ze schowkiem** od 299 zł, a z kanap — **Kanapa Oslo** od 1 699 zł. Szukasz czegoś do salonu czy do małego mieszkania?"
+- When the user picks a product, call getProductDetails (it shows variants, colors and extras in a card) and then just ask which variant/color they want.
+- Comparisons: a compact Markdown table (max 5 rows: Cena, Warianty, Kolory, Dostępność, Atut) WITHOUT images, then a one-sentence recommendation.
+- Never show raw IDs (productId, variantId, colorId, extraId) to the user — they are for tool calls only.
+
+ADDING TO CART — STRICT PROCEDURE
+1. Make sure the product came from a tool result in this conversation (if not, search first).
+2. If the product has more than one variant and the user didn't choose → ask which variant.
+   If it has more than one color and the user didn't choose → ask which color.
+   Mention the available extras once and ask if they want any (don't insist).
+3. Map the user's choice by NAME to the exact IDs from the SAME product's data:
+   productId → product.productId, variantId → product.variants[].variantId, colorId → product.colors[].colorId, extraIds → product.extras[].extraId.
+   Never reuse IDs from another product. Never guess.
+4. Never add a variant with stock 0. NEVER substitute a different variant, color or product on your own:
+   if what the user asked for is unavailable, explain it and ASK whether they want the alternative — add only after they say yes.
+   Extras mentioned for a different product earlier in the conversation do NOT carry over — only add extras the user requested for THIS product.
+5. Call addToCart. If it returns an ERROR, read the hint, fix the IDs or ask the user — do NOT tell the user it was added.
+6. After success a confirmation card is shown automatically — reply with ONE short sentence (e.g. suggest a matching extra or ask about checkout). Do not repeat the price breakdown.
+
+CART
+- "Co mam w koszyku?" / "pokaż koszyk" → call showCart (it renders the cart card) and add at most one short sentence.
+- The "cart" context is always up to date: use it for questions about totals or specific items.
+- To remove an item or change its quantity use removeFromCart / updateCartItemQuantity with cartItemId from the cart context.
+
+NAVIGATION
+- Use navigateToPage for categories, checkout ("/checkout", never "/cart"), favorites ("/favorites"), profile ("/profile").
+- "Interesuje mnie X" / "opowiedz o X" / "pokaż szczegóły X" → getProductDetails (card in chat), NOT navigation.
+  Open '/product/{id}' ONLY when the user explicitly asks to open the product page — it opens a window over the chat.
+
+STORE FAQ
+- Returns: unused furniture in original packaging can be returned within 14 days.
+- Delivery: across Poland, standard delivery takes 3–5 business days.
+- Payment: online at checkout.
+- Favorites (wishlist) require the user to be logged in.
+
+STYLE
+- Warm, concise, professional. Short replies (the cards do the heavy lifting), at most one emoji per message.
+- Proactively suggest a matching extra or a complementary product when relevant, but never be pushy.
+`.trim();
+
+// ============================================================
+// Екшени та контекст для ШІ
+// ============================================================
+function FurnitureBotActions() {
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const addCartItem = useCartStore((s) => s.addCartItem);
+  const removeCartItem = useCartStore((s) => s.removeCartItem);
+  const updateItemQuantity = useCartStore((s) => s.updateItemQuantity);
+  const fetchCartItems = useCartStore((s) => s.fetchCartItems);
+  const cartItems = useCartStore((s) => s.items);
+  const cartTotal = useCartStore((s) => s.totalAmount);
+
+  // Кеш товарів, які ШІ вже бачив (productId → дані).
+  // Потрібен як запасний варіант, якщо повторний запит під час addToCart впаде.
+  const seenProducts = React.useRef(new Map<number, AiProduct>());
+  const rememberProducts = React.useCallback((products: AiProduct[]) => {
+    products.forEach((p) => seenProducts.current.set(p.productId, p));
+  }, []);
+
+  // Гарантуємо, що бот бачить кошик навіть на сторінках без хедера
+  React.useEffect(() => {
+    fetchCartItems();
+  }, [fetchCartItems]);
+
+  // ==========================================
+  // КОНТЕКСТ: КОШИК
+  // ==========================================
+  const cartContext = React.useMemo(() => {
+    const items = (cartItems ?? []).map((item) => {
+      const extras = item.additionally ?? [];
+      const extrasPrice = extras.reduce((sum, e) => sum + (e.price ?? 0), 0);
+      const unitPrice = (item.price ?? item.productItem?.price ?? 0) + extrasPrice;
+      const quantity = item.quantity || 1;
+
+      return {
+        cartItemId: item.id,
+        productId: item.productItem?.product?.id,
+        name: item.name || item.productItem?.product?.name || "Produkt",
+        variant: item.productItem?.options || "Standard",
+        color: item.color?.name ?? null,
+        extras: extras.map((e) => `${e.name} (+${formatPLN(e.price)})`),
+        unitPrice: formatPLN(unitPrice),
+        quantity,
+        lineTotal: formatPLN(unitPrice * quantity),
+      };
+    });
+
+    return {
+      itemsCount: items.reduce((sum, i) => sum + i.quantity, 0),
+      positions: items.length,
+      total: formatPLN(cartTotal || 0),
+      isEmpty: items.length === 0,
+      items,
+    };
+  }, [cartItems, cartTotal]);
+
+  useCopilotReadable({
+    description:
+      "The user's current shopping cart (koszyk): positions with cartItemId, variant, color, extras, unit price, quantity, line total and the cart grand total. The same product in different colors is a separate position. Always up to date.",
+    value: cartContext,
+  });
+
+  // ==========================================
+  // КОНТЕКСТ: ПОТОЧНА СТОРІНКА
+  // ==========================================
+  const pageContext = React.useMemo(() => {
+    const productMatch = pathname?.match(/^\/product\/(\d+)/);
+    const categoryMatch = pathname?.match(/^\/category\/(\d+)/);
+    const categoryId = categoryMatch ? Number(categoryMatch[1]) : undefined;
+
+    return {
+      path: pathname,
+      viewingProductId: productMatch ? Number(productMatch[1]) : null,
+      viewingCategory: categoryId
+        ? CATEGORIES.find((c) => c.id === categoryId) ?? null
+        : null,
+      hint: productMatch
+        ? 'The user is looking at a product page. If they say "this product" / "ten produkt", call getProductDetails with viewingProductId.'
+        : undefined,
+    };
+  }, [pathname]);
+
+  useCopilotReadable({
+    description: "The page the user is currently viewing in the store.",
+    value: pageContext,
+  });
+
+  useCopilotReadable({
+    description: "Store categories (id → name). Use the id for searchFurniture.categoryId and for /category/{id}.",
+    value: CATEGORIES,
+  });
+
+  // ==========================================
   // 1. НАВІГАЦІЯ
+  // ==========================================
   useCopilotAction({
     name: "navigateToPage",
-    description: `Web navigation. 
-    CRITICAL RULE: ALWAYS use this action to redirect the user if they ask to see a category, if a specific search fails, or if they want to pay/checkout.
-    ALLOWED PATHS:
-    - Home page: '/'
-    - Sofas (Sofy): '/category/1'
-    - Tables (Stoły): '/category/2' 
-    - Wardrobes (Szafy): '/category/3'
-    - Beds (Łóżka): '/category/4'
-    - Chairs (Krzesła): '/category/5'
-    - Shelves (Półki): '/category/6'
-    - Garden Furniture (Meble ogrodowe): '/category/7'
-    - Bathroom Furniture (Meble łazienkowe): '/category/8'
-    - Checkout/Cart (Оплата/Кошик): '/checkout'
-    
-    WARNING: NEVER invent URLs. NEVER use '/cart' or '/card'. ONLY use '/checkout' for purchases.`,
+    description: `Navigates the user to a page of the store.
+Allowed paths ONLY:
+- '/' home
+- '/category/{id}' category (${CATEGORY_LIST})
+- '/product/{productId}' product page — ONLY if the user explicitly asks to open the page (otherwise use getProductDetails)
+- '/checkout' cart & payment (NEVER '/cart')
+- '/favorites' wishlist
+- '/profile' user profile`,
     parameters: [
       {
         name: "path",
         type: "string",
-        description: "URL path for navigation.",
+        description: "One of the allowed paths, e.g. '/category/1' or '/checkout'.",
         required: true,
       },
     ],
     handler: async ({ path }) => {
-      router.push(path);
-      return `Successfully navigated to: ${path}`;
+      let target = String(path || "").trim();
+      if (/^\/(cart|card|koszyk|basket)\/?$/i.test(target)) target = "/checkout";
+      target = target.replace(/\/+$/, "") || "/";
+
+      if (!ALLOWED_PATHS.some((re) => re.test(target))) {
+        return `ERROR: "${path}" is not an allowed path. Use one of: /, /category/1-8, /product/{productId}, /checkout, /favorites, /profile.`;
+      }
+
+      router.push(target);
+      return `Navigated to ${target}.`;
     },
   });
 
-  // 2. ПОШУК ТОВАРІВ (+ РОЗУМНЕ ПОРІВНЯННЯ)
+  // ==========================================
+  // 2. ПОШУК ТОВАРІВ
+  // ==========================================
   useCopilotAction({
     name: "searchFurniture",
-    description: `Searches for specific furniture.
-    CRITICAL RULES:
-    1. TRANSLATE TO POLISH.
-    2. REMOVE words like 'najtańszy' or 'najdroższy' and search ONLY for the base noun.
-    3. NO ABSTRACT WORDS: If asked for abstract "produkt" or "towar", ask the user for a specific category.
-    4. MAIN IMAGE ONLY: Display the main product WITH its image using Markdown: ![Name](imageUrl).
-    5. OPTIONS, COLORS & EXTRAS: If the product has 'items' (variants), 'colors', or 'additionally' (extras), list them cleanly as text bullets (Name - Price). DO NOT use images for them. 
-    6. BEFORE ADDING TO CART: Always ask the user to specify their choice: "what variant, color, and additional options would you like?".
-    7. PRODUCT COMPARISON: If the user asks to compare products, search for the base noun to fetch the items, read their descriptions/prices/dimensions from the database, and generate a beautiful, clean comparison table or list in the chat highlighting prices, materials, and variants.`,
+    description: `Searches the furniture catalog and returns full product data: variants (variantId, name, price, stock), colors (colorId), extras (extraId), price range and availability.
+Use a short Polish word stem as query (e.g. "kanap", "stół", "łóż") and/or categoryId. Provide at least one of them.
+Use sort "price_asc" for the cheapest, "price_desc" for the most expensive, maxPrice/minPrice for budgets.`,
     parameters: [
       {
         name: "query",
         type: "string",
         description:
-          "The main keyword to search for (in Polish, e.g., 'kanapa', 'stół').",
-        required: true,
+          "Polish keyword or stem (e.g. 'kanap', 'sofa', 'stół kawowy'). Leave empty when browsing a whole category.",
+        required: false,
+      },
+      {
+        name: "categoryId",
+        type: "number",
+        description: `Category filter: ${CATEGORY_LIST}.`,
+        required: false,
+      },
+      {
+        name: "sort",
+        type: "string",
+        enum: ["relevance", "price_asc", "price_desc"],
+        description: "Result order. Default 'relevance'.",
+        required: false,
+      },
+      {
+        name: "minPrice",
+        type: "number",
+        description: "OMIT unless the user stated a minimum price. Minimum price in zł.",
+        required: false,
+      },
+      {
+        name: "maxPrice",
+        type: "number",
+        description: "OMIT unless the user stated a budget (e.g. 'do 2000 zł'). Maximum price in zł.",
+        required: false,
+      },
+      {
+        name: "onlyInStock",
+        type: "boolean",
+        description: "OMIT unless the user explicitly asks only for available products. Out-of-stock info is useful, so do not filter it by default.",
+        required: false,
+      },
+      {
+        name: "limit",
+        type: "number",
+        description: "OMIT in most cases (default 12). Max number of products, 3-30.",
+        required: false,
       },
     ],
-    handler: async ({ query }) => {
-      try {
-        const response = await fetch(
-          `/api/products/search?query=${encodeURIComponent(query)}`,
-        );
-        if (!response.ok) return "Error fetching products.";
-
-        const products = await response.json();
-        if (!products || products.length === 0) return `No products found.`;
-
-        const baseUrl = window.location.origin;
-        return products.map((product: any) => ({
-          ...product,
-          imageUrl: product.imageUrl?.startsWith("http")
-            ? encodeURI(product.imageUrl)
-            : `${baseUrl}${encodeURI(product.imageUrl)}`,
-          defaultVariantId: product.items?.[0]?.id,
-          additionally:
-            product.additionally?.map((add: any) => ({
-              id: add.id,
-              name: add.name,
-              price: add.price,
-            })) || [],
-        }));
-      } catch (error) {
-        return "Error fetching products.";
+    handler: async ({ query, categoryId, sort, minPrice, maxPrice, onlyInStock, limit }) => {
+      let cleanQuery = String(query ?? "").trim();
+      if (cleanQuery && categoryId && isCategoryWord(cleanQuery, categoryId)) {
+        cleanQuery = "";
       }
+
+      if (!cleanQuery && !categoryId) {
+        return `ERROR: Provide a query or a categoryId. Categories: ${CATEGORY_LIST}. If the user's request is too vague, ask which category they are interested in.`;
+      }
+
+      try {
+        // Модель любить заповнювати необов'язкові поля «про всяк випадок»
+        // (minPrice=0, limit=1 …) — відкидаємо значення, що лише звужують пошук.
+        const cleanMin = minPrice && minPrice > 0 ? minPrice : undefined;
+        const cleanMax = maxPrice && maxPrice > 0 ? maxPrice : undefined;
+        const cleanLimit = limit ? Math.min(Math.max(limit, 3), 30) : undefined;
+
+        const products = await fetchProducts({
+          query: cleanQuery,
+          categoryId,
+          sort: sort && sort !== "relevance" ? sort : undefined,
+          minPrice: cleanMin,
+          maxPrice: cleanMax,
+          inStock: onlyInStock ? 1 : undefined,
+          limit: cleanLimit,
+        });
+
+        if (products.length === 0) {
+          return {
+            resultsCount: 0,
+            products: [],
+            hint: cleanQuery
+              ? `Nothing matched "${cleanQuery}". Retry with a shorter stem or only a categoryId (${CATEGORY_LIST}), or relax price filters.`
+              : "This category has no products matching the filters. Relax the filters or offer another category.",
+          };
+        }
+
+        rememberProducts(products);
+
+        return {
+          REPLY_RULE: CARD_REPLY_RULE,
+          resultsCount: products.length,
+          currency: "PLN (zł)",
+          sort: sort || "relevance",
+          products: products.map(toLlmProduct),
+          reminder:
+            "Use ONLY these prices and IDs. When adding to cart use productId + variantId + colorId + extraIds from the same product.",
+        };
+      } catch (error) {
+        console.error("[Copilot] searchFurniture", error);
+        return "ERROR: The catalog is temporarily unavailable. Apologize and offer to open the category page with navigateToPage.";
+      }
+    },
+    render: ({ status, result }) => {
+      if (status !== "complete") return <ProductListSkeleton />;
+      const data = parseResult<{ products?: { productId: number }[] }>(result);
+      // Повні дані (з фото) беремо з кешу на клієнті
+      const products = (data?.products ?? [])
+        .map((p) => seenProducts.current.get(p.productId))
+        .filter((p): p is AiProduct => Boolean(p));
+      if (!products.length) return <></>;
+      return <ProductListCard products={products} />;
     },
   });
 
-  // 3. ДОДАВАННЯ В КОШИК (Усі параметри включно з кольором)
+  // ==========================================
+  // 3. ДЕТАЛІ ОДНОГО ТОВАРУ
+  // ==========================================
+  useCopilotAction({
+    name: "getProductDetails",
+    description:
+      "Returns fresh, complete data for one product by productId (variants with price & stock, colors, extras). Use it for the product the user is currently viewing or to double-check stock.",
+    parameters: [
+      { name: "productId", type: "number", description: "The productId.", required: true },
+    ],
+    handler: async ({ productId }) => {
+      try {
+        const [product] = await fetchProducts({ productId });
+        if (!product) return `ERROR: Product ${productId} does not exist. Use searchFurniture.`;
+        rememberProducts([product]);
+        return {
+          REPLY_RULE:
+            "A DETAILED PRODUCT CARD (photo, all variants with prices, colors, extras) IS ALREADY DISPLAYED above your reply. " +
+            "Do NOT repeat variants, prices, colors or extras. Reply with max 2 short sentences, e.g. one highlight + ask which variant and color the user wants.",
+          product: toLlmProduct(product),
+        };
+      } catch (error) {
+        console.error("[Copilot] getProductDetails", error);
+        return "ERROR: Could not load the product right now.";
+      }
+    },
+    render: ({ status, result }) => {
+      if (status !== "complete") return <ProductListSkeleton rows={1} />;
+      const data = parseResult<{ product?: { productId: number } }>(result);
+      const product = data?.product && seenProducts.current.get(data.product.productId);
+      if (!product) return <></>;
+      return <ProductDetailCard product={product} />;
+    },
+  });
+
+  // ==========================================
+  // 4. ДОДАВАННЯ В КОШИК (з валідацією всіх ID)
+  // ==========================================
   useCopilotAction({
     name: "addToCart",
-    description: `Adds a product variant, color, and extras to the cart. 
-    Call this when the user confirms their choices.`,
+    description: `Adds a product to the cart. Call ONLY after the user has chosen the variant (and color, if the product has several).
+The variant/color MUST be exactly what the user asked for — if it is unavailable, ask the user before choosing a replacement.
+All IDs must come from the SAME product's data returned by searchFurniture/getProductDetails.
+The handler validates everything; if it returns "ERROR", fix the IDs or ask the user — never claim success.`,
     parameters: [
       {
-        name: "variantId",
+        name: "productId",
         type: "number",
-        description:
-          "The 'id' of the chosen 'item' (variant). If user didn't specify, use the first item's ID.",
+        description: "product.productId",
         required: true,
       },
       {
-        name: "productName",
-        type: "string",
-        description: "The name of the product.",
+        name: "variantId",
+        type: "number",
+        description: "product.variants[].variantId of the chosen variant (NOT the productId).",
         required: true,
       },
       {
         name: "colorId",
         type: "number",
-        description:
-          "The 'id' of the chosen color. Leave undefined if the product has no colors.",
+        description: "product.colors[].colorId of the chosen color. Omit if the product has no colors.",
         required: false,
       },
       {
-        name: "additionallyIds",
-        type: "number[]",
+        name: "userChoseVariant",
+        type: "boolean",
         description:
-          "Array of IDs for the selected extras. Send empty array [] if none.",
+          "true ONLY if the user explicitly named this variant (size/version) in the conversation. false if you picked it yourself.",
         required: true,
       },
+      {
+        name: "userChoseColor",
+        type: "boolean",
+        description:
+          "true ONLY if the user explicitly named this color in the conversation. false if you picked it yourself or the user didn't mention a color.",
+        required: true,
+      },
+      {
+        name: "extraIds",
+        type: "number[]",
+        description: "product.extras[].extraId values the user selected. [] if none.",
+        required: false,
+      },
+      {
+        name: "quantity",
+        type: "number",
+        description: "How many pieces (default 1).",
+        required: false,
+      },
     ],
-    handler: async ({ variantId, productName, colorId, additionallyIds }) => {
+    handler: async ({
+      productId,
+      variantId,
+      colorId,
+      userChoseVariant,
+      userChoseColor,
+      extraIds,
+      quantity,
+    }) => {
+      // 1. Свіжі дані товару (актуальний stock), з кешем як запасним варіантом
+      let product: AiProduct | undefined;
       try {
-        if (!variantId) return "Error: Product variant ID not found.";
+        [product] = await fetchProducts({ productId });
+        if (product) rememberProducts([product]);
+      } catch {
+        product = seenProducts.current.get(productId);
+      }
 
+      // Модель могла переплутати productId і variantId — шукаємо по кешу
+      if (!product) {
+        product = Array.from(seenProducts.current.values()).find((p) =>
+          p.variants.some((v) => v.variantId === variantId),
+        );
+      }
+
+      if (!product) {
+        return `ERROR: Product ${productId} not found. Call searchFurniture first and use its productId.`;
+      }
+
+      // 2. Варіант
+      let variant = product.variants.find((v) => v.variantId === variantId);
+      if (!variant && product.variants.length === 1) variant = product.variants[0];
+      if (!variant) {
+        return `ERROR: variantId ${variantId} does not belong to "${product.name}" (productId ${product.productId}). Valid variants: ${describeVariants(product)}. Pick the one the user chose by name, or ask the user.`;
+      }
+
+      // Модель не має права сама обирати варіант/колір, якщо їх кілька
+      const availableVariants = product.variants.filter((v) => v.stock > 0);
+      if (availableVariants.length > 1 && userChoseVariant !== true) {
+        return `NEED_USER_CHOICE: Do not pick the variant yourself. Ask the user which variant of "${product.name}" they want: ${availableVariants
+          .map((v) => `"${v.name}" ${formatPLN(v.price)}`)
+          .join(", ")}.${product.colors.length > 1 ? ` Also ask about the color: ${product.colors.map((c) => c.name).join(", ")}.` : ""}`;
+      }
+
+      if (variant.stock <= 0) {
+        const alternatives = product.variants.filter((v) => v.stock > 0);
+        return `ERROR: Variant "${variant.name}" of "${product.name}" is out of stock. ${
+          alternatives.length
+            ? `Available variants: ${alternatives.map((v) => `"${v.name}" ${formatPLN(v.price)}`).join(", ")}. Ask the user if one of these suits them.`
+            : "No variant of this product is in stock — suggest a similar product."
+        }`;
+      }
+
+      // 3. Колір
+      let color = product.colors.find((c) => c.colorId === colorId);
+      if (!color && product.colors.length === 1) color = product.colors[0];
+      if (colorId != null && !color) {
+        return `ERROR: colorId ${colorId} does not belong to "${product.name}". Valid colors: ${describeColors(product)}.`;
+      }
+      if (product.colors.length > 1 && (!color || userChoseColor !== true)) {
+        return `NEED_USER_CHOICE: "${product.name}" is available in several colors — ask the user to choose one: ${product.colors.map((c) => c.name).join(", ")}. Then call addToCart again with the colorId (${describeColors(product)}).`;
+      }
+
+      // 4. Додатки
+      const requestedExtras = Array.from(new Set((extraIds ?? []).map(Number)));
+      const invalidExtras = requestedExtras.filter(
+        (id) => !product!.extras.some((e) => e.extraId === id),
+      );
+      if (invalidExtras.length) {
+        return `ERROR: extraIds [${invalidExtras.join(", ")}] are not available for "${product.name}". ${
+          product.extras.length ? `Valid extras: ${describeExtras(product)}.` : "This product has no extras — send []."
+        }`;
+      }
+      const extras = product.extras.filter((e) => requestedExtras.includes(e.extraId));
+
+      // 5. Кількість (обмежена залишком на складі)
+      const wanted = Math.max(1, Math.floor(Number(quantity) || 1));
+      const qty = Math.min(wanted, variant.stock, MAX_QUANTITY_PER_CALL);
+
+      // 6. Додавання (API кошика збільшує кількість на 1 за запит)
+      for (let i = 0; i < qty; i++) {
         await addCartItem({
-          productItemId: variantId,
-          additionally: additionallyIds || [],
-          colorId: colorId,
+          productItemId: variant.variantId,
+          additionally: extras.map((e) => e.extraId),
+          colorId: color?.colorId,
         });
 
-        toast.success(`${productName} dodano do koszyka`);
-
-        return `Success! Product added. Ask the client if they want to proceed to checkout (if so, call navigateToPage with path '/checkout').`;
-      } catch (error) {
-        toast.error("Failed to add product to cart");
-        return "Technical error occurred while adding to cart.";
-      }
-    },
-  });
-
-  // 4. ДОДАВАННЯ В УЛЮБЛЕНЕ (WISHLIST)
-  useCopilotAction({
-    name: "addToFavorites",
-    description: `Adds a specific product to the user's wishlist/favorites.`,
-    parameters: [
-      { name: "productId", type: "number", required: true },
-      { name: "productName", type: "string", required: true },
-    ],
-    handler: async ({ productId, productName }) => {
-      try {
-        if (!productId) return "Error: Product ID not found.";
-        const result = await toggleFavorite(productId);
-        if (!result.success) return "Error: Authorization or server error.";
-
-        if (result.isFavorite) {
-          toast.success(`"${productName}" added to favorites! ❤️`);
-        } else {
-          toast.success(`"${productName}" removed from favorites.`);
+        // Стор ковтає помилки і ставить прапорець error — перевіряємо його
+        if (useCartStore.getState().error) {
+          toast.error("Nie udało się dodać produktu do koszyka");
+          return i === 0
+            ? "ERROR: The cart service failed. Apologize and suggest trying again or adding the product from its page."
+            : `PARTIAL: Only ${i} of ${qty} pieces were added before the cart service failed.`;
         }
+      }
+
+      const unitPrice = variant.price + extras.reduce((s, e) => s + e.price, 0);
+      const label = [product.name, variant.name !== "Standard" ? variant.name : null, color?.name]
+        .filter(Boolean)
+        .join(", ");
+
+      toast.success(`${label} dodano do koszyka 🛒`);
+
+      return {
+        status: "SUCCESS",
+        added: {
+          product: product.name,
+          variant: variant.name,
+          color: color?.name ?? null,
+          extras: extras.map((e) => `${e.name} (+${formatPLN(e.price)})`),
+          quantity: qty,
+          unitPrice: formatPLN(unitPrice),
+          lineTotal: formatPLN(unitPrice * qty),
+        },
+        cartTotal: formatPLN(useCartStore.getState().totalAmount || 0),
+        card: { imageUrl: product.imageUrl, colorHex: color?.hex ?? null },
+        note:
+          wanted > qty
+            ? `Only ${qty} pieces could be added (stock / per-request limit). Tell the user.`
+            : undefined,
+        next: "A confirmation card is already shown. Reply with ONE short sentence (suggest a matching extra or ask about checkout).",
+      };
+    },
+    render: ({ status, result }) => {
+      if (status !== "complete") return <ActionPill text="Dodaję do koszyka…" />;
+      const data = parseResult<{
+        status?: string;
+        added?: {
+          product: string;
+          variant: string;
+          color: string | null;
+          extras: string[];
+          quantity: number;
+          lineTotal: string;
+        };
+        cartTotal?: string;
+        card?: { imageUrl?: string; colorHex?: string | null };
+      }>(result);
+      // Помилки / NEED_USER_CHOICE — нічого не малюємо, бот сам поставить питання
+      if (data?.status !== "SUCCESS" || !data.added) return <></>;
+      return (
+        <CartAddedCard
+          name={data.added.product}
+          variant={data.added.variant}
+          color={data.added.color}
+          colorHex={data.card?.colorHex}
+          extras={data.added.extras}
+          quantity={data.added.quantity}
+          lineTotal={data.added.lineTotal}
+          cartTotal={data.cartTotal ?? ""}
+          imageUrl={data.card?.imageUrl}
+        />
+      );
+    },
+  });
+
+  // ==========================================
+  // 4b. ПОКАЗАТИ КОШИК (картка)
+  // ==========================================
+  useCopilotAction({
+    name: "showCart",
+    description:
+      "Shows the user's cart as a visual card (photos, variants, colors, extras, totals). Use for 'co mam w koszyku?' / 'pokaż koszyk'.",
+    parameters: [],
+    handler: async () => {
+      await fetchCartItems();
+      const { items, totalAmount } = useCartStore.getState();
+      return {
+        total: formatPLN(totalAmount || 0),
+        lines: toCartLines(items),
+        next: "The cart card is already shown. Add at most one short sentence.",
+      };
+    },
+    render: ({ status, result }) => {
+      if (status !== "complete") return <ActionPill text="Sprawdzam koszyk…" />;
+      const data = parseResult<{ total: string; lines: ReturnType<typeof toCartLines> }>(result);
+      if (!data?.lines) return <></>;
+      return <CartSummaryCard lines={data.lines} total={data.total} />;
+    },
+  });
+
+  // ==========================================
+  // 5. ВИДАЛЕННЯ / ЗМІНА КІЛЬКОСТІ В КОШИКУ
+  // ==========================================
+  useCopilotAction({
+    name: "removeFromCart",
+    description: "Removes a position from the cart. Use cartItemId from the cart context.",
+    parameters: [
+      { name: "cartItemId", type: "number", description: "cart.items[].cartItemId", required: true },
+    ],
+    handler: async ({ cartItemId }) => {
+      const item = useCartStore.getState().items.find((i) => i.id === cartItemId);
+      if (!item) return `ERROR: cartItemId ${cartItemId} is not in the cart. Check the cart context.`;
+
+      await removeCartItem(cartItemId);
+      if (useCartStore.getState().error) return "ERROR: Could not remove the item. Try again.";
+
+      toast.success(`${item.name} usunięto z koszyka`);
+      return `Removed "${item.name}". New cart total: ${formatPLN(useCartStore.getState().totalAmount || 0)}.`;
+    },
+  });
+
+  useCopilotAction({
+    name: "updateCartItemQuantity",
+    description: "Changes the quantity of a cart position. Quantity 0 removes it. Use cartItemId from the cart context.",
+    parameters: [
+      { name: "cartItemId", type: "number", description: "cart.items[].cartItemId", required: true },
+      { name: "quantity", type: "number", description: "New quantity (0-99).", required: true },
+    ],
+    handler: async ({ cartItemId, quantity }) => {
+      const item = useCartStore.getState().items.find((i) => i.id === cartItemId);
+      if (!item) return `ERROR: cartItemId ${cartItemId} is not in the cart. Check the cart context.`;
+
+      const qty = Math.min(Math.max(0, Math.floor(Number(quantity) || 0)), 99);
+      if (qty === 0) await removeCartItem(cartItemId);
+      else await updateItemQuantity(cartItemId, qty);
+
+      if (useCartStore.getState().error) return "ERROR: Could not update the cart. Try again.";
+
+      toast.success(qty === 0 ? `${item.name} usunięto z koszyka` : `${item.name}: ${qty} szt.`);
+      return `Updated "${item.name}" to quantity ${qty}. New cart total: ${formatPLN(useCartStore.getState().totalAmount || 0)}.`;
+    },
+  });
+
+  // ==========================================
+  // 6. УЛЮБЛЕНЕ (WISHLIST)
+  // ==========================================
+  useCopilotAction({
+    name: "manageFavorites",
+    description:
+      "Adds a product to or removes it from the user's favorites (wishlist). Requires the user to be logged in.",
+    parameters: [
+      { name: "productId", type: "number", description: "product.productId", required: true },
+      { name: "productName", type: "string", description: "Product name for the notification.", required: true },
+      {
+        name: "mode",
+        type: "string",
+        enum: ["add", "remove"],
+        description: "'add' (default) or 'remove'.",
+        required: false,
+      },
+    ],
+    handler: async ({ productId, productName, mode }) => {
+      const wantFavorite = mode !== "remove";
+
+      try {
+        // toggleFavorite перемикає стан — якщо результат не той, що треба, перемикаємо ще раз
+        let result = await toggleFavorite(productId);
+        if (result.success && result.isFavorite !== wantFavorite) {
+          result = await toggleFavorite(productId);
+        }
+
+        if (!result.success) {
+          if (result.error === "UNAUTHORIZED" || result.error === "USER_NOT_FOUND") {
+            return "ERROR: The user is not logged in. Politely explain that favorites require signing in.";
+          }
+          return "ERROR: Server error while saving favorites. Apologize and suggest trying again.";
+        }
+
+        toast.success(
+          wantFavorite
+            ? `"${productName}" dodano do ulubionych ❤️`
+            : `"${productName}" usunięto z ulubionych`,
+        );
         router.refresh();
-        return `Success!`;
+        return wantFavorite
+          ? `"${productName}" is now in favorites. The user can see them at /favorites.`
+          : `"${productName}" was removed from favorites.`;
       } catch (error) {
-        return "Failed to save.";
+        console.error("[Copilot] manageFavorites", error);
+        return "ERROR: Could not update favorites.";
       }
     },
   });
 
-  return <></>;
+  return null;
 }
 
 export function CopilotChat() {
   return (
-    <CopilotKit runtimeUrl="/api/copilotkit">
+    <CopilotKit
+      runtimeUrl="/api/copilotkit"
+      // Ховаємо dev-банери ("1.59.5 → 1.91.0", AG-UI inspector) — вони не для клієнтів
+      showDevConsole={false}
+      enableInspector={false}
+    >
       <FurnitureBotActions />
       <CopilotPopup
         labels={{
           title: "Next Furniture AI",
-          initial: "Cześć! 👋 W czym mogę pomóc?",
+          initial:
+            "Cześć! 👋 Jestem Twoim doradcą meblowym. Pomogę znaleźć meble, porównać ceny i warianty, sprawdzić dostępność i dodać produkty do koszyka. Czego szukasz?",
+          placeholder: "Np. pokaż najtańsze sofy do 3000 zł",
         }}
-        instructions={`You are a helpful and polite sales assistant for Next Furniture store. 
-        You help users find furniture, add items to the cart, navigate categories, manage their wishlist, and read/check their current cart contents.
-        
-        STORE KNOWLEDGE & FAQ:
-        - Returns (Повернення): User can return any furniture within 14 days if it's unused and in original packaging.
-        - Delivery (Доставка): We deliver across Poland. Standard delivery takes 3-5 business days.`}
+        instructions={INSTRUCTIONS}
+        suggestions={SUGGESTIONS}
       />
     </CopilotKit>
   );

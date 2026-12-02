@@ -80,6 +80,7 @@ export async function GET(req: NextRequest) {
           include: {
             productItem: { include: { product: true } },
             additionally: true,
+            colors: true,
           },
         },
       },
@@ -107,6 +108,7 @@ export async function GET(req: NextRequest) {
           include: {
             productItem: { include: { product: true } },
             additionally: true,
+            colors: true,
           },
         },
       },
@@ -143,6 +145,31 @@ export async function POST(req: NextRequest) {
       token = crypto.randomUUID();
     }
 
+    // 🎨 Колір: приймаємо лише той, що справді належить цьому товару
+    const colorId =
+      data.colorId !== undefined &&
+      data.colorId !== null &&
+      Number.isInteger(Number(data.colorId))
+        ? Number(data.colorId)
+        : undefined;
+
+    if (colorId !== undefined) {
+      const validColor = await prisma.color.findFirst({
+        where: {
+          id: colorId,
+          products: { some: { items: { some: { id: data.productItemId } } } },
+        },
+        select: { id: true },
+      });
+
+      if (!validColor) {
+        return NextResponse.json(
+          { message: "Wybrany kolor nie jest dostępny dla tego produktu" },
+          { status: 400 },
+        );
+      }
+    }
+
     const userCart = await findOrCreateCart(token);
 
     const cartItemsForProduct = await prisma.cartItem.findMany({
@@ -152,17 +179,24 @@ export async function POST(req: NextRequest) {
       },
       include: {
         additionally: true,
+        colors: { select: { id: true } },
       },
     });
 
-    const additionallyIds = data.additionally || [];
+    // Та сама позиція = той самий варіант + ті самі додатки + той самий колір.
+    // Інший колір → окремий рядок у кошику.
+    const newAdditionallyIds = [...(data.additionally || [])].sort(
+      (a, b) => a - b,
+    );
     const findCartItem = cartItemsForProduct.find((item) => {
-      const itemAdditionallyIds = item.additionally.map((a) => a.id).sort();
-      const newAdditionallyIds = additionallyIds.sort();
-      return (
+      const itemAdditionallyIds = item.additionally
+        .map((a) => a.id)
+        .sort((a, b) => a - b);
+      const sameAdditionally =
         itemAdditionallyIds.length === newAdditionallyIds.length &&
-        itemAdditionallyIds.every((id, idx) => id === newAdditionallyIds[idx])
-      );
+        itemAdditionallyIds.every((id, idx) => id === newAdditionallyIds[idx]);
+      const sameColor = (item.colors[0]?.id ?? undefined) === colorId;
+      return sameAdditionally && sameColor;
     });
 
     if (findCartItem) {
@@ -177,6 +211,9 @@ export async function POST(req: NextRequest) {
           productItemId: data.productItemId,
           quantity: 1,
           additionally: { connect: data.additionally?.map((id) => ({ id })) },
+          ...(colorId !== undefined && {
+            colors: { connect: [{ id: colorId }] },
+          }),
         },
       });
     }

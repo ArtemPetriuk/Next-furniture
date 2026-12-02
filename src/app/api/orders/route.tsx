@@ -43,6 +43,7 @@ export async function POST(req: NextRequest) {
           include: {
             productItem: { include: { product: true } },
             additionally: true,
+            colors: true,
           },
         },
       },

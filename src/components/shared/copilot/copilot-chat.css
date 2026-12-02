@@ -1,0 +1,178 @@
+/* ============================================================
+   Next Furniture AI — стилі чату CopilotKit
+   ============================================================ */
+
+:root {
+  /* Фіолетовий колір сайту (globals.css → --primary) */
+  --copilot-kit-primary-color: hsl(262.1 83.3% 57.8%);
+  --copilot-kit-contrast-color: #ffffff;
+  --copilot-kit-secondary-contrast-color: #1f2937;
+  --copilot-kit-separator-color: #ede9fe;
+  --copilot-kit-input-background-color: #faf9ff;
+}
+
+/* ---------- Вікно ---------- */
+@media (min-width: 640px) {
+  .copilotKitPopup .copilotKitWindow {
+    width: 27rem;
+    height: 680px;
+    border-radius: 1.25rem;
+    box-shadow:
+      0 24px 60px -12px rgba(76, 29, 149, 0.25),
+      0 0 0 1px rgba(124, 58, 237, 0.08);
+  }
+}
+
+.copilotKitHeader {
+  background: linear-gradient(135deg, hsl(262.1 83.3% 57.8%), hsl(280 80% 60%));
+  color: #fff;
+  border-bottom: none;
+}
+.copilotKitHeader > div,
+.copilotKitHeader button {
+  color: #fff;
+}
+
+/* Плавна прокрутка без «стрибків» під час генерації */
+.copilotKitMessages {
+  scroll-behavior: auto;
+  overflow-anchor: auto;
+}
+.copilotKitMessagesContainer {
+  padding: 1rem 1rem 0.5rem;
+}
+
+/* ---------- Повідомлення ---------- */
+.copilotKitMessage {
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.copilotKitMessage.copilotKitUserMessage {
+  border-radius: 18px 18px 4px 18px;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  box-shadow: 0 2px 8px -2px rgba(124, 58, 237, 0.35);
+}
+
+.copilotKitMessage.copilotKitAssistantMessage {
+  padding-right: 0;
+}
+
+/* Абзаци та списки — компактні, без «налазання» */
+.copilotKitAssistantMessage p {
+  margin: 0 0 0.5rem;
+}
+.copilotKitAssistantMessage p:last-child {
+  margin-bottom: 0;
+}
+.copilotKitAssistantMessage ul,
+.copilotKitAssistantMessage ol {
+  margin: 0.25rem 0 0.5rem;
+  padding-left: 1.15rem;
+}
+.copilotKitAssistantMessage li {
+  margin: 0.15rem 0;
+}
+.copilotKitAssistantMessage strong {
+  color: #111827;
+  font-weight: 600;
+}
+.copilotKitAssistantMessage h1,
+.copilotKitAssistantMessage h2,
+.copilotKitAssistantMessage h3,
+.copilotKitAssistantMessage h4 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 0.75rem 0 0.25rem;
+  line-height: 1.3;
+}
+.copilotKitAssistantMessage a {
+  color: hsl(262.1 83.3% 57.8%);
+  font-weight: 500;
+  text-decoration: none;
+}
+.copilotKitAssistantMessage a:hover {
+  text-decoration: underline;
+}
+
+/* Якщо модель все ж вставить фото в текст — обмежуємо розмір */
+.copilotKitAssistantMessage img {
+  display: block;
+  max-width: 100%;
+  max-height: 140px;
+  width: auto;
+  border-radius: 12px;
+  object-fit: cover;
+  margin: 0.35rem 0;
+}
+
+/* ---------- Таблиці (порівняння) ---------- */
+.copilotKitAssistantMessage table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0.5rem 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  border: 1px solid #ede9fe;
+  border-radius: 12px;
+}
+.copilotKitAssistantMessage th,
+.copilotKitAssistantMessage td {
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #f3f0ff;
+}
+.copilotKitAssistantMessage th {
+  background: #f5f3ff;
+  color: #4c1d95;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.copilotKitAssistantMessage tr:last-child td {
+  border-bottom: none;
+}
+.copilotKitAssistantMessage td:first-child {
+  font-weight: 600;
+  color: #374151;
+}
+.copilotKitAssistantMessage table img {
+  max-height: 56px;
+}
+
+/* ---------- Підказки ---------- */
+.copilotKitMessages footer .suggestions .suggestion {
+  border-radius: 999px;
+  border: 1px solid #ddd6fe;
+  background: #faf9ff;
+  color: #5b21b6;
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 5px 12px;
+  transition:
+    background-color 0.15s,
+    transform 0.3s ease;
+}
+.copilotKitMessages footer .suggestions .suggestion:not(:disabled):hover {
+  background: #ede9fe;
+}
+
+/* ---------- Поле вводу ---------- */
+.copilotKitInput {
+  border-radius: 16px;
+  border-color: #ede9fe;
+}
+.copilotKitInput:focus-within {
+  border-color: hsl(262.1 83.3% 57.8%);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
+}
+
+/* ---------- Кнопка відкриття ---------- */
+.copilotKitButton {
+  box-shadow: 0 10px 25px -5px rgba(124, 58, 237, 0.5);
+}

@@ -20,6 +20,13 @@ export type CartStateItem = {
     price: number;
   }>;
 
+  // Вибраний колір (null, якщо товар без кольорів)
+  color: {
+    id: number;
+    name: string;
+    hex: string;
+  } | null;
+
   // 👇 ГОЛОВНЕ ВИПРАВЛЕННЯ ТУТ
   productItem: {
     id: number;
@@ -54,6 +61,14 @@ export const getCartDetails = (data: any): ReturnProps => {
       name: ingredient.name,
       price: ingredient.price,
     })),
+
+    color: item.colors?.[0]
+      ? {
+          id: item.colors[0].id,
+          name: item.colors[0].name,
+          hex: item.colors[0].hex,
+        }
+      : null,
 
     // 👇 ВАЖЛИВО: Передаємо структуру так, як її чекають компоненти
     productItem: {
