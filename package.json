@@ -15,6 +15,9 @@
     "seed": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts"
   },
   "dependencies": {
+    "@copilotkit/react-core": "1.59.5",
+    "@copilotkit/react-ui": "1.59.5",
+    "@copilotkit/runtime": "1.59.5",
     "@hookform/resolvers": "^5.2.2",
     "@prisma/client": "6.10.1",
     "@prisma/ppg-tunnel": "^0.4.0",
@@ -36,6 +39,7 @@
     "lucide-react": "^0.522.0",
     "next": "14.2.3",
     "next-auth": "^4.24.13",
+    "openai": "^6.49.0",
     "prisma": "6.10.1",
     "qs": "^6.14.0",
     "react": "^18",
