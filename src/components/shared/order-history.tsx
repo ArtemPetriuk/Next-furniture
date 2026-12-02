@@ -125,6 +125,21 @@ export const OrderHistory = () => {
                     <p className="text-base font-bold text-gray-800">
                       {item.productItem?.product?.name || "Nieznany produkt"}
                     </p>
+                    {(item.productItem?.options || item.colors?.[0]) && (
+                      <p className="mt-0.5 flex items-center gap-1.5 text-sm text-gray-500">
+                        {item.productItem?.options}
+                        {item.productItem?.options && item.colors?.[0] && ", "}
+                        {item.colors?.[0] && (
+                          <>
+                            <span
+                              className="inline-block h-3 w-3 rounded-full border border-gray-200"
+                              style={{ backgroundColor: item.colors[0].hex }}
+                            />
+                            {item.colors[0].name}
+                          </>
+                        )}
+                      </p>
+                    )}
                     {item.additionally && item.additionally.length > 0 && (
                       <p className="mt-0.5 text-sm text-gray-500">
                         + {item.additionally.map((a: any) => a.name).join(", ")}
