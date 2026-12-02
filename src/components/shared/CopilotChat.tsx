@@ -254,7 +254,7 @@ const toCartLines = (items: CartStateItem[]) =>
 const SUGGESTIONS = [
   { title: "🛋️ Najtańsze sofy", message: "Pokaż najtańsze sofy" },
   { title: "🍽️ Stoły do 1500 zł", message: "Pokaż stoły do 1500 zł" },
-  { title: "🛏️ Łóżka", message: "Jakie macie łóżka?" },
+  { title: "🛏️ Łóżka", message: "Pokaż łóżka" },
   { title: "🛒 Mój koszyk", message: "Co mam w koszyku?" },
 ];
 
@@ -317,7 +317,8 @@ CART
 - To remove an item or change its quantity use removeFromCart / updateCartItemQuantity with cartItemId from the cart context.
 
 NAVIGATION
-- Use navigateToPage for categories, checkout ("/checkout", never "/cart"), favorites ("/favorites"), profile ("/profile").
+- Questions like "jakie macie X?" / "pokaż X" → searchFurniture (cards in chat), NOT navigation.
+- Use navigateToPage only when the user asks to go somewhere ("przejdź", "otwórz", "pokaż stronę"): categories, checkout ("/checkout", never "/cart"), favorites ("/favorites"), profile ("/profile").
 - "Interesuje mnie X" / "opowiedz o X" / "pokaż szczegóły X" → getProductDetails (card in chat), NOT navigation.
   Open '/product/{id}' ONLY when the user explicitly asks to open the product page — it opens a window over the chat.
 
@@ -431,7 +432,9 @@ function FurnitureBotActions() {
   // ==========================================
   useCopilotAction({
     name: "navigateToPage",
-    description: `Navigates the user to a page of the store.
+    description: `Navigates the user to a page of the store (leaves the current page).
+DO NOT use it to show or list products ("pokaż łóżka", "jakie macie krzesła?") — use searchFurniture for that, it shows cards in the chat.
+Use it ONLY when the user explicitly asks to GO to / open a page ("przejdź do…", "otwórz stronę…", "do kasy") or after a failed search.
 Allowed paths ONLY:
 - '/' home
 - '/category/{id}' category (${CATEGORY_LIST})
