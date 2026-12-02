@@ -9,9 +9,19 @@ import {
 import { CopilotPopup } from "@copilotkit/react-ui";
 import { usePathname, useRouter } from "next/navigation";
 import "@copilotkit/react-ui/styles.css";
+import "./copilot/copilot-chat.css";
 import toast from "react-hot-toast";
 import { useCartStore } from "./store/cart";
+import type { CartStateItem } from "@/lib/get-cart-details";
 import { toggleFavorite } from "@/app/actions/toggle-favorite";
+import {
+  ActionPill,
+  CartAddedCard,
+  CartSummaryCard,
+  ProductDetailCard,
+  ProductListCard,
+  ProductListSkeleton,
+} from "./copilot/chat-cards";
 
 // ============================================================
 // Типи: те, що віддає /api/products/search?details=1
@@ -194,6 +204,60 @@ const describeExtras = (p: AiProduct) =>
     .map((e) => `extraId ${e.extraId} = "${e.name}" +${formatPLN(e.price)}`)
     .join("; ");
 
+// Версія товару для моделі: без фото та посилань (їх показують картки),
+// інакше модель починає дублювати картки Markdown-списками з картинками.
+const toLlmProduct = ({ imageUrl, productUrl, ...rest }: AiProduct) => ({
+  ...rest,
+  description: truncate(rest.description, 140),
+});
+
+const CARD_REPLY_RULE =
+  "VISUAL CARDS WITH PHOTOS, PRICES, COLORS AND AVAILABILITY ARE ALREADY DISPLAYED to the user above your reply. " +
+  "Do NOT list the products, variants, prices or colors again and do NOT use images or links. " +
+  "Reply with max 2 short sentences: recommend 1-2 products and why, then ask one question.";
+
+// Результат екшену може прийти як об'єкт або як JSON-рядок
+function parseResult<T>(result: unknown): T | null {
+  if (!result) return null;
+  if (typeof result === "string") {
+    try {
+      return JSON.parse(result) as T;
+    } catch {
+      return null; // звичайний текст (ERROR / NEED_USER_CHOICE)
+    }
+  }
+  return result as T;
+}
+
+// Позиції кошика для картки showCart
+const toCartLines = (items: CartStateItem[]) =>
+  items.map((item) => {
+    const extras = item.additionally ?? [];
+    const unitPrice =
+      (item.price ?? item.productItem?.price ?? 0) +
+      extras.reduce((sum, e) => sum + (e.price ?? 0), 0);
+    const quantity = item.quantity || 1;
+    return {
+      cartItemId: item.id,
+      name: item.name || item.productItem?.product?.name || "Produkt",
+      variant: item.productItem?.options || "Standard",
+      color: item.color?.name ?? null,
+      colorHex: item.color?.hex ?? null,
+      imageUrl: item.imageUrl,
+      extras: extras.map((e) => e.name),
+      quantity,
+      lineTotal: formatPLN(unitPrice * quantity),
+    };
+  });
+
+// Швидкі підказки під полем вводу (статичні — без зайвих запитів до моделі)
+const SUGGESTIONS = [
+  { title: "🛋️ Najtańsze sofy", message: "Pokaż najtańsze sofy" },
+  { title: "🍽️ Stoły do 1500 zł", message: "Pokaż stoły do 1500 zł" },
+  { title: "🛏️ Łóżka", message: "Jakie macie łóżka?" },
+  { title: "🛒 Mój koszyk", message: "Co mam w koszyku?" },
+];
+
 // ============================================================
 // Системні інструкції
 // ============================================================
@@ -220,20 +284,18 @@ HOW TO SEARCH
 - Nothing found → retry once with a shorter stem or only the categoryId before giving up; then offer navigateToPage to the category.
 - If the user asks for an abstract "produkt" / "coś" without any hint, ask which category interests them.
 
-HOW TO PRESENT PRODUCTS (Markdown)
-For each product (show at most 5 unless asked for more):
-### {name}
-![{name}]({imageUrl})
-**Cena:** od {priceFrom} zł (if priceFrom === priceTo, just "{price} zł")
-**Dostępność:** ✅ dostępny / ⚠️ ostatnie sztuki / ❌ brak w magazynie
-**Warianty:** "{name} — {price} zł" for each variant (mark unavailable ones with ❌)
-**Kolory:** comma separated color names (if any)
-**Dodatki:** "{name} (+{price} zł)" (if any)
-Then 1 short sentence from the description and a link: [Zobacz produkt]({productUrl})
-- Only the main product image. Never show images for variants, colors or extras.
+HOW TO PRESENT PRODUCTS — VISUAL CARDS ARE SHOWN AUTOMATICALLY
+- searchFurniture, getProductDetails, addToCart and showCart render beautiful cards in the chat ABOVE your reply
+  (photo, name, price, availability, color swatches, variants, link to the product). The user already sees all of that.
+- Therefore your text must NOT repeat the product list, prices of every variant, colors, images or links.
+  NEVER use Markdown images. NEVER output long bullet lists of product attributes.
+- Write a short, human reply (max 2–3 sentences, ~40 words): highlight the 1–2 best matches and WHY
+  (e.g. cheapest, best value, has sleeping function, last pieces), then ONE follow-up question.
+  Use **bold** for product names. Example:
+  "Najtańsza jest **Pufa ze schowkiem** od 299 zł, a z kanap — **Kanapa Oslo** od 1 699 zł. Szukasz czegoś do salonu czy do małego mieszkania?"
+- When the user picks a product, call getProductDetails (it shows variants, colors and extras in a card) and then just ask which variant/color they want.
+- Comparisons: a compact Markdown table (max 5 rows: Cena, Warianty, Kolory, Dostępność, Atut) WITHOUT images, then a one-sentence recommendation.
 - Never show raw IDs (productId, variantId, colorId, extraId) to the user — they are for tool calls only.
-- For comparisons use a Markdown table (columns: Produkt, Cena od, Warianty, Kolory, Dostępność) and finish with a short recommendation.
-- End with a helpful follow-up question.
 
 ADDING TO CART — STRICT PROCEDURE
 1. Make sure the product came from a tool result in this conversation (if not, search first).
@@ -247,14 +309,17 @@ ADDING TO CART — STRICT PROCEDURE
    if what the user asked for is unavailable, explain it and ASK whether they want the alternative — add only after they say yes.
    Extras mentioned for a different product earlier in the conversation do NOT carry over — only add extras the user requested for THIS product.
 5. Call addToCart. If it returns an ERROR, read the hint, fix the IDs or ask the user — do NOT tell the user it was added.
-6. After success: confirm briefly (product, variant, color, extras, line price, new cart total) and ask if they want to go to checkout (navigateToPage "/checkout").
+6. After success a confirmation card is shown automatically — reply with ONE short sentence (e.g. suggest a matching extra or ask about checkout). Do not repeat the price breakdown.
 
 CART
-- The "cart" context is always up to date: use it to answer "co mam w koszyku?", totals, etc. Present it as a Markdown table + total.
+- "Co mam w koszyku?" / "pokaż koszyk" → call showCart (it renders the cart card) and add at most one short sentence.
+- The "cart" context is always up to date: use it for questions about totals or specific items.
 - To remove an item or change its quantity use removeFromCart / updateCartItemQuantity with cartItemId from the cart context.
 
 NAVIGATION
-- Use navigateToPage for categories, product pages, checkout ("/checkout", never "/cart"), favorites ("/favorites"), profile ("/profile").
+- Use navigateToPage for categories, checkout ("/checkout", never "/cart"), favorites ("/favorites"), profile ("/profile").
+- "Interesuje mnie X" / "opowiedz o X" / "pokaż szczegóły X" → getProductDetails (card in chat), NOT navigation.
+  Open '/product/{id}' ONLY when the user explicitly asks to open the product page — it opens a window over the chat.
 
 STORE FAQ
 - Returns: unused furniture in original packaging can be returned within 14 days.
@@ -263,7 +328,7 @@ STORE FAQ
 - Favorites (wishlist) require the user to be logged in.
 
 STYLE
-- Warm, concise, professional. Short paragraphs, emojis in moderation (🛋️ ✅ 🛒).
+- Warm, concise, professional. Short replies (the cards do the heavy lifting), at most one emoji per message.
 - Proactively suggest a matching extra or a complementary product when relevant, but never be pushy.
 `.trim();
 
@@ -370,7 +435,7 @@ function FurnitureBotActions() {
 Allowed paths ONLY:
 - '/' home
 - '/category/{id}' category (${CATEGORY_LIST})
-- '/product/{productId}' product page (productId from search results)
+- '/product/{productId}' product page — ONLY if the user explicitly asks to open the page (otherwise use getProductDetails)
 - '/checkout' cart & payment (NEVER '/cart')
 - '/favorites' wishlist
 - '/profile' user profile`,
@@ -490,10 +555,11 @@ Use sort "price_asc" for the cheapest, "price_desc" for the most expensive, maxP
         rememberProducts(products);
 
         return {
+          REPLY_RULE: CARD_REPLY_RULE,
           resultsCount: products.length,
           currency: "PLN (zł)",
           sort: sort || "relevance",
-          products,
+          products: products.map(toLlmProduct),
           reminder:
             "Use ONLY these prices and IDs. When adding to cart use productId + variantId + colorId + extraIds from the same product.",
         };
@@ -501,6 +567,16 @@ Use sort "price_asc" for the cheapest, "price_desc" for the most expensive, maxP
         console.error("[Copilot] searchFurniture", error);
         return "ERROR: The catalog is temporarily unavailable. Apologize and offer to open the category page with navigateToPage.";
       }
+    },
+    render: ({ status, result }) => {
+      if (status !== "complete") return <ProductListSkeleton />;
+      const data = parseResult<{ products?: { productId: number }[] }>(result);
+      // Повні дані (з фото) беремо з кешу на клієнті
+      const products = (data?.products ?? [])
+        .map((p) => seenProducts.current.get(p.productId))
+        .filter((p): p is AiProduct => Boolean(p));
+      if (!products.length) return <></>;
+      return <ProductListCard products={products} />;
     },
   });
 
@@ -519,11 +595,23 @@ Use sort "price_asc" for the cheapest, "price_desc" for the most expensive, maxP
         const [product] = await fetchProducts({ productId });
         if (!product) return `ERROR: Product ${productId} does not exist. Use searchFurniture.`;
         rememberProducts([product]);
-        return product;
+        return {
+          REPLY_RULE:
+            "A DETAILED PRODUCT CARD (photo, all variants with prices, colors, extras) IS ALREADY DISPLAYED above your reply. " +
+            "Do NOT repeat variants, prices, colors or extras. Reply with max 2 short sentences, e.g. one highlight + ask which variant and color the user wants.",
+          product: toLlmProduct(product),
+        };
       } catch (error) {
         console.error("[Copilot] getProductDetails", error);
         return "ERROR: Could not load the product right now.";
       }
+    },
+    render: ({ status, result }) => {
+      if (status !== "complete") return <ProductListSkeleton rows={1} />;
+      const data = parseResult<{ product?: { productId: number } }>(result);
+      const product = data?.product && seenProducts.current.get(data.product.productId);
+      if (!product) return <></>;
+      return <ProductDetailCard product={product} />;
     },
   });
 
@@ -697,12 +785,69 @@ The handler validates everything; if it returns "ERROR", fix the IDs or ask the 
           lineTotal: formatPLN(unitPrice * qty),
         },
         cartTotal: formatPLN(useCartStore.getState().totalAmount || 0),
+        card: { imageUrl: product.imageUrl, colorHex: color?.hex ?? null },
         note:
           wanted > qty
             ? `Only ${qty} pieces could be added (stock / per-request limit). Tell the user.`
             : undefined,
-        next: "Confirm briefly and ask whether the user wants to go to checkout (navigateToPage '/checkout') or keep shopping.",
+        next: "A confirmation card is already shown. Reply with ONE short sentence (suggest a matching extra or ask about checkout).",
       };
+    },
+    render: ({ status, result }) => {
+      if (status !== "complete") return <ActionPill text="Dodaję do koszyka…" />;
+      const data = parseResult<{
+        status?: string;
+        added?: {
+          product: string;
+          variant: string;
+          color: string | null;
+          extras: string[];
+          quantity: number;
+          lineTotal: string;
+        };
+        cartTotal?: string;
+        card?: { imageUrl?: string; colorHex?: string | null };
+      }>(result);
+      // Помилки / NEED_USER_CHOICE — нічого не малюємо, бот сам поставить питання
+      if (data?.status !== "SUCCESS" || !data.added) return <></>;
+      return (
+        <CartAddedCard
+          name={data.added.product}
+          variant={data.added.variant}
+          color={data.added.color}
+          colorHex={data.card?.colorHex}
+          extras={data.added.extras}
+          quantity={data.added.quantity}
+          lineTotal={data.added.lineTotal}
+          cartTotal={data.cartTotal ?? ""}
+          imageUrl={data.card?.imageUrl}
+        />
+      );
+    },
+  });
+
+  // ==========================================
+  // 4b. ПОКАЗАТИ КОШИК (картка)
+  // ==========================================
+  useCopilotAction({
+    name: "showCart",
+    description:
+      "Shows the user's cart as a visual card (photos, variants, colors, extras, totals). Use for 'co mam w koszyku?' / 'pokaż koszyk'.",
+    parameters: [],
+    handler: async () => {
+      await fetchCartItems();
+      const { items, totalAmount } = useCartStore.getState();
+      return {
+        total: formatPLN(totalAmount || 0),
+        lines: toCartLines(items),
+        next: "The cart card is already shown. Add at most one short sentence.",
+      };
+    },
+    render: ({ status, result }) => {
+      if (status !== "complete") return <ActionPill text="Sprawdzam koszyk…" />;
+      const data = parseResult<{ total: string; lines: ReturnType<typeof toCartLines> }>(result);
+      if (!data?.lines) return <></>;
+      return <CartSummaryCard lines={data.lines} total={data.total} />;
     },
   });
 
@@ -820,6 +965,7 @@ export function CopilotChat() {
           placeholder: "Np. pokaż najtańsze sofy do 3000 zł",
         }}
         instructions={INSTRUCTIONS}
+        suggestions={SUGGESTIONS}
       />
     </CopilotKit>
   );
