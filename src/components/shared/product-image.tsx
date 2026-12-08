@@ -32,32 +32,39 @@ export const ProductImage: React.FC<Props> = ({
           type="button"
           aria-label="Powiększ zdjęcie"
           className={cn(
-            "group relative flex h-full w-full cursor-zoom-in items-center justify-center focus-visible:outline-none",
+            "group relative block h-full w-full cursor-zoom-in overflow-hidden focus-visible:outline-none",
             className,
           )}
         >
-          {/* object-contain — меблі не обрізаються по краях; key → плавна зміна фото */}
-          <img
+          {/* Рамка стоїть на місці, фото повільно наближається всередині неї.
+              key → плавна зміна фото при виборі кольору/ракурсу. */}
+          <span
             key={imageUrl}
-            src={imageUrl}
-            alt={alt}
-            className="max-h-full max-w-full rounded-2xl object-contain shadow-sm transition-transform duration-500 ease-out animate-in fade-in group-hover:scale-[1.02]"
-          />
+            className="block h-full w-full duration-300 animate-in fade-in"
+          >
+            <img
+              src={imageUrl}
+              alt={alt}
+              className="h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.06]"
+            />
+          </span>
 
-          <span className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow-md backdrop-blur-sm transition-all duration-200 group-hover:scale-110 group-hover:text-violet-700 group-focus-visible:ring-2 group-focus-visible:ring-violet-600">
+          <span className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/70 text-gray-600 shadow-sm backdrop-blur-sm transition-all duration-300 ease-out group-hover:scale-110 group-hover:bg-white group-hover:text-violet-700 group-hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-violet-600">
             <Maximize2 size={16} />
           </span>
         </button>
       </DialogPrimitive.Trigger>
 
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-[100] bg-black/90 data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[100] bg-black/90 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           onClick={() => setIsZoomed(false)}
-          className="fixed inset-0 z-[100] flex cursor-zoom-out items-center justify-center p-4 focus:outline-none data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 md:p-10"
+          className="fixed inset-0 z-[100] flex cursor-zoom-out items-center justify-center p-4 focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 md:p-10"
         >
-          <DialogPrimitive.Title className="sr-only">{alt}</DialogPrimitive.Title>
+          <DialogPrimitive.Title className="sr-only">
+            {alt}
+          </DialogPrimitive.Title>
 
           <img
             src={imageUrl}
