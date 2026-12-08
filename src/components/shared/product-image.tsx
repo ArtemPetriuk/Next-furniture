@@ -1,66 +1,78 @@
-"use client"; // 👈 Додаємо, бо використовуємо useState
+"use client";
 
-import React, { useState } from "react";
+import React from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Maximize2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { X } from "lucide-react"; // Імпортуємо іконку закриття
 
 interface Props {
   className?: string;
   imageUrl: string;
-  id: number; // ID залишаємо про всяк випадок, хоча для зуму він прямо зараз не потрібен
+  id: number;
+  /** Опис фото (зазвичай назва товару). */
+  alt?: string;
 }
 
-export const ProductImage: React.FC<Props> = ({ className, imageUrl, id }) => {
-  // Стан для контролю відкриття зуму
-  const [isZoomed, setIsZoomed] = useState(false);
+/**
+ * Фото товару з повноекранним переглядом.
+ * Перегляд — вкладений Radix Dialog: рендериться поверх усієї сторінки (а не в межах
+ * модалки з transform/overflow-hidden), Esc закриває лише його, а не всю модалку товару.
+ */
+export const ProductImage: React.FC<Props> = ({
+  className,
+  imageUrl,
+  alt = "Zdjęcie produktu",
+}) => {
+  const [isZoomed, setIsZoomed] = React.useState(false);
 
   return (
-    <>
-      {/* --- ЗВИЧАЙНИЙ ВИГЛЯД (У модалці) --- */}
-      <div
-        // Додаємо обробник кліку на контейнер
-        onClick={() => setIsZoomed(true)}
-        className={cn(
-          "group relative flex h-full w-full cursor-zoom-in items-center justify-center", // group для ховер ефекту
-          className,
-        )}
-      >
-        {/* Ми прибрали <Link>, тепер це просто картинка */}
-        <img
-          src={imageUrl}
-          alt="Product"
-          className="relative z-10 h-full w-full rounded-3xl object-cover transition-all duration-500 group-hover:scale-[1.03]"
-        />
-
-        {/* Підказка при наведенні (опціонально) */}
-        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-3xl bg-black/20 font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
-          Kliknij, aby powiększyć
-        </div>
-      </div>
-
-      {/* --- ЗУМ (Повноекранний шар) --- */}
-      {isZoomed && (
-        <div
-          // Шар на весь екран з високим z-index, щоб перекрити модалку
-          className="fixed inset-0 z-[9999] flex cursor-zoom-out items-center justify-center bg-black/90 p-4 duration-300 animate-in fade-in md:p-10"
-          onClick={() => setIsZoomed(false)} // Закриваємо при кліку на фон
+    <DialogPrimitive.Root open={isZoomed} onOpenChange={setIsZoomed}>
+      <DialogPrimitive.Trigger asChild>
+        <button
+          type="button"
+          aria-label="Powiększ zdjęcie"
+          className={cn(
+            "group relative flex h-full w-full cursor-zoom-in items-center justify-center focus-visible:outline-none",
+            className,
+          )}
         >
-          {/* Кнопка закриття (хрестик) */}
-          <button className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white/70 transition hover:bg-white/20 hover:text-white">
-            <X size={32} />
-          </button>
+          {/* object-contain — меблі не обрізаються по краях; key → плавна зміна фото */}
+          <img
+            key={imageUrl}
+            src={imageUrl}
+            alt={alt}
+            className="max-h-full max-w-full rounded-2xl object-contain shadow-sm transition-transform duration-500 ease-out animate-in fade-in group-hover:scale-[1.02]"
+          />
 
-          {/* Велике зображення */}
+          <span className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow-md backdrop-blur-sm transition-all duration-200 group-hover:scale-110 group-hover:text-violet-700 group-focus-visible:ring-2 group-focus-visible:ring-violet-600">
+            <Maximize2 size={16} />
+          </span>
+        </button>
+      </DialogPrimitive.Trigger>
+
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[100] bg-black/90 data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          onClick={() => setIsZoomed(false)}
+          className="fixed inset-0 z-[100] flex cursor-zoom-out items-center justify-center p-4 focus:outline-none data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 md:p-10"
+        >
+          <DialogPrimitive.Title className="sr-only">{alt}</DialogPrimitive.Title>
+
           <img
             src={imageUrl}
-            alt="Product Zoomed"
-            // max-h-screen та max-w-screen гарантують, що фото влізе в екран
-            className="h-auto max-h-[90vh] w-auto max-w-full rounded-lg object-contain shadow-2xl duration-300 animate-in zoom-in-95"
-            // Зупиняємо вспливання події, щоб клік на саме фото не закривав його (опціонально, зараз закриває все)
-            // onClick={(e) => e.stopPropagation()}
+            alt={alt}
+            className="h-auto max-h-[90vh] w-auto max-w-full rounded-lg object-contain shadow-2xl"
           />
-        </div>
-      )}
-    </>
+
+          <DialogPrimitive.Close
+            aria-label="Zamknij"
+            className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white/70 transition hover:bg-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          >
+            <X size={28} />
+          </DialogPrimitive.Close>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 };

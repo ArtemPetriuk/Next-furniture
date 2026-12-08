@@ -60,10 +60,28 @@ model Product {
      reviews Review[]
      colors Color[]
 
+    // Додаткові ракурси для галереї (основне фото — imageUrl)
+    images      String[]            @default([])
+    // Фото товару в конкретному кольорі
+    colorImages ProductColorImage[]
+
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
     filterOptions FilterOption[]
+}
+
+// «Товар X у кольорі Y → фото». Якщо запису немає, показується Product.imageUrl.
+model ProductColorImage {
+  id        Int     @id @default(autoincrement())
+  imageUrl  String
+
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId Int
+  color     Color   @relation(fields: [colorId], references: [id], onDelete: Cascade)
+  colorId   Int
+
+  @@unique([productId, colorId])
 }
 
 model FilterOption {
@@ -204,8 +222,9 @@ model Color {
   name      String   
   hex       String   
   
-  products  Product[] 
+  products  Product[]
   cartItems CartItem[]
+  productImages ProductColorImage[]
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
