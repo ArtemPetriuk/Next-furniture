@@ -103,7 +103,10 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
 
   // Підвантажуємо фото кольорів і ракурсів заздалегідь, щоб перемикання було миттєвим.
   React.useEffect(() => {
-    const urls = [...(images ?? []), ...(colorImages ?? []).map((ci) => ci.imageUrl)];
+    const urls = [
+      ...(images ?? []),
+      ...(colorImages ?? []).map((ci) => ci.imageUrl),
+    ];
     urls.forEach((url) => {
       const img = new window.Image();
       img.src = url;
@@ -134,47 +137,46 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
       className={cn(className, "flex h-auto min-h-[500px] flex-1")}
     >
       {/* ЛІВА ЧАСТИНА (ФОТО) */}
-      <div className="relative flex w-[50%] flex-col items-center justify-center gap-4 overflow-hidden rounded-l-3xl bg-[#F5F5F7] p-6">
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/5 to-transparent" />
-        <div className="flex min-h-0 w-full flex-1 items-center justify-center">
-          <ProductImage
-            imageUrl={activeImage}
-            id={id}
-            alt={name}
-            className="z-10"
-          />
+      <div className="relative w-[50%] rounded-l-3xl bg-[#F5F5F7]">
+        {/* Рамка з відступом від країв панелі */}
+        <div className="absolute inset-6 overflow-hidden rounded-3xl shadow-sm">
+          <ProductImage imageUrl={activeImage} id={id} alt={name} />
+
+          {/* МІНІАТЮРИ поверх фото — лише якщо є більше одного фото */}
+          {gallery.length > 1 && (
+            <>
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/45 to-transparent" />
+              <div className="absolute inset-x-0 bottom-4 flex flex-wrap justify-center gap-3 px-4">
+                {gallery.map((url, index) => {
+                  const isActive = url === activeImage;
+
+                  return (
+                    <button
+                      key={url}
+                      type="button"
+                      aria-label={`Zdjęcie ${index + 1}`}
+                      aria-pressed={isActive}
+                      onClick={() => selectImage(url)}
+                      className={cn(
+                        // Біла рамка (ring-offset) є завжди; при виборі плавно з'являється фіолетове кільце.
+                        "h-14 w-14 overflow-hidden rounded-lg bg-white shadow-md ring-2 ring-offset-2 ring-offset-white transition-[box-shadow,opacity,transform] duration-200 ease-out focus-visible:outline-none active:scale-95",
+                        isActive
+                          ? "ring-violet-600"
+                          : "opacity-80 ring-transparent hover:opacity-100 focus-visible:opacity-100",
+                      )}
+                    >
+                      <img
+                        src={url}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
-
-        {/* МІНІАТЮРИ — лише якщо є більше одного фото */}
-        {gallery.length > 1 && (
-          <div className="z-10 flex flex-wrap justify-center gap-3 p-1">
-            {gallery.map((url, index) => {
-              const isActive = url === activeImage;
-
-              return (
-                <button
-                  key={url}
-                  type="button"
-                  aria-label={`Zdjęcie ${index + 1}`}
-                  aria-pressed={isActive}
-                  onClick={() => selectImage(url)}
-                  className={cn(
-                    "h-14 w-14 overflow-hidden rounded-lg bg-white ring-2 ring-offset-2 ring-offset-[#F5F5F7] transition-[box-shadow,opacity,transform] duration-200 ease-out focus-visible:outline-none active:scale-95",
-                    isActive
-                      ? "ring-violet-600"
-                      : "opacity-70 ring-transparent hover:opacity-100 hover:ring-gray-300 focus-visible:ring-gray-400",
-                  )}
-                >
-                  <img
-                    src={url}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                </button>
-              );
-            })}
-          </div>
-        )}
       </div>
 
       {/* ПРАВА ЧАСТИНА (КОНТЕНТ) */}
