@@ -143,9 +143,22 @@ async function up() {
             },
           }),
         },
+        include: { colors: true },
       });
     }),
   );
+
+  // 5.1 Основне фото ↔ колір, у якому воно зроблене (photoColor у constants.ts).
+  // Цей колір вибраний за замовчуванням, тож фото збігається з вибраним кольором.
+  const photoColorLinks = createdProducts.flatMap((created, index) => {
+    // @ts-ignore (photoColor є не в усіх товарів)
+    const photoColor: string | undefined = products[index].photoColor;
+    const color = created.colors.find((c) => c.name === photoColor);
+    return color
+      ? [{ productId: created.id, colorId: color.id, imageUrl: created.imageUrl }]
+      : [];
+  });
+  await prisma.productColorImage.createMany({ data: photoColorLinks });
 
   // 6. Варіанти (ProductItems)
   for (const product of createdProducts) {
@@ -201,6 +214,8 @@ async function down() {
   await prisma.$executeRaw`TRUNCATE TABLE "Product" RESTART IDENTITY CASCADE`;
   await prisma.$executeRaw`TRUNCATE TABLE "ProductItem" RESTART IDENTITY CASCADE`;
   await prisma.$executeRaw`TRUNCATE TABLE "FilterOption" RESTART IDENTITY CASCADE`;
+  // Кольори створюються окремо для кожного товару → без очищення накопичувалися б дублікати.
+  await prisma.$executeRaw`TRUNCATE TABLE "Color" RESTART IDENTITY CASCADE`;
 }
 
 async function main() {

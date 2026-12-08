@@ -37,6 +37,10 @@ interface ReturnProps {
   /** Фото, яке зараз показується великим. */
   activeImage: string;
   selectImage: (imageUrl: string) => void;
+  /** Кольори для відображення: колір основного фото — першим. */
+  orderedColors: Color[];
+  /** Якщо для вибраного кольору ще немає фото — колір, який зараз на фото. */
+  photoColor?: Color;
 }
 
 export const isItemInStock = (item: ProductItem) => item.stock > 0;
@@ -79,8 +83,25 @@ export const useFurnitureOptions = ({
   const currentItem =
     items.find((item) => item.id === selectedItemId) ?? getDefaultItem(items);
 
+  // Колір, у якому зроблене основне фото (запис ProductColorImage з imageUrl товару).
+  // Він стоїть першим і вибраний за замовчуванням, щоб фото збігалося з кольором.
+  const mainColorId = colorImages.find(
+    (ci) => ci.imageUrl === imageUrl,
+  )?.colorId;
+  const orderedColors = React.useMemo(
+    () =>
+      mainColorId === undefined
+        ? colors
+        : [...colors].sort(
+            (a, b) =>
+              Number(b.id === mainColorId) - Number(a.id === mainColorId),
+          ),
+    [colors, mainColorId],
+  );
+  const mainColor = colors.find((color) => color.id === mainColorId);
+
   const selectedColor =
-    colors.find((color) => color.id === selectedColorId) ?? colors[0];
+    colors.find((color) => color.id === selectedColorId) ?? orderedColors[0];
 
   const selectItem = React.useCallback(
     (itemId: number) => {
@@ -107,6 +128,15 @@ export const useFurnitureOptions = ({
     selectedImage && gallery.includes(selectedImage)
       ? selectedImage
       : gallery[0];
+
+  // Для вибраного кольору ще немає власного фото → показуємо основне, у кольорі mainColor.
+  const photoColor =
+    selectedColor &&
+    !colorImageUrl &&
+    mainColor &&
+    mainColor.id !== selectedColor.id
+      ? mainColor
+      : undefined;
 
   const toggleAdditionally = React.useCallback((id: number) => {
     setSelectedAdditionally((prev) => {
@@ -136,5 +166,7 @@ export const useFurnitureOptions = ({
     gallery,
     activeImage,
     selectImage: setSelectedImage,
+    orderedColors,
+    photoColor,
   };
 };
