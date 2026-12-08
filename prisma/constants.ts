@@ -154,8 +154,10 @@ export const products = [
       { name: "3-osobowa", price: 2499 },
       { name: "4-osobowa", price: 3199 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Kremowy welur",
     colors: [
-      { name: "Szary welur", hex: "#9ca3af" },
+      { name: "Kremowy welur", hex: "#ede6da" },
       { name: "Butelkowa zieleń", hex: "#166534" },
       { name: "Pudrowy róż", hex: "#fbcfe8" },
     ],
@@ -169,6 +171,8 @@ export const products = [
       { name: "2-osobowa", price: 1699 },
       { name: "3-osobowa", price: 2299 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Jasny szary",
     colors: [
       { name: "Jasny szary", hex: "#e5e7eb" },
       { name: "Grafitowy", hex: "#374151" },
@@ -185,6 +189,8 @@ export const products = [
       { name: "L-prawa", price: 2799 },
       { name: "U-kształt", price: 3899 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Beżowy",
     colors: [
       { name: "Szary", hex: "#9ca3af" },
       { name: "Beżowy", hex: "#d6cebe" },
@@ -201,6 +207,8 @@ export const products = [
       { name: "Klasyczna", price: 3499 },
       { name: "Z funkcją spania", price: 4199 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Koniakowy",
     colors: [
       { name: "Czarna skóra", hex: "#111827" },
       { name: "Ciemny brąz", hex: "#451a03" },
@@ -217,8 +225,10 @@ export const products = [
       { name: "3 moduły", price: 2999 },
       { name: "5 modułów", price: 4499 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Beżowy",
     colors: [
-      { name: "Musztardowy", hex: "#ca8a04" },
+      { name: "Beżowy", hex: "#cbb89d" },
       { name: "Antracyt", hex: "#374151" },
     ],
   },
@@ -232,8 +242,10 @@ export const products = [
       { name: "Mała (40cm)", price: 299 },
       { name: "Duża (80cm)", price: 499 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Beżowe bouclé",
     colors: [
-      { name: "Szary welur", hex: "#9ca3af" },
+      { name: "Beżowe bouclé", hex: "#cdb89b" },
       { name: "Butelkowa zieleń", hex: "#166534" },
     ],
   },
@@ -250,6 +262,8 @@ export const products = [
       { name: "160x90 cm", price: 1299 },
       { name: "180x100 cm", price: 1599 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Ciemny orzech",
     colors: [
       { name: "Dąb naturalny", hex: "#c4a484" },
       { name: "Ciemny orzech", hex: "#5c4033" },
@@ -266,6 +280,8 @@ export const products = [
       { name: "Kwadratowy", price: 649 },
       { name: "Prostokątny", price: 699 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Złote nogi",
     colors: [
       { name: "Czarne nogi", hex: "#000000" },
       { name: "Złote nogi", hex: "#fbbf24" },
@@ -281,10 +297,12 @@ export const products = [
       { name: "Z szufladą", price: 349 },
       { name: "Bez szuflady", price: 279 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Ciemny orzech",
     colors: [
       { name: "Biały mat", hex: "#ffffff" },
       { name: "Dąb Sonoma", hex: "#d1c4b2" },
-      { name: "Czarny połysk", hex: "#111827" },
+      { name: "Ciemny orzech", hex: "#5c3a21" },
     ],
   },
   {
@@ -296,6 +314,8 @@ export const products = [
       { name: "Złożony 120 cm", price: 799 },
       { name: "Rozłożony 180 cm", price: 1199 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Dąb Craft",
     colors: [
       { name: "Biały", hex: "#ffffff" },
       { name: "Dąb Craft", hex: "#b58b5e" },
@@ -312,6 +332,8 @@ export const products = [
       { name: "160 cm", price: 699 },
       { name: "Z regulacją wys.", price: 1299 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Czarny Karbon",
     colors: [
       { name: "Czarny Karbon", hex: "#1f2937" },
       { name: "Biały", hex: "#f9fafb" },
@@ -327,9 +349,11 @@ export const products = [
       { name: "Standard (bez pufy)", price: 899 },
       { name: "Zestaw with pufą", price: 1099 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Dąb naturalny",
     colors: [
       { name: "Biały mat", hex: "#ffffff" },
-      { name: "Różowy", hex: "#fbcfe8" },
+      { name: "Dąb naturalny", hex: "#c8a165" },
     ],
   },
 
@@ -344,6 +368,8 @@ export const products = [
       { name: "Z drążkiem", price: 1599 },
       { name: "Z lustrem", price: 1799 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Biały mat",
     colors: [
       { name: "Biały mat", hex: "#ffffff" },
       { name: "Dąb Artisan", hex: "#c29d6d" },
@@ -359,6 +385,8 @@ export const products = [
       { name: "Lewa", price: 1299 },
       { name: "Prawa", price: 1299 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Biała",
     colors: [
       { name: "Biała", hex: "#ffffff" },
       { name: "Czarna", hex: "#000000" },
@@ -373,6 +401,8 @@ export const products = [
       { name: "Szerokość 150cm", price: 1999 },
       { name: "Szerokość 200cm", price: 2499 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Biały połysk",
     colors: [
       { name: "Biały połysk", hex: "#f8fafc" },
       { name: "Dąb Sonoma", hex: "#c8b39a" },
@@ -400,6 +430,8 @@ export const products = [
       { name: "4 szuflady", price: 799 },
       { name: "6 szuflad", price: 1099 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Dąb",
     colors: [
       { name: "Biały", hex: "#ffffff" },
       { name: "Dąb", hex: "#c4a484" },
@@ -416,6 +448,8 @@ export const products = [
       { name: "60 cm szerokości", price: 349 },
       { name: "90 cm szerokości", price: 449 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Dąb + Czarna ekoskóra",
     colors: [
       { name: "Biały + Szary welur", hex: "#f3f4f6" },
       { name: "Dąb + Czarna ekoskóra", hex: "#c4a484" },
@@ -433,6 +467,8 @@ export const products = [
       { name: "160x200", price: 1499 },
       { name: "180x200", price: 1799 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Beżowy",
     colors: [
       { name: "Jasny szary", hex: "#d1d5db" },
       { name: "Ciemny szary", hex: "#4b5563" },
@@ -471,9 +507,11 @@ export const products = [
       { name: "160x200", price: 3299 },
       { name: "180x200", price: 3799 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Beżowy len",
     colors: [
       { name: "Butelkowa zieleń (Welur)", hex: "#166534" },
-      { name: "Pudrowy róż (Welur)", hex: "#fbcfe8" },
+      { name: "Beżowy len", hex: "#d8cbb3" },
       { name: "Czarny welur", hex: "#111827" },
     ],
   },
@@ -486,6 +524,8 @@ export const products = [
       { name: "2-osobowe", price: 1499 },
       { name: "3-osobowe (wysuwane)", price: 1999 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Sosna",
     colors: [
       { name: "Biały mat", hex: "#ffffff" },
       { name: "Sosna", hex: "#e5d3b3" },
@@ -502,6 +542,8 @@ export const products = [
       { name: "Z podłokietnikami", price: 399 },
       { name: "Bez podłokietników", price: 299 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Czarna siatka",
     colors: [
       { name: "Czarna siatka", hex: "#111827" },
       { name: "Szara siatka", hex: "#6b7280" },
@@ -550,9 +592,11 @@ export const products = [
       { name: "Fotel", price: 899 },
       { name: "Fotel + Podnóżek", price: 1199 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Beżowy",
     colors: [
       { name: "Żółty", hex: "#eab308" },
-      { name: "Szary", hex: "#6b7280" },
+      { name: "Beżowy", hex: "#c8b79c" },
       { name: "Granatowy", hex: "#1e3a8a" },
     ],
   },
@@ -566,6 +610,8 @@ export const products = [
       { name: "Standard", price: 799 },
       { name: "Z podświetleniem RGB", price: 999 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Cały Czarny",
     colors: [
       { name: "Czarno-Czerwony", hex: "#7f1d1d" },
       { name: "Czarno-Niebieski", hex: "#1e3a8a" },
@@ -583,6 +629,8 @@ export const products = [
       { name: "3 półki", price: 399 },
       { name: "5 półek", price: 599 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Dąb Sonoma",
     colors: [
       { name: "Biały", hex: "#ffffff" },
       { name: "Dąb Sonoma", hex: "#c8b39a" },
@@ -630,6 +678,8 @@ export const products = [
       { name: "Pojedyncza", price: 89 },
       { name: "Zestaw 3 szt.", price: 229 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Dąb",
     colors: [
       { name: "Biały", hex: "#ffffff" },
       { name: "Czarny", hex: "#111827" },
@@ -669,9 +719,11 @@ export const products = [
       { name: "2 krzesła + stół", price: 1299 },
       { name: "4 krzesła + stół", price: 1899 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Biały metal",
     colors: [
       { name: "Czarny technorattan", hex: "#111827" },
-      { name: "Brązowy technorattan", hex: "#5c4033" },
+      { name: "Biały metal", hex: "#f1f1ec" },
     ],
   },
   {
@@ -696,9 +748,11 @@ export const products = [
       { name: "Pojemność 300L", price: 249 },
       { name: "Pojemność 500L", price: 399 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Naturalny rattan",
     colors: [
       { name: "Antracyt", hex: "#374151" },
-      { name: "Brązowy", hex: "#5c4033" },
+      { name: "Naturalny rattan", hex: "#d4ae74" },
     ],
   },
 
@@ -715,6 +769,8 @@ export const products = [
       { name: "Szerokość 80cm", price: 749 },
       { name: "Szerokość 100cm", price: 899 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Dąb naturalny",
     colors: [
       { name: "Biały połysk", hex: "#f8fafc" },
       { name: "Dąb naturalny", hex: "#c4a484" },
@@ -731,9 +787,11 @@ export const products = [
       { name: "Wysokość 140cm", price: 449 },
       { name: "Wysokość 170cm (z koszem cargo)", price: 699 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Jasny dąb",
     colors: [
       { name: "Biały połysk", hex: "#f8fafc" },
-      { name: "Czarny mat", hex: "#111827" },
+      { name: "Jasny dąb", hex: "#d9bf94" },
     ],
   },
   {
@@ -747,6 +805,8 @@ export const products = [
       { name: "2-drzwiowa (60cm)", price: 699 },
       { name: "3-drzwiowa (90cm)", price: 949 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Srebrne aluminium",
     colors: [
       { name: "Srebrne aluminium", hex: "#cbd5e1" },
       { name: "Czarna rama", hex: "#000000" },
@@ -762,6 +822,8 @@ export const products = [
       { name: "3 półki", price: 149 },
       { name: "5 półek", price: 229 },
     ]),
+    // Колір, у якому зроблене основне фото (imageUrl)
+    photoColor: "Naturalny bambus",
     colors: [{ name: "Naturalny bambus", hex: "#dcb98a" }],
   },
 ];

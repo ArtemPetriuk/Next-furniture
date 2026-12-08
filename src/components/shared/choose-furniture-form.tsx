@@ -92,6 +92,8 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
     gallery,
     activeImage,
     selectImage,
+    orderedColors,
+    photoColor,
   } = useFurnitureOptions({
     items,
     colors,
@@ -312,7 +314,7 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
                   )}
                 </h3>
                 <div className="flex flex-wrap items-center gap-3 p-1">
-                  {colors.map((color) => {
+                  {orderedColors.map((color) => {
                     const isSelected = selectedColor?.id === color.id;
 
                     return (
@@ -350,6 +352,16 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
                     );
                   })}
                 </div>
+
+                {/* Фото вибраного кольору ще немає — чесно кажемо, що на фото інший */}
+                {photoColor && (
+                  <p
+                    key={photoColor.id}
+                    className="mt-2 text-xs text-gray-500 duration-300 animate-in fade-in"
+                  >
+                    Na zdjęciu kolor: {photoColor.name}
+                  </p>
+                )}
               </div>
             )}
 
