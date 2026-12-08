@@ -1,29 +1,67 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
+import {
+  Additionally,
+  Color,
+  ProductColorImage,
+  ProductItem,
+} from "@prisma/client";
+import { Check, PackageX } from "lucide-react";
 import { cn } from "@/lib/utils";
-// 👇 Додали імпорт Color
-import { Additionally, ProductItem, Color } from "@prisma/client";
-import { PackageX } from "lucide-react";
 import { ProductImage } from "./product-image";
 import { Title } from "./title";
 import { Button } from "../ui";
 import { Additionallys } from "./additionally";
-import { useFurnitureOptions } from "../hooks/use-furniture-option";
+import {
+  getVariantLabel,
+  isItemInStock,
+  useFurnitureOptions,
+} from "../hooks/use-furniture-option";
+
+/** Від скількох штук показуємо попередження «Ostatnie N szt.». */
+const LOW_STOCK_THRESHOLD = 3;
 
 interface Props {
   imageUrl: string;
   name: string;
   additionally?: Additionally[];
-  colors?: Color[]; // 👈 ДОДАЛИ КОЛЬОРИ СЮДИ
+  colors?: Color[];
   items: ProductItem[];
   loading?: boolean;
-  // 👇 ТЕПЕР TYPESCRIPT ЗНАЄ ПРО 3-Й АРГУМЕНТ (colorId)
-  onSubmit: (itemId: number, additionally: number[], colorId?: number) => void;
+  onSubmit: (
+    itemId: number,
+    additionally: number[],
+    colorId?: number,
+  ) => void | Promise<void>;
   className?: string;
   id: number;
   description?: string | null;
+  /** Додаткові ракурси (галерея). */
+  images?: string[];
+  /** Фото товару в конкретних кольорах. */
+  colorImages?: ProductColorImage[];
 }
+
+/** Чи світлий колір (щоб галочка на ньому була темною, а не білою). */
+const isLightColor = (hex: string) => {
+  const value = hex.replace("#", "");
+  const full =
+    value.length === 3
+      ? value
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : value;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  if ([r, g, b].some(Number.isNaN)) return false;
+  return (r * 299 + g * 587 + b * 114) / 1000 > 160;
+};
+
+const sectionTitleClass =
+  "mb-3 text-sm font-bold uppercase tracking-wide text-gray-800/80";
 
 export const ChooseFurnitureForm: React.FC<Props> = ({
   name,
@@ -33,62 +71,60 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
   onSubmit,
   className,
   additionally = [],
-  colors = [], // 👈 ПРИЙМАЄМО КОЛЬОРИ З ПРОПСІВ
+  colors = [],
   id,
   description,
+  images,
+  colorImages,
 }) => {
   const textDetails = description || "Komfort i styl na co dzień";
 
   const {
+    currentItem,
+    selectItem,
+    selectedColor,
+    selectColor,
     selectedAdditionally,
-    addAdditionally,
-    currentItemId,
-    selectedOption,
-    handleOptionSelect,
-  } = useFurnitureOptions(items);
+    toggleAdditionally,
+    totalPrice,
+    isOutOfStock,
+    isSoldOut,
+    gallery,
+    activeImage,
+    selectImage,
+  } = useFurnitureOptions({
+    items,
+    colors,
+    additionally,
+    imageUrl,
+    images,
+    colorImages,
+  });
 
-  // 👇 ДОДАЛИ СТАН ДЛЯ ВИБОРУ КОЛЬОРУ
-  const [selectedColor, setSelectedColor] = useState<Color | null>(
-    colors.length > 0 ? colors[0] : null,
-  );
-
-  const activeItem = items.find((item) => item.options === selectedOption);
-  const currentItem = activeItem || items[0];
-
-  const calculateTotalPrice = () => {
-    let price = currentItem ? currentItem.price : 0;
-
-    let additionsPrice = 0;
-    selectedAdditionally.forEach((id) => {
-      const addition = additionally.find((a) => a.id === id);
-      if (addition?.price) additionsPrice += addition.price;
+  // Підвантажуємо фото кольорів і ракурсів заздалегідь, щоб перемикання було миттєвим.
+  React.useEffect(() => {
+    const urls = [...(images ?? []), ...(colorImages ?? []).map((ci) => ci.imageUrl)];
+    urls.forEach((url) => {
+      const img = new window.Image();
+      img.src = url;
     });
+  }, [images, colorImages]);
 
-    return price + additionsPrice;
-  };
+  const canSubmit = !loading && !isOutOfStock && totalPrice > 0;
 
-  const totalPrice = calculateTotalPrice();
-  const isOutOfStock = currentItem ? currentItem.stock <= 0 : true;
+  const handleSubmit = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!currentItem || !canSubmit) return;
 
-  const handleSubmit = async (e?: React.MouseEvent) => {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-
-    if (currentItem) {
-      try {
-        // 👇 ТЕПЕР ПОМИЛКИ НЕ БУДЕ, БО МИ ОНОВИЛИ INTERFACE
-        await onSubmit(
-          currentItem.id,
-          Array.from(selectedAdditionally),
-          selectedColor?.id,
-        );
-      } catch (error) {
-        console.error("Błąd pod czas dodawania:", error);
-      }
-    } else {
-      console.error("Nie można złożyć zamówienia: brak wariantu");
+    try {
+      await onSubmit(
+        currentItem.id,
+        Array.from(selectedAdditionally),
+        selectedColor?.id,
+      );
+    } catch (error) {
+      console.error("Błąd podczas dodawania do koszyka:", error);
     }
   };
 
@@ -98,9 +134,47 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
       className={cn(className, "flex h-auto min-h-[500px] flex-1")}
     >
       {/* ЛІВА ЧАСТИНА (ФОТО) */}
-      <div className="relative flex w-[50%] items-center justify-center overflow-hidden rounded-l-3xl bg-[#F5F5F7] p-6">
+      <div className="relative flex w-[50%] flex-col items-center justify-center gap-4 overflow-hidden rounded-l-3xl bg-[#F5F5F7] p-6">
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/5 to-transparent" />
-        <ProductImage imageUrl={imageUrl} id={id} className="z-10" />
+        <div className="flex min-h-0 w-full flex-1 items-center justify-center">
+          <ProductImage
+            imageUrl={activeImage}
+            id={id}
+            alt={name}
+            className="z-10"
+          />
+        </div>
+
+        {/* МІНІАТЮРИ — лише якщо є більше одного фото */}
+        {gallery.length > 1 && (
+          <div className="z-10 flex flex-wrap justify-center gap-3 p-1">
+            {gallery.map((url, index) => {
+              const isActive = url === activeImage;
+
+              return (
+                <button
+                  key={url}
+                  type="button"
+                  aria-label={`Zdjęcie ${index + 1}`}
+                  aria-pressed={isActive}
+                  onClick={() => selectImage(url)}
+                  className={cn(
+                    "h-14 w-14 overflow-hidden rounded-lg bg-white ring-2 ring-offset-2 ring-offset-[#F5F5F7] transition-[box-shadow,opacity,transform] duration-200 ease-out focus-visible:outline-none active:scale-95",
+                    isActive
+                      ? "ring-violet-600"
+                      : "opacity-70 ring-transparent hover:opacity-100 hover:ring-gray-300 focus-visible:ring-gray-400",
+                  )}
+                >
+                  <img
+                    src={url}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* ПРАВА ЧАСТИНА (КОНТЕНТ) */}
@@ -118,72 +192,102 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
           </div>
 
           <div className="custom-scrollbar -mr-2 flex-1 space-y-6 overflow-y-auto pr-2">
-            {/* ПОПЕРЕДЖЕННЯ ПРО МАЛИЙ ЗАЛИШОК */}
-            {!isOutOfStock &&
-              currentItem &&
-              currentItem.stock < 4 &&
-              currentItem.stock > 0 && (
-                <p className="rounded-lg border border-orange-100 bg-orange-50 p-2 text-sm font-medium text-orange-500">
-                  ⚠️ Zostało tylko {currentItem.stock} szt.!
-                </p>
-              )}
+            {/* ТОВАР ПОВНІСТЮ РОЗПРОДАНИЙ */}
+            {isSoldOut && (
+              <div className="flex items-start gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-600">
+                <PackageX size={18} className="mt-0.5 shrink-0 text-gray-400" />
+                <span>
+                  Produkt jest chwilowo niedostępny. Zajrzyj do nas wkrótce —
+                  uzupełniamy magazyn.
+                </span>
+              </div>
+            )}
 
-            {/* СПИСОК ВАРІАНТІВ */}
+            {/* ВАРІАНТИ */}
             {items.length > 0 && (
               <div>
-                <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-gray-800 opacity-80">
-                  Wybierz wariant:
-                </h3>
+                <h3 className={sectionTitleClass}>Wybierz wariant:</h3>
                 <div className="flex flex-col gap-2.5">
                   {items.map((item) => {
-                    const isItemDisabled = item.stock <= 0;
-                    const isSelected = selectedOption === item.options;
+                    const inStock = isItemInStock(item);
+                    const isSelected = inStock && currentItem?.id === item.id;
+                    const isLowStock =
+                      inStock && item.stock <= LOW_STOCK_THRESHOLD;
 
                     return (
                       <button
                         key={item.id}
-                        disabled={isItemDisabled}
-                        onClick={() => handleOptionSelect(item.options || "")}
+                        type="button"
+                        disabled={!inStock}
+                        aria-pressed={isSelected}
+                        onClick={() => selectItem(item.id)}
                         className={cn(
-                          "group flex items-center justify-between rounded-xl border px-4 py-3 transition-all duration-200 ease-in-out",
-                          "hover:shadow-md",
-                          isItemDisabled
-                            ? "cursor-not-allowed border-gray-100 bg-gray-50 opacity-50 grayscale"
+                          "group flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all duration-200 ease-in-out",
+                          !inStock
+                            ? "cursor-not-allowed border-gray-100 bg-gray-50 opacity-60"
                             : isSelected
                               ? "border-violet-600 bg-violet-50 shadow-sm ring-1 ring-violet-600/20"
-                              : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50",
+                              : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50 hover:shadow-md",
                         )}
                       >
-                        <div className="flex flex-col items-start">
+                        <span className="flex items-center gap-3">
                           <span
                             className={cn(
-                              "text-sm transition-colors",
-                              isSelected && !isItemDisabled
-                                ? "font-semibold text-violet-700"
-                                : "text-gray-700",
+                              "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors",
+                              isSelected
+                                ? "border-violet-600 bg-violet-600 text-white"
+                                : "border-gray-300 bg-white",
                             )}
                           >
-                            {item.options || "Standard"}
+                            <Check
+                              size={12}
+                              strokeWidth={3}
+                              className={cn(
+                                "transition-all duration-200 ease-out",
+                                isSelected
+                                  ? "scale-100 opacity-100"
+                                  : "scale-50 opacity-0",
+                              )}
+                            />
                           </span>
-                          {isItemDisabled && (
-                            <span className="text-[10px] font-bold uppercase text-red-500">
-                              Brak w magazynie
-                            </span>
-                          )}
-                        </div>
 
-                        {!isItemDisabled && (
-                          <span
-                            className={cn(
-                              "text-sm font-medium",
-                              isSelected
+                          <span className="flex flex-col items-start">
+                            <span
+                              className={cn(
+                                "text-sm transition-colors",
+                                isSelected
+                                  ? "font-semibold text-violet-700"
+                                  : "text-gray-700",
+                              )}
+                            >
+                              {getVariantLabel(item)}
+                            </span>
+                            {!inStock ? (
+                              <span className="text-[10px] font-bold uppercase text-red-500">
+                                Brak w magazynie
+                              </span>
+                            ) : (
+                              isLowStock && (
+                                <span className="text-[10px] font-bold uppercase text-orange-500">
+                                  Ostatnie {item.stock} szt.
+                                </span>
+                              )
+                            )}
+                          </span>
+                        </span>
+
+                        <span
+                          className={cn(
+                            "text-sm font-medium tabular-nums",
+                            !inStock
+                              ? "text-gray-400 line-through"
+                              : isSelected
                                 ? "text-violet-900"
                                 : "text-gray-500 group-hover:text-gray-900",
-                            )}
-                          >
-                            {item.price} zł
-                          </span>
-                        )}
+                          )}
+                        >
+                          {item.price} zł
+                        </span>
                       </button>
                     );
                   })}
@@ -191,50 +295,71 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
               </div>
             )}
 
-            {/* Головний контейнер: Flex-ряд, вирівнювання по центру, відступи між елементами */}
-            <div className="ml-4 flex items-center gap-3">
-              {colors.map((color) => (
-                <button
-                  key={color.id}
-                  type="button"
-                  // 👇 ТУТ ВИПРАВИЛИ: Передаємо ВЕСЬ об'єкт color, а не тільки його id
-                  onClick={() => setSelectedColor(color)}
-                  className={cn(
-                    "h-10 w-10 rounded-full border-2 border-gray-200 bg-white p-0.5 shadow-inner transition-all hover:border-gray-300",
-                    // 👇 ТУТ ВИПРАВИЛИ: Порівнюємо id нашого вибраного об'єкта з поточним
-                    selectedColor?.id === color.id &&
-                      "scale-105 border-primary shadow-lg ring-2 ring-primary ring-offset-2",
+            {/* КОЛЬОРИ */}
+            {colors.length > 0 && (
+              <div>
+                <h3 className={sectionTitleClass}>
+                  Kolor:
+                  {selectedColor && (
+                    <span
+                      key={selectedColor.id}
+                      className="ml-2 font-medium normal-case tracking-normal text-gray-900 duration-300 animate-in fade-in"
+                    >
+                      {selectedColor.name}
+                    </span>
                   )}
-                  title={color.name}
-                >
-                  <span
-                    className="block h-full w-full rounded-full border border-black/10"
-                    style={{ backgroundColor: color.hex }}
-                  />
-                </button>
-              ))}
+                </h3>
+                <div className="flex flex-wrap items-center gap-3 p-1">
+                  {colors.map((color) => {
+                    const isSelected = selectedColor?.id === color.id;
 
-              {/* Підпис назви вибраного кольору праворуч від кружечків */}
-              <span className="ml-2 text-sm text-gray-600">
-                <span className="font-medium text-gray-900">
-                  {/* 👇 ТУТ ВИПРАВИЛИ: Оскільки selectedColor - це об'єкт, ми можемо просто взяти його ім'я! Ніяких .find() не треба! */}
-                  {selectedColor?.name}
-                </span>
-              </span>
-            </div>
+                    return (
+                      <button
+                        key={color.id}
+                        type="button"
+                        title={color.name}
+                        aria-label={color.name}
+                        aria-pressed={isSelected}
+                        onClick={() => selectColor(color.id)}
+                        style={{ backgroundColor: color.hex }}
+                        className={cn(
+                          // Кільце є завжди (прозоре) → при виборі плавно змінюється лише його колір, без стрибків розміру.
+                          "relative h-9 w-9 rounded-full ring-2 ring-offset-2 ring-offset-white transition-[box-shadow,transform] duration-200 ease-out focus-visible:outline-none active:scale-95",
+                          isSelected
+                            ? "ring-violet-600"
+                            : "ring-transparent hover:ring-gray-300 focus-visible:ring-gray-400",
+                        )}
+                      >
+                        <span className="absolute inset-0 rounded-full border border-black/10" />
+                        <Check
+                          size={16}
+                          strokeWidth={3}
+                          className={cn(
+                            "absolute inset-0 m-auto transition-all duration-200 ease-out",
+                            isLightColor(color.hex)
+                              ? "text-gray-900"
+                              : "text-white",
+                            isSelected
+                              ? "scale-100 opacity-100"
+                              : "scale-50 opacity-0",
+                          )}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* ДОДАТКИ */}
             {additionally.length > 0 && (
-              <div className="mt-4 rounded-xl border border-gray-100 bg-gray-50 p-4">
-                <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-gray-800 opacity-80">
-                  Dodatki:
-                </h3>
+              <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                <h3 className={sectionTitleClass}>Dodatki:</h3>
                 <div
                   className={cn(
                     "w-full",
-                    additionally.length > 3
-                      ? "custom-scrollbar max-h-[220px] overflow-y-auto pr-2"
-                      : "h-auto",
+                    additionally.length > 3 &&
+                      "custom-scrollbar max-h-[220px] overflow-y-auto pr-2",
                   )}
                 >
                   <div className="grid grid-cols-3 gap-3 pb-1">
@@ -244,7 +369,7 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
                         name={item.name}
                         price={item.price}
                         imageUrl={item.imageUrl}
-                        onClick={() => addAdditionally(item.id)}
+                        onClick={() => toggleAdditionally(item.id)}
                         active={selectedAdditionally.has(item.id)}
                       />
                     ))}
@@ -261,28 +386,24 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
             loading={loading}
             type="button"
             className={cn(
-              "h-[55px] w-full rounded-2xl text-base font-bold shadow-lg shadow-violet-500/20 transition-transform active:scale-[0.98]",
-              "bg-violet-600 text-white hover:bg-violet-700",
+              "h-[55px] w-full rounded-2xl text-base font-bold transition-transform active:scale-[0.98]",
+              isOutOfStock
+                ? "bg-gray-200 text-gray-500 shadow-none"
+                : "bg-violet-600 text-white shadow-lg shadow-violet-500/20 hover:bg-violet-700",
             )}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              handleSubmit();
-            }}
-            disabled={loading || totalPrice === 0 || isOutOfStock}
+            onClick={handleSubmit}
+            disabled={!canSubmit}
           >
             {isOutOfStock ? (
               <span className="flex items-center gap-2">
                 <PackageX size={20} />
                 Brak w magazynie
               </span>
-            ) : loading ? (
-              "Przetwarzanie..."
             ) : (
               <span className="flex items-center justify-center gap-2">
                 Dodaj do koszyka
-                <span className="mx-1 h-1 w-1 rounded-full bg-white/50"></span>
-                {totalPrice} zł
+                <span className="mx-1 h-1 w-1 rounded-full bg-white/50" />
+                <span className="tabular-nums">{totalPrice} zł</span>
               </span>
             )}
           </Button>

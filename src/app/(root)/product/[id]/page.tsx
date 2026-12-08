@@ -24,6 +24,7 @@ export default async function ProductPage({
     include: {
       additionally: true,
       colors: true,
+      colorImages: true,
       items: {
         orderBy: {
           price: "asc",

@@ -72,6 +72,8 @@ export const ProductForm: React.FC<Props> = ({
         loading={loading}
         id={product.id}
         colors={product.colors}
+        images={product.images}
+        colorImages={product.colorImages}
       />
     );
   }

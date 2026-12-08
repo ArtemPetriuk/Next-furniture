@@ -1,88 +1,140 @@
-// src/components/hooks/use-furniture-option.ts
 import React from "react";
-import { useSet } from "react-use";
-import { ProductItem } from "@prisma/client";
+import {
+  Additionally,
+  Color,
+  ProductColorImage,
+  ProductItem,
+} from "@prisma/client";
 
-// Тип для опцій у JSON
-type RawItemOption = string | { name?: string; value?: string; price?: number };
-
-interface ReturnProps {
-  selectedAdditionally: Set<number>;
-  addAdditionally: (id: number) => void;
-  currentItemId?: number;
-  selectedOption?: string;
-  handleOptionSelect: (optValue: string) => void;
+interface Params {
+  items: ProductItem[];
+  colors?: Color[];
+  additionally?: Additionally[];
+  /** Основне фото товару. */
+  imageUrl: string;
+  /** Додаткові ракурси (Product.images). */
+  images?: string[];
+  /** Фото товару в конкретних кольорах. */
+  colorImages?: ProductColorImage[];
 }
 
-// універсальний парсер JSON або plain string
-const parseJSON = <T>(s?: string | null): T | undefined => {
-  if (!s) return undefined;
-  try {
-    const parsed = JSON.parse(s);
-    return parsed;
-  } catch {
-    // якщо це просто рядок типу "L-lewa", повертаємо як масив
-    return [s] as unknown as T;
-  }
-};
+interface ReturnProps {
+  /** Вибраний варіант (за замовчуванням — перший у наявності). */
+  currentItem?: ProductItem;
+  selectItem: (itemId: number) => void;
+  selectedColor?: Color;
+  selectColor: (colorId: number) => void;
+  selectedAdditionally: Set<number>;
+  toggleAdditionally: (id: number) => void;
+  /** Ціна вибраного варіанта + вибраних додатків. */
+  totalPrice: number;
+  /** Вибраний варіант недоступний. */
+  isOutOfStock: boolean;
+  /** Жоден варіант товару недоступний. */
+  isSoldOut: boolean;
+  /** Фото для галереї: перше — фото вибраного кольору (або основне), далі ракурси. */
+  gallery: string[];
+  /** Фото, яке зараз показується великим. */
+  activeImage: string;
+  selectImage: (imageUrl: string) => void;
+}
 
-// отримуємо "значення" незалежно від формату
-const getOptionValue = (opt: RawItemOption): string => {
-  if (typeof opt === "string") return opt;
-  if (opt?.value) return String(opt.value);
-  if (opt?.name) return String(opt.name);
-  return "";
-};
+export const isItemInStock = (item: ProductItem) => item.stock > 0;
 
-export const useFurnitureOptions = (items: ProductItem[]): ReturnProps => {
-  const [selectedAdditionally, { toggle: addAdditionally }] = useSet(
-    new Set<number>()
+/** `ProductItem.options` зберігає звичайний рядок, напр. "2-osobowa". */
+export const getVariantLabel = (item: Pick<ProductItem, "options">) =>
+  item.options?.trim() || "Standard";
+
+const getDefaultItem = (items: ProductItem[]) =>
+  items.find(isItemInStock) ?? items[0];
+
+export const useFurnitureOptions = ({
+  items,
+  colors = [],
+  additionally = [],
+  imageUrl,
+  images = [],
+  colorImages = [],
+}: Params): ReturnProps => {
+  const [selectedItemId, setSelectedItemId] = React.useState<number>();
+  const [selectedColorId, setSelectedColorId] = React.useState<number>();
+  const [selectedAdditionally, setSelectedAdditionally] = React.useState(
+    () => new Set<number>(),
   );
-  const [selectedOption, setSelectedOption] = React.useState<
-    string | undefined
-  >(undefined);
+  const [selectedImage, setSelectedImage] = React.useState<string>();
 
-  const isDev = process.env.NODE_ENV === "development";
+  // Інший товар → скидаємо вибір користувача (патерн «adjust state on prop change»,
+  // без зайвого рендера через useEffect).
+  const productKey = items.map((item) => item.id).join(",");
+  const [prevProductKey, setPrevProductKey] = React.useState(productKey);
+  if (prevProductKey !== productKey) {
+    setPrevProductKey(productKey);
+    setSelectedItemId(undefined);
+    setSelectedColorId(undefined);
+    setSelectedAdditionally(new Set());
+    setSelectedImage(undefined);
+  }
 
-  const currentItemId = React.useMemo(() => {
-    if (!selectedOption) return undefined;
+  // Явний вибір користувача, інакше — перший доступний варіант.
+  const currentItem =
+    items.find((item) => item.id === selectedItemId) ?? getDefaultItem(items);
 
-    for (const item of items) {
-      const arr = parseJSON<RawItemOption[]>(item.options ?? "[]") ?? [];
-      if (
-        Array.isArray(arr) &&
-        arr.some((opt) => getOptionValue(opt) === selectedOption)
-      ) {
-        if (isDev)
-          console.log("✅ Збіг знайдено:", {
-            selectedOption,
-            matchedId: item.id,
-            options: arr,
-          });
-        return item.id;
-      }
-    }
+  const selectedColor =
+    colors.find((color) => color.id === selectedColorId) ?? colors[0];
 
-    if (isDev) console.warn("❌ Не знайдено збіг для:", selectedOption, items);
-    return undefined;
-  }, [items, selectedOption]);
+  const selectItem = React.useCallback(
+    (itemId: number) => {
+      const item = items.find((i) => i.id === itemId);
+      if (item && isItemInStock(item)) setSelectedItemId(itemId);
+    },
+    [items],
+  );
 
-  // окремий лог для відстеження змін
-  React.useEffect(() => {
-    if (isDev) {
-      console.log("🔄 selectedOption:", selectedOption);
-      console.log("🆔 currentItemId:", currentItemId);
-    }
-  }, [selectedOption, currentItemId]);
+  // Новий колір → одразу показуємо його фото (скидаємо вибраний ракурс).
+  const selectColor = React.useCallback((colorId: number) => {
+    setSelectedColorId(colorId);
+    setSelectedImage(undefined);
+  }, []);
+
+  // Фото вибраного кольору; якщо його немає — основне фото товару.
+  const colorImageUrl = selectedColor
+    ? colorImages.find((ci) => ci.colorId === selectedColor.id)?.imageUrl
+    : undefined;
+  const gallery = Array.from(
+    new Set([colorImageUrl ?? imageUrl, ...images].filter(Boolean)),
+  );
+  const activeImage =
+    selectedImage && gallery.includes(selectedImage)
+      ? selectedImage
+      : gallery[0];
+
+  const toggleAdditionally = React.useCallback((id: number) => {
+    setSelectedAdditionally((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const additionsPrice = additionally.reduce(
+    (sum, addition) =>
+      selectedAdditionally.has(addition.id) ? sum + addition.price : sum,
+    0,
+  );
 
   return {
+    currentItem,
+    selectItem,
+    selectedColor,
+    selectColor,
     selectedAdditionally,
-    addAdditionally,
-    currentItemId,
-    selectedOption,
-    handleOptionSelect: (value: string) => {
-      if (isDev) console.log("▶ setSelectedOption отримав:", value);
-      setSelectedOption(value);
-    },
+    toggleAdditionally,
+    totalPrice: (currentItem?.price ?? 0) + additionsPrice,
+    isOutOfStock: !currentItem || !isItemInStock(currentItem),
+    isSoldOut: !items.some(isItemInStock),
+    gallery,
+    activeImage,
+    selectImage: setSelectedImage,
   };
 };

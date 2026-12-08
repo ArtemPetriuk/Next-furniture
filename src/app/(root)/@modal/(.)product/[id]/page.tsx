@@ -21,6 +21,7 @@ export default async function ProductModalPage({
       additionally: true,
       items: true,
       colors: true,
+      colorImages: true,
     },
   });
 
