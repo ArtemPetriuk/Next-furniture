@@ -1,56 +1,10 @@
 # Фото для кольорів і ракурсів
 
-Усі файли кладіть у `public/images/`. Розширення може бути будь-яке (.webp, .png або .jpg). Скажіть мені, яке вийшло, і я пропишу записи в базу.
+Усі файли кладіть у `public/images/`. Скажіть мені, які з'явилися: я стисну їх у WebP і пропишу в базу.
 
-Основне фото кожного товару вже прив'язане до свого кольору, і цей колір вибраний за замовчуванням. Нижче лише ті кольори, для яких фото ще немає: всього 46.
+**Готово повністю:** Kanapa Milano, Kanapa narożna, Kanapa Oslo, Fotel Gamingowy PRO.
 
-## 1. Пріоритет для захисту
-
-### Kanapa Oslo (id 14)
-
-На основному фото `osloTes.webp`: **Jasny szary**
-
-| Колір | Файл |
-|---|---|
-| Grafitowy | `osloTes-grafitowy.webp` |
-| Morski | `osloTes-morski.webp` |
-
-Ракурси: `osloTes-bok.webp` (збоку, 45°), `osloTes-detal.webp` (крупний план)
-
-### Fotel Gamingowy PRO (id 42)
-
-На основному фото `gaming-chair.webp`: **Cały Czarny**
-
-| Колір | Файл |
-|---|---|
-| Czarno-Czerwony | `gaming-chair-czarno-czerwony.webp` |
-| Czarno-Niebieski | `gaming-chair-czarno-niebieski.webp` |
-
-Ракурси: `gaming-chair-bok.webp` (збоку, 45°), `gaming-chair-detal.webp` (крупний план)
-
-### Kanapa narożna (id 8)
-
-На основному фото `naruznik2.jpg`: **Beżowy**
-
-| Колір | Файл |
-|---|---|
-| Szary | `naruznik2-szary.webp` |
-| Czarny | `naruznik2-czarny.webp` |
-
-Ракурси: `naruznik2-bok.webp` (збоку, 45°), `naruznik2-detal.webp` (крупний план)
-
-### Kanapa Milano (id 1)
-
-На основному фото `milano.webp`: **Kremowy welur**
-
-| Колір | Файл |
-|---|---|
-| Butelkowa zieleń | `milano-butelkowa-zielen.webp` |
-| Pudrowy róż | `milano-pudrowy-roz.webp` |
-
-Ракурси: `milano-bok.webp` (збоку, 45°), `milano-detal.webp` (крупний план)
-
-## 2. Решта товарів (за бажанням)
+Нижче лише ті фото, яких ще немає: 38 фото кольорів і ракурси для 39 товарів.
 
 | id | Товар | На основному фото | Потрібні фото кольорів | Ракурси |
 |---|---|---|---|---|
