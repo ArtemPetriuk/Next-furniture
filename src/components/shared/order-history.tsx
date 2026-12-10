@@ -1,8 +1,14 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Order, OrderStatus } from "@prisma/client";
-import { Package, Wrench, Receipt } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  Package,
+  Wrench,
+  Receipt,
+} from "lucide-react";
 import { OrderHistorySkeleton } from "./OrderHistorySkeleton";
 import { cn } from "@/lib/utils";
 import {
@@ -20,7 +26,10 @@ const STATUS_META: Record<OrderStatus, { label: string; className: string }> = {
   CANCELLED: { label: "ANULOWANE", className: "bg-red-100 text-red-600" },
 };
 
-const formatOrderDate = (value: Date | string) => {
+// Скільки останніх замовлень показувати до натискання «Pokaż całą historię»
+const INITIAL_VISIBLE_ORDERS = 3;
+
+const formatOrderDate =(value: Date | string) => {
   const date = new Date(value);
   return {
     date: date.toLocaleDateString("pl-PL", {
@@ -39,6 +48,8 @@ export const OrderHistory = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -79,11 +90,48 @@ export const OrderHistory = () => {
     );
   }
 
+  const hiddenCount = orders.length - INITIAL_VISIBLE_ORDERS;
+  const visibleOrders = showAll
+    ? orders
+    : orders.slice(0, INITIAL_VISIBLE_ORDERS);
+
+  const toggleShowAll = () => {
+    if (showAll) {
+      // Після згортання повертаємо на початок історії, а не лишаємо внизу сторінки
+      listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    setShowAll((value) => !value);
+  };
+
   return (
-    <div className="space-y-6">
-      {orders.map((order) => (
+    <div ref={listRef} className="scroll-mt-24 space-y-6">
+      {visibleOrders.map((order) => (
         <OrderCard key={order.id} order={order} />
       ))}
+
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          onClick={toggleShowAll}
+          aria-expanded={showAll}
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white py-4 text-sm font-semibold text-gray-700 shadow-sm transition-colors hover:border-gray-300 hover:bg-gray-50"
+        >
+          {showAll ? (
+            <>
+              Zwiń historię
+              <ChevronUp size={18} />
+            </>
+          ) : (
+            <>
+              Pokaż całą historię zamówień
+              <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500">
+                +{hiddenCount}
+              </span>
+              <ChevronDown size={18} />
+            </>
+          )}
+        </button>
+      )}
     </div>
   );
 };
