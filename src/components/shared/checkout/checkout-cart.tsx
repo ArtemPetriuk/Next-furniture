@@ -5,8 +5,7 @@ import { CartStateItem } from "@/lib/get-cart-details";
 import { cn } from "@/lib/utils";
 import { getCartItemDetails } from "@/lib/get-cart-items-details"; // 👈 1. Імпорт функції
 import { Additionally } from "@prisma/client"; // 👈 2. Імпорт типу
-
-const MONTAGE_PRICE = 499;
+import { MONTAGE_PRICE } from "@/lib/order-summary";
 
 interface Props {
   items: CartStateItem[];

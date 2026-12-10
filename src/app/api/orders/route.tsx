@@ -4,10 +4,11 @@ import { getToken } from "next-auth/jwt";
 import Stripe from "stripe";
 import prisma from "@prisma/prisma-client";
 import { getUserSession } from "@/lib/get-user-session";
-import { sendOrderCreatedEmail } from "@/lib/mail"; // <-- Імпортуємо нашу нову функцію
+import { Prisma } from "@prisma/client";
+import { sendOrderCreatedEmail } from "@/lib/mail";
+import { buildOrderSnapshot } from "@/lib/order-summary";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
-const MONTAGE_PRICE = 499;
 
 export async function POST(req: NextRequest) {
   try {
@@ -41,7 +42,9 @@ export async function POST(req: NextRequest) {
       include: {
         items: {
           include: {
-            productItem: { include: { product: true } },
+            productItem: {
+              include: { product: { include: { colorImages: true } } },
+            },
             additionally: true,
             colors: true,
           },
@@ -53,23 +56,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Koszyk jest pusty" }, { status: 400 });
     }
 
-    // 3. Obliczanie cen
-    const orderItems = userCart.items.map((item) => {
-      const additionalPrice = item.additionally.reduce(
-        (acc, opt) => acc + opt.price,
-        0
-      );
-      const itemPrice = item.productItem.price + additionalPrice;
-
-      return {
-        ...item,
-        price: itemPrice,
-        productItem: { ...item.productItem, price: itemPrice },
-      };
-    });
-
-    const finalTotalAmount =
-      userCart.totalAmount + (body.isMontageEnabled ? MONTAGE_PRICE : 0);
+    // 3. Obliczanie cen — snapshot zamówienia.
+    // Suma liczona z tych samych pozycji, które zapisujemy w zamówieniu
+    // (cena wariantu + dodatki) × ilość + montaż, więc totalAmount zawsze
+    // zgadza się z listą pozycji w historii i panelu admina.
+    const { items: orderItems, totalAmount: finalTotalAmount } =
+      buildOrderSnapshot(userCart.items, {
+        montage: body.isMontageEnabled === true,
+      });
 
     // 4. TRANSAKCJA
     const order = await prisma.$transaction(async (tx) => {
@@ -99,7 +93,7 @@ export async function POST(req: NextRequest) {
           comment: body.comment,
           totalAmount: finalTotalAmount,
           status: "PENDING",
-          items: JSON.stringify(orderItems),
+          items: orderItems as unknown as Prisma.InputJsonValue,
         },
       });
 
@@ -133,7 +127,7 @@ export async function POST(req: NextRequest) {
       metadata: { order_id: order.id },
     });
 
-    // 6. Wysyłanie e-maila z potwierdzeniem utworzenia (wyклик функції з іншого файлу)
+    // 6. Wysyłanie e-maila z potwierdzeniem utworzenia
     await sendOrderCreatedEmail(body.email, order.id, finalTotalAmount, session.url || "");
 
     return NextResponse.json({ url: session.url });

@@ -3,8 +3,7 @@ import { ArrowRight, Truck, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CheckoutSidebarSkeleton } from "./checkout-sidebar-skeleton"; // 👈 Імпорт
-
-const MONTAGE_PRICE = 499;
+import { MONTAGE_PRICE } from "@/lib/order-summary";
 
 interface Props {
   totalAmount: number;
