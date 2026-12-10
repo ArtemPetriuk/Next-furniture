@@ -3,7 +3,6 @@
 import prisma from "../../../prisma/prisma-client";
 import { getUserSession } from "@/lib/get-user-session";
 import { Prisma } from "@prisma/client";
-import { hashSync } from "bcrypt";
 
 export async function updateUserInfo(body: Prisma.UserUpdateInput) {
   try {
@@ -20,18 +19,14 @@ export async function updateUserInfo(body: Prisma.UserUpdateInput) {
       where: { id: userId },
     });
 
-    // Готуємо дані для оновлення
+    // Готуємо дані для оновлення. Email і пароль тут НЕ змінюються:
+    // email — це логін (без підтвердження міняти не можна),
+    // пароль — лише через код із листа (/api/profile/password).
     const updateData: Prisma.UserUpdateInput = {
       fullName: body.fullName,
-      email: body.email,
       phone: body.phone, // Нове поле
       address: body.address, // Нове поле
     };
-
-    // Якщо користувач міняє пароль
-    if (body.password) {
-      updateData.password = hashSync(body.password as string, 10);
-    }
 
     await prisma.user.update({
       where: { id: userId },

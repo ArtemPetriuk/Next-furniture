@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import prisma from "@prisma/prisma-client";
-import { Resend } from "resend";
+import { sendMail } from "@/lib/mailer";
 
-// Inicjujemy Stripe i Resend
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
-const resend = new Resend(process.env.RESEND_API_KEY as string);
 
 export async function POST(req: Request) {
   // Stripe wymaga odczytania ciała żądania jako surowego tekstu (raw text)
@@ -43,8 +41,7 @@ export async function POST(req: Request) {
 
       // 2. Wysyłamy drugiego e-maila (Podziękowanie za płatność)
       try {
-        await resend.emails.send({
-          from: "Next Furniture <onboarding@resend.dev>",
+        await sendMail({
           to: order.email, // Adres e-mail pobrany z bazy danych
           subject: `Płatność zakończona sukcesem! Zamówienie #${order.id}`,
           html: `

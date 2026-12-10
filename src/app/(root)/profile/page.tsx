@@ -1,8 +1,7 @@
 import { redirect } from "next/navigation";
 import { getUserSession } from "@/lib/get-user-session"; // 👈 ОБОВ'ЯЗКОВО
 import { OrderHistory } from "@/components/shared/order-history";
-import { ProfileForm } from "@/components/shared/profile-form";
-import prisma from "@prisma/prisma-client";
+import { ProfileForm } from "@/components/shared/profile-form";import prisma from "@prisma/prisma-client";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth-options";
 
@@ -25,13 +24,16 @@ export default async function ProfilePage() {
     return redirect("/");
   }
 
+  // Хеш пароля не передаємо в браузер (клієнтський компонент)
+  const { password, ...safeUser } = user;
+
   return (
     <div className="container mx-auto my-10 max-w-[1200px] px-4">
       <div className="grid grid-cols-1 items-start gap-12 md:grid-cols-[450px_1fr]">
         <div className="flex flex-col gap-8">
           <h1 className="text-3xl font-extrabold text-gray-900">Moje konto</h1>
           {/* Передаємо дані у клієнтську форму */}
-          <ProfileForm data={user} />
+          <ProfileForm data={safeUser} hasPassword={Boolean(password)} />
         </div>
 
         <div className="md:pt-16">

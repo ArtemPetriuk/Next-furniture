@@ -8,9 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils"; // Допоміжна функція для класів
+import { PasswordField } from "./password-field";
 
 interface Props {
-  data: User;
+  data: Omit<User, "password">;
+  /** Чи має користувач пароль (false — вхід лише через Google) */
+  hasPassword: boolean;
   className?: string;
 }
 
@@ -19,34 +22,29 @@ interface FormInputs {
   fullName: string;
   phone: string;
   address: string;
-  password?: string;
-  confirmPassword?: string;
 }
 
-export const ProfileForm: React.FC<Props> = ({ data, className }) => {
+export const ProfileForm: React.FC<Props> = ({
+  data,
+  hasPassword,
+  className,
+}) => {
   const form = useForm<FormInputs>({
     defaultValues: {
       email: data.email,
       fullName: data.fullName,
       phone: data.phone || "",
       address: data.address || "",
-      password: "",
-      confirmPassword: "",
     },
   });
 
   const onSubmit: SubmitHandler<FormInputs> = async (values) => {
     try {
-      if (values.password && values.password !== values.confirmPassword) {
-        return toast.error("Hasła nie pasują do siebie");
-      }
-
+      // Пароль змінюється окремо — у блоці «Zmiana hasła» (код із листа)
       await updateUserInfo({
-        email: values.email,
         fullName: values.fullName,
         phone: values.phone,
         address: values.address,
-        password: values.password || undefined,
       });
 
       toast.success("Dane zostały pomyślnie zaktualizowane! 📝");
@@ -71,6 +69,9 @@ export const ProfileForm: React.FC<Props> = ({ data, className }) => {
             className="h-11 rounded-xl border-gray-100 bg-gray-50"
           />
         </div>
+
+        {/* Пароль: маска + зміна через код із листа */}
+        <PasswordField email={data.email} hasPassword={hasPassword} />
 
         {/* Поле Ім'я */}
         <div className="space-y-1">
