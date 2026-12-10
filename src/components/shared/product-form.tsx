@@ -46,6 +46,13 @@ export const ProductForm: React.FC<Props> = ({
         colorId,
       });
 
+      // Стор не кидає помилок, а ставить прапорець error (+ текст від сервера)
+      const { error, errorMessage } = useCartStore.getState();
+      if (error) {
+        toast.error(errorMessage ?? "Nie udało się dodać produktu do koszyka");
+        return;
+      }
+
       toast.success(product.name + " dodano do koszyka");
 
       // 🔥 FIXED: Only call _onSubmit if provided (modal case)

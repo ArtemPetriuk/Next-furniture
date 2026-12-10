@@ -14,6 +14,7 @@ interface Props extends CartItemProps {
   onClickCountButton?: (type: "plus" | "minus") => void;
   onClickRemove?: () => void;
   additionally?: Additionally[];
+  maxQuantity?: number;
 }
 
 export const CartDrawerItem: React.FC<Props> = ({
@@ -27,6 +28,7 @@ export const CartDrawerItem: React.FC<Props> = ({
   onClickRemove,
   onClickCountButton,
   additionally,
+  maxQuantity,
 }) => {
   const additionallyPrice = additionally
     ? additionally.reduce((sum, item) => sum + item.price, 0)
@@ -48,10 +50,22 @@ export const CartDrawerItem: React.FC<Props> = ({
       <div className="flex-1">
         <CartItem.Info name={name} details={details} />
 
+        {maxQuantity !== undefined && quantity > maxQuantity && (
+          <p className="mt-2 text-xs font-medium text-red-500">
+            {maxQuantity > 0
+              ? `Dostępne tylko ${maxQuantity} szt. — zmniejsz ilość`
+              : "Brak w magazynie — usuń z koszyka"}
+          </p>
+        )}
+
         <hr className="my-3" />
 
         <div className="flex items-center justify-between">
-          <CountButton onClick={onClickCountButton} value={quantity} />
+          <CountButton
+            onClick={onClickCountButton}
+            value={quantity}
+            max={maxQuantity}
+          />
 
           <div className="flex items-center gap-3">
             <CartItem.Price value={totalPrice} />

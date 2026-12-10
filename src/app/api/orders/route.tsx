@@ -7,6 +7,11 @@ import { getUserSession } from "@/lib/get-user-session";
 import { Prisma } from "@prisma/client";
 import { sendOrderCreatedEmail } from "@/lib/mail";
 import { buildOrderSnapshot } from "@/lib/order-summary";
+import {
+  OutOfStockError,
+  findStockShortages,
+  groupStockDemand,
+} from "@/lib/stock";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
 
@@ -56,6 +61,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Koszyk jest pusty" }, { status: 400 });
     }
 
+    // Sprawdzamy stan magazynu przed utworzeniem zamówienia, żeby klient
+    // dostał zrozumiały komunikat zamiast ogólnego błędu.
+    const stockDemand = groupStockDemand(userCart.items);
+    const shortages = findStockShortages(stockDemand);
+    if (shortages.length > 0) {
+      return NextResponse.json(
+        {
+          message: `Zmniejsz ilość w koszyku. ${shortages.join("; ")}`,
+        },
+        { status: 409 },
+      );
+    }
+
     // 3. Obliczanie cen — snapshot zamówienia.
     // Suma liczona z tych samych pozycji, które zapisujemy w zamówieniu
     // (cena wariantu + dodatki) × ilość + montaż, więc totalAmount zawsze
@@ -67,19 +85,19 @@ export async function POST(req: NextRequest) {
 
     // 4. TRANSAKCJA
     const order = await prisma.$transaction(async (tx) => {
-      for (const item of userCart.items) {
-        const productItem = await tx.productItem.findUnique({
-          where: { id: item.productItemId },
+      // Odejmujemy ze stanu tylko wtedy, gdy wciąż wystarcza sztuk
+      // (warunek w samym UPDATE, więc dwa zamówienia naraz nie zejdą poniżej zera)
+      for (const { productItemId, productName, quantity } of stockDemand) {
+        const { count } = await tx.productItem.updateMany({
+          where: { id: productItemId, stock: { gte: quantity } },
+          data: { stock: { decrement: quantity } },
         });
 
-        if (!productItem || productItem.stock < item.quantity) {
-          throw new Error(`Brak produktu na magazynie`); // Переклад помилки складу
+        if (count === 0) {
+          throw new OutOfStockError(
+            `${productName}: stan magazynu właśnie się zmienił. Odśwież koszyk i spróbuj ponownie.`,
+          );
         }
-
-        await tx.productItem.update({
-          where: { id: item.productItemId },
-          data: { stock: { decrement: item.quantity } }, // Odejmujemy ilość sztuk z magazynu
-        });
       }
 
       const newOrder = await tx.order.create({
@@ -132,6 +150,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ url: session.url });
   } catch (error) {
+    if (error instanceof OutOfStockError) {
+      return NextResponse.json({ message: error.message }, { status: 409 });
+    }
     console.log("[CHECKOUT_POST] Error", error);
     return NextResponse.json(
       {

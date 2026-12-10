@@ -6,6 +6,7 @@ import { findOrCreateCart } from "@/lib/find-or-create-cart";
 import { CreateCartItemValues } from "@/components/shared/services/dto/cart.dto";
 import { cookies } from "next/headers";
 import { getToken } from "next-auth/jwt";
+import { stockLimitMessage } from "@/lib/stock";
 
 export const dynamic = "force-dynamic";
 
@@ -198,6 +199,36 @@ export async function POST(req: NextRequest) {
       const sameColor = (item.colors[0]?.id ?? undefined) === colorId;
       return sameAdditionally && sameColor;
     });
+
+    // 📦 Склад: не даємо покласти в кошик більше, ніж є (сумарно по варіанту)
+    const productItem = await prisma.productItem.findUnique({
+      where: { id: data.productItemId },
+      select: { stock: true, product: { select: { name: true } } },
+    });
+
+    if (!productItem) {
+      return NextResponse.json(
+        { message: "Nie znaleziono wariantu produktu" },
+        { status: 404 },
+      );
+    }
+
+    const alreadyInCart = cartItemsForProduct.reduce(
+      (sum, item) => sum + item.quantity,
+      0,
+    );
+
+    if (alreadyInCart + 1 > productItem.stock) {
+      return NextResponse.json(
+        {
+          message: stockLimitMessage(
+            productItem.product.name,
+            Math.max(0, productItem.stock),
+          ),
+        },
+        { status: 409 },
+      );
+    }
 
     if (findCartItem) {
       await prisma.cartItem.update({

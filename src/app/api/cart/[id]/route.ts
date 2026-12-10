@@ -1,6 +1,7 @@
 import { updateCartTotalAmount } from "@/lib/update-cart-total-amount";
 import prisma from "@prisma/prisma-client";
 import { NextRequest, NextResponse } from "next/server";
+import { stockLimitMessage } from "@/lib/stock";
 
 export async function PATCH(
   req: NextRequest,
@@ -15,9 +16,22 @@ export async function PATCH(
       return NextResponse.json({ error: "Cart token not found" });
     }
 
+    const quantity = Math.floor(Number(data.quantity));
+    if (!Number.isFinite(quantity) || quantity < 1) {
+      return NextResponse.json(
+        { message: "Nieprawidłowa ilość" },
+        { status: 400 },
+      );
+    }
+
     const cartItem = await prisma.cartItem.findFirst({
       where: {
         id,
+      },
+      include: {
+        productItem: {
+          select: { stock: true, product: { select: { name: true } } },
+        },
       },
     });
 
@@ -25,12 +39,42 @@ export async function PATCH(
       return NextResponse.json({ error: "Cart item not found" });
     }
 
+    // 📦 Склад: збільшувати можна лише в межах залишку. Інші рядки
+    // з тим самим варіантом (інший колір/додатки) ділять той самий склад.
+    // Зменшувати можна завжди — так клієнт може виправити кошик.
+    if (quantity > cartItem.quantity) {
+      const others = await prisma.cartItem.aggregate({
+        where: {
+          cartId: cartItem.cartId,
+          productItemId: cartItem.productItemId,
+          id: { not: id },
+        },
+        _sum: { quantity: true },
+      });
+      const available = Math.max(
+        0,
+        cartItem.productItem.stock - (others._sum.quantity ?? 0),
+      );
+
+      if (quantity > available) {
+        return NextResponse.json(
+          {
+            message: stockLimitMessage(
+              cartItem.productItem.product.name,
+              available,
+            ),
+          },
+          { status: 409 },
+        );
+      }
+    }
+
     await prisma.cartItem.update({
       where: {
         id,
       },
       data: {
-        quantity: data.quantity,
+        quantity,
       },
     });
 
