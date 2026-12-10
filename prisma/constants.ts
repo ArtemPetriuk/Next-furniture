@@ -14,87 +14,87 @@ export const _additionally = [
   {
     name: "Wymiana obicia (skóra ekologiczna)",
     price: 1299, // PLN
-    imageUrl: "/images/szkora.png",
+    imageUrl: "/images/szkora.webp",
   },
   {
     name: "Dodatkowe poduszki (komplet 4 szt)",
     price: 349, // PLN
-    imageUrl: "/images/poduszki.png",
+    imageUrl: "/images/poduszki.webp",
   },
   {
     name: "Mechanizm rozkładany (funkcja spania)",
     price: 899, // PLN
-    imageUrl: "/images/Mec.png",
+    imageUrl: "/images/Mec.webp",
   },
   {
     name: "Podnóżek dopasowany kolorystycznie",
     price: 449, // PLN
-    imageUrl: "/images/podn.png",
+    imageUrl: "/images/podn.webp",
   },
 
   // 🍽️ Stoły (categoryId: 2)
   {
     name: "Powłoka antypoślizgowa premium",
     price: 299, // PLN
-    imageUrl: "/images/pow.png",
+    imageUrl: "/images/pow.webp",
   },
   {
     name: "Krzesło obiadowe (pojedyncze)",
     price: 399, // PLN
-    imageUrl: "/images/krzes.png",
+    imageUrl: "/images/krzes.webp",
   },
   {
     name: "Nakładka ochronna ze szkła hartowanego",
     price: 499, // PLN
-    imageUrl: "/images/nakladka.png",
+    imageUrl: "/images/nakladka.webp",
   },
 
   // 🚪 Szafy (categoryId: 3)
   {
     name: "System oświetlenia LED (z czujnikiem ruchu)",
     price: 799, // PLN
-    imageUrl: "/images/led.png",
+    imageUrl: "/images/led.webp",
   },
   {
     name: "Komplet wieszaków premium (10 szt)",
     price: 199, // PLN
-    imageUrl: "/images/wieszak.png",
+    imageUrl: "/images/wieszak.webp",
   },
 
   // 🛏️ Łóżka (categoryId: 4)
   {
     name: "Stelaż ortopedyczny z regulacją",
     price: 999, // PLN
-    imageUrl: "/images/lozko.png",
+    imageUrl: "/images/lozko.webp",
   },
   {
     name: "Pokrowiec antyalergiczny",
     price: 449, // PLN
-    imageUrl: "/images/anty.png",
+    imageUrl: "/images/anty.webp",
   },
 
   // 🌿 Meble ogrodowe (categoryId: 7)
   {
     name: "Pokrowiec wodoodporny (sezonowy)",
     price: 349, // PLN
-    imageUrl: "/images/woda.png",
+    imageUrl: "/images/woda.webp",
   },
   {
     name: "Komplet poduszek ogrodowych (4 szt)",
     price: 299, // PLN
-    imageUrl: "/images/ogorod.png",
+    imageUrl: "/images/ogorod.webp",
   },
 
   // 🔧 Usługi
   {
     name: "Profesjonalny montaż u klienta",
     price: 399, // PLN
-    imageUrl: "/images/klucz.png",
+    imageUrl: "/images/klucz.webp",
   },
   {
     name: "Gwarancja rozszerzona 5+ lat",
     price: 599, // PLN
-    imageUrl: "/images/garantija.png",
+    imageUrl: "/images/garantija.webp",
   },
 ].map((obj, index) => ({ id: index + 1, ...obj }));
 
