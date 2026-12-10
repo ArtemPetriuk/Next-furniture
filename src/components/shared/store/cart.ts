@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { isAxiosError } from "axios";
 import { Api } from "../services/api-client";
 import { CartStateItem } from "@/lib/get-cart-details";
 import { CreateCartItemValues } from "../services/dto/cart.dto";
@@ -7,6 +8,8 @@ import { getCartDetails } from "@/lib/get-cart-details";
 export interface CartState {
   loading: boolean;
   error: boolean;
+  /* Повідомлення від сервера для клієнта (наприклад, про залишок на складі) */
+  errorMessage: string | null;
   totalAmount: number;
   items: CartStateItem[];
 
@@ -23,20 +26,31 @@ export interface CartState {
   removeCartItem: (id: number) => Promise<void>;
 }
 
+// Показуємо клієнту лише зрозумілі повідомлення (4xx), а не технічні помилки сервера
+const getClientErrorMessage = (error: unknown): string | null => {
+  if (!isAxiosError(error)) return null;
+  const status = error.response?.status ?? 0;
+  const message = error.response?.data?.message;
+  return status >= 400 && status < 500 && typeof message === "string"
+    ? message
+    : null;
+};
+
 export const useCartStore = create<CartState>((set, get) => ({
   items: [],
   error: false,
+  errorMessage: null,
   loading: true,
   totalAmount: 0,
 
   fetchCartItems: async () => {
     try {
-      set({ loading: true, error: false });
+      set({ loading: true, error: false, errorMessage: null });
       const data = await Api.cart.getCart();
       set(getCartDetails(data));
     } catch (error) {
       console.error(error);
-      set({ error: true });
+      set({ error: true, errorMessage: getClientErrorMessage(error) });
     } finally {
       set({ loading: false });
     }
@@ -47,6 +61,7 @@ export const useCartStore = create<CartState>((set, get) => ({
       set((state) => ({
         loading: true,
         error: false,
+        errorMessage: null,
         items: state.items.map((item) =>
           item.id === id ? { ...item, disabled: true } : item,
         ),
@@ -55,7 +70,7 @@ export const useCartStore = create<CartState>((set, get) => ({
       set(getCartDetails(data));
     } catch (error) {
       console.error(error);
-      set({ error: true });
+      set({ error: true, errorMessage: getClientErrorMessage(error) });
     } finally {
       set((state) => ({
         loading: false,
@@ -65,26 +80,24 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
   updateItemQuantity: async (id: number, quantity: number) => {
     try {
-      set({ loading: true, error: false });
+      set({ loading: true, error: false, errorMessage: null });
       const data = await Api.cart.updateItemQuantity(id, quantity);
       set(getCartDetails(data));
     } catch (error) {
       console.error(error);
-      set({ error: true });
+      set({ error: true, errorMessage: getClientErrorMessage(error) });
     } finally {
       set({ loading: false });
     }
   },
   addCartItem: async (values: CreateCartItemValues) => {
-    console.log("Calling API...", values);
-
     try {
-      set({ loading: true, error: false });
+      set({ loading: true, error: false, errorMessage: null });
       const data = await Api.cart.addCartItem(values); // робимо POST на API
       set(getCartDetails(data)); // оновлюємо стан
     } catch (error) {
       console.error(error);
-      set({ error: true });
+      set({ error: true, errorMessage: getClientErrorMessage(error) });
     } finally {
       set({ loading: false }); // знімаємо loading
     }

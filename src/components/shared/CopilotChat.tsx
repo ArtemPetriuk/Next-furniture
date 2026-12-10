@@ -761,11 +761,16 @@ The handler validates everything; if it returns "ERROR", fix the IDs or ask the 
         });
 
         // Стор ковтає помилки і ставить прапорець error — перевіряємо його
-        if (useCartStore.getState().error) {
-          toast.error("Nie udało się dodać produktu do koszyka");
+        const { error, errorMessage } = useCartStore.getState();
+        if (error) {
+          toast.error(errorMessage ?? "Nie udało się dodać produktu do koszyka");
+          // errorMessage = відмова сервера (зазвичай брак на складі), інакше — збій
+          const reason = errorMessage
+            ? `The shop refused: "${errorMessage}". Explain this to the user.`
+            : "The cart service failed. Apologize and suggest trying again or adding the product from its page.";
           return i === 0
-            ? "ERROR: The cart service failed. Apologize and suggest trying again or adding the product from its page."
-            : `PARTIAL: Only ${i} of ${qty} pieces were added before the cart service failed.`;
+            ? `ERROR: ${reason}`
+            : `PARTIAL: Only ${i} of ${qty} pieces were added. ${reason}`;
         }
       }
 
@@ -890,7 +895,12 @@ The handler validates everything; if it returns "ERROR", fix the IDs or ask the 
       if (qty === 0) await removeCartItem(cartItemId);
       else await updateItemQuantity(cartItemId, qty);
 
-      if (useCartStore.getState().error) return "ERROR: Could not update the cart. Try again.";
+      const { error, errorMessage } = useCartStore.getState();
+      if (error) {
+        return errorMessage
+          ? `ERROR: The shop refused: "${errorMessage}". Explain this to the user.`
+          : "ERROR: Could not update the cart. Try again.";
+      }
 
       toast.success(qty === 0 ? `${item.name} usunięto z koszyka` : `${item.name}: ${qty} szt.`);
       return `Updated "${item.name}" to quantity ${qty}. New cart total: ${formatPLN(useCartStore.getState().totalAmount || 0)}.`;

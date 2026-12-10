@@ -21,6 +21,8 @@ import { Title } from "./title";
 import { CartDrawerItem } from "./cart-drawer-item";
 import { getCartItemDetails } from "@/lib/get-cart-items-details";
 import { Additionally } from "@prisma/client";
+import toast from "react-hot-toast";
+import { useCartStore } from "./store/cart";
 
 interface Props {
   className?: string;
@@ -40,13 +42,18 @@ export const CartDrawer: React.FC<React.PropsWithChildren> = ({ children }) => {
 
   // }, []);
 
-  const onClickCountButton = (
+  const onClickCountButton = async (
     id: number,
     quantity: number,
     type: "plus" | "minus",
   ) => {
     const newQuantity = type === "plus" ? quantity + 1 : quantity - 1;
-    updateItemQuantity(id, newQuantity);
+    await updateItemQuantity(id, newQuantity);
+
+    const { error, errorMessage } = useCartStore.getState();
+    if (error) {
+      toast.error(errorMessage ?? "Nie udało się zmienić ilości");
+    }
   };
 
   return (
@@ -111,6 +118,7 @@ export const CartDrawer: React.FC<React.PropsWithChildren> = ({ children }) => {
                       name={item.name}
                       price={item.price}
                       quantity={item.quantity}
+                      maxQuantity={item.maxQuantity}
                       additionally={item.additionally as Additionally[]}
                       onClickCountButton={(type) =>
                         onClickCountButton(item.id, item.quantity, type)

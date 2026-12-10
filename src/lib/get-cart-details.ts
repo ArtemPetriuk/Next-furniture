@@ -14,6 +14,10 @@ export type CartStateItem = {
   price: number;
   disabled?: boolean;
 
+  // Скільки штук цього рядка можна мати з урахуванням складу
+  // (інші рядки з тим самим варіантом уже займають частину залишку)
+  maxQuantity: number;
+
   // Повертаємо масив додатків
   additionally: Array<{
     name: string;
@@ -48,9 +52,28 @@ interface ReturnProps {
 }
 
 export const getCartDetails = (data: any): ReturnProps => {
+  // Сумарна кількість по кожному варіанту — склад у рядків спільний
+  const inCartByProductItem = new Map<number, number>();
+  for (const item of data.items) {
+    const id = item.productItem.id;
+    inCartByProductItem.set(
+      id,
+      (inCartByProductItem.get(id) ?? 0) + item.quantity,
+    );
+  }
+
   const items = data.items.map((item: any) => ({
     id: item.id,
     quantity: item.quantity,
+    maxQuantity:
+      typeof item.productItem.stock === "number"
+        ? Math.max(
+            0,
+            item.productItem.stock -
+              ((inCartByProductItem.get(item.productItem.id) ?? 0) -
+                item.quantity),
+          )
+        : Number.POSITIVE_INFINITY,
     price: item.productItem.price,
     imageUrl: item.productItem.product.imageUrl,
     name: item.productItem.product.name,

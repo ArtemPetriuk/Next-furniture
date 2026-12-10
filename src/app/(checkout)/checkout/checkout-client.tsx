@@ -41,7 +41,28 @@ export function CheckoutClient({ userData }: Props) {
     fetchCartItems();
   }, [fetchCartItems]);
 
+  // Чи є в кошику рядки, яких більше, ніж на складі
+  const hasStockIssue = items.some((item) => item.quantity > item.maxQuantity);
+
+  const onClickCountButton = async (
+    id: number,
+    quantity: number,
+    type: "plus" | "minus",
+  ) => {
+    await updateItemQuantity(id, type === "plus" ? quantity + 1 : quantity - 1);
+
+    const { error, errorMessage } = useCartStore.getState();
+    if (error) {
+      toast.error(errorMessage ?? "Nie udało się zmienić ilości");
+    }
+  };
+
   const onSubmit = async (data: CheckoutFormValues) => {
+    if (hasStockIssue) {
+      toast.error("Zmniejsz ilość produktów, których brakuje w magazynie");
+      return;
+    }
+
     try {
       // Відправляємо саме ті дані, які користувач бачить в інпутах
       const response = await fetch("/api/orders", {
@@ -54,9 +75,23 @@ export function CheckoutClient({ userData }: Props) {
         }),
       });
 
-      const responseData = await response.json();
-      if (responseData.url) {
+      const responseData = await response.json().catch(() => ({}));
+      if (response.ok && responseData.url) {
         location.href = responseData.url; // Перехід на Stripe
+        return;
+      }
+
+      // 4xx — зрозуміле повідомлення від сервера (склад, порожній кошик);
+      // 5xx — технічна помилка, її текст клієнту не показуємо
+      const clientMessage =
+        response.status >= 400 && response.status < 500
+          ? responseData.message || responseData.error
+          : null;
+      toast.error(clientMessage || "Nie udało się stworzyć zamówienia");
+
+      // Стан складу міг змінитися — підтягуємо актуальний кошик
+      if (response.status === 409) {
+        fetchCartItems();
       }
     } catch (err) {
       toast.error("Nie udało się stworzyć zamówienia");
@@ -83,7 +118,7 @@ export function CheckoutClient({ userData }: Props) {
             <CheckoutCart
               items={items}
               loading={loading}
-              onClickCountButton={updateItemQuantity}
+              onClickCountButton={onClickCountButton}
               removeCartItem={removeCartItem}
               isMontageEnabled={isMontage}
               setIsMontageEnabled={setIsMontage}
@@ -100,7 +135,9 @@ export function CheckoutClient({ userData }: Props) {
               loading={loading}
               isSubmitting={form.formState.isSubmitting}
               isMontageEnabled={isMontage}
-              disabled={loading || form.formState.isSubmitting}
+              disabled={
+                loading || form.formState.isSubmitting || hasStockIssue
+              }
             />
           </aside>
         </div>

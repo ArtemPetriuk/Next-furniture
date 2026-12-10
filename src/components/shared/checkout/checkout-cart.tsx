@@ -88,6 +88,14 @@ export const CheckoutCart: React.FC<Props> = ({
                   <p className="mt-2 text-sm font-medium text-gray-400">
                     {singleItemPrice} zł / szt.
                   </p>
+
+                  {item.quantity > item.maxQuantity && (
+                    <p className="mt-1 text-sm font-medium text-red-500">
+                      {item.maxQuantity > 0
+                        ? `Dostępne tylko ${item.maxQuantity} szt. — zmniejsz ilość`
+                        : "Brak w magazynie — usuń z koszyka"}
+                    </p>
+                  )}
                 </div>
 
                 <div className="mt-4 flex items-center justify-between sm:mt-0">
@@ -110,7 +118,13 @@ export const CheckoutCart: React.FC<Props> = ({
                       onClick={() =>
                         onClickCountButton(item.id, item.quantity, "plus")
                       }
-                      className="p-1 transition-colors hover:text-primary"
+                      disabled={item.quantity >= item.maxQuantity}
+                      title={
+                        item.quantity >= item.maxQuantity
+                          ? "Maksymalna dostępna ilość"
+                          : undefined
+                      }
+                      className="p-1 transition-colors hover:text-primary disabled:text-gray-300"
                     >
                       <Plus size={14} />
                     </button>
