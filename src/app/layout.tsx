@@ -5,6 +5,12 @@ import { Toaster } from "react-hot-toast";
 import { Providers } from "@/components/shared/providers";
 import { Footer } from "@/components/shared/footer";
 import { CopilotChat } from "@/components/shared/CopilotChat";
+import {
+  DEFAULT_OG_IMAGE,
+  OPEN_GRAPH_DEFAULTS,
+  SITE_DESCRIPTION,
+  SITE_URL,
+} from "@/lib/seo";
 
 const nunito = Nunito({
   subsets: ["cyrillic"],
@@ -13,9 +19,21 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: "Next Furniture | główna strona",
-  description:
-    "Twój ulubiony sklep meblowy. Tworzymy komfort i styl w Twoim domu. Wygodniej się nie da!",
+  // Від неї будуються абсолютні адреси canonical і картинок Open Graph
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Next Furniture — sklep meblowy online",
+    template: "%s | Next Furniture",
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: "Next Furniture",
+  openGraph: {
+    ...OPEN_GRAPH_DEFAULTS,
+    title: "Next Furniture — sklep meblowy online",
+    description: SITE_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

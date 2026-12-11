@@ -9,9 +9,13 @@ import { findFurniture, GetSearchParams } from "@/lib/find-furniture";
 // 👇 1. Додаємо імпорти для бази та сесії
 import { getServerSession } from "next-auth/next";
 import prisma from "@prisma/prisma-client";
+import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+
+// Фільтри в URL (?priceFrom=…) дають безліч копій головної — канонічна одна
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home({
   searchParams,

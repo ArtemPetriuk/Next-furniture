@@ -31,7 +31,7 @@ import {
 } from "@/lib/order-summary";
 
 export const metadata = {
-  title: "Dziękujemy za zamówienie | Next Furniture",
+  title: "Dziękujemy za zamówienie",
 };
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);

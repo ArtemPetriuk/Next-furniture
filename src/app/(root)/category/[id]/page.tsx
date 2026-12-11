@@ -9,11 +9,15 @@ import { ProductCard } from "@/components/shared/product-card";
 import { notFound } from "next/navigation";
 // 👇 1. ІМПОРТУЄМО СЕСІЮ
 import { getServerSession } from "next-auth/next";
+import { getCategoryMetadata } from "@/lib/seo";
 
 interface Props {
   params: { id: string };
   searchParams: { sortBy?: string };
 }
+
+export const generateMetadata = ({ params }: Props) =>
+  getCategoryMetadata(params.id);
 
 export default async function CategoryPage({
   params: { id },

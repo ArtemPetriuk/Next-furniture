@@ -1,6 +1,13 @@
 import { redirect } from "next/navigation";
 import prisma from "@prisma/prisma-client";
 import { getServerSession } from "next-auth";
+import type { Metadata } from "next";
+import { NO_INDEX } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  title: { default: "Panel administratora", template: "%s | Next Furniture" },
+  robots: NO_INDEX,
+};
 
 export default async function AdminLayout({
   children,

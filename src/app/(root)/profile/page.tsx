@@ -4,6 +4,9 @@ import { OrderHistory } from "@/components/shared/order-history";
 import { ProfileForm } from "@/components/shared/profile-form";import prisma from "@prisma/prisma-client";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth-options";
+import { NO_INDEX } from "@/lib/seo";
+
+export const metadata = { title: "Mój profil", robots: NO_INDEX };
 
 export default async function ProfilePage() {
   const session = await getServerSession(authOptions); // Zostaw swoją metodę pobierania sesji
