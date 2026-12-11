@@ -3,6 +3,7 @@ import prisma from "@prisma/prisma-client";
 import { getServerSession } from "next-auth";
 import type { Metadata } from "next";
 import { NO_INDEX } from "@/lib/seo";
+import { AdminNav } from "@/components/shared/admin/admin-nav";
 
 export const metadata: Metadata = {
   title: { default: "Panel administratora", template: "%s | Next Furniture" },
@@ -32,5 +33,10 @@ export default async function AdminLayout({
   }
 
   // Бічні відступи, щоб картки адмінки не липли до країв екрана
-  return <div className="px-4 sm:px-6">{children}</div>;
+  return (
+    <div className="px-4 pb-10 sm:px-6">
+      <AdminNav />
+      {children}
+    </div>
+  );
 }

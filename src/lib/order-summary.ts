@@ -318,6 +318,9 @@ export const pluralizeProducts = (n: number) =>
 export const pluralizeOrders = (n: number) =>
   pluralizePl(n, "zamówienie", "zamówienia", "zamówień");
 
+export const pluralizeVariants = (n: number) =>
+  pluralizePl(n, "wariant", "warianty", "wariantów");
+
 /* ------------------------------------------------------------------ */
 
 function sumBy<T>(list: T[], pick: (item: T) => number) {

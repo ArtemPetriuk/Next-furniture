@@ -1,0 +1,552 @@
+"use client";
+/* eslint-disable @next/next/no-img-element -- прев'ю довільного URL, який ще не в next/image */
+
+import React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "react-hot-toast";
+import { Check, ImageIcon, Loader2, Plus, Trash2 } from "lucide-react";
+import { createProduct } from "@/app/actions/create-product";
+import { cn } from "@/lib/utils";
+import { formatPLN, pluralizeVariants } from "@/lib/order-summary";
+
+interface Category {
+  id: number;
+  name: string;
+}
+
+interface Addition {
+  id: number;
+  name: string;
+  price: number;
+  imageUrl: string;
+}
+
+interface Props {
+  categories: Category[];
+  additions: Addition[];
+}
+
+type Variant = { key: number; options: string; price: string; stock: string };
+
+const DESCRIPTION_MAX = 5000;
+
+// Те саме правило, що й у server action: файл із /public або https-посилання
+const isValidImageUrl = (url: string) =>
+  /^\/(?!\/)/.test(url) || /^https:\/\//.test(url);
+
+const fieldClass =
+  "h-11 w-full rounded-xl border border-gray-200 bg-white px-3.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10";
+
+export const NewProductForm: React.FC<Props> = ({ categories, additions }) => {
+  const router = useRouter();
+  const nextKey = React.useRef(1);
+  const [isLoading, setIsLoading] = React.useState(false);
+
+  const [name, setName] = React.useState("");
+  const [description, setDescription] = React.useState("");
+  const [imageUrl, setImageUrl] = React.useState("");
+  const [imageFailed, setImageFailed] = React.useState(false);
+  const [categoryId, setCategoryId] = React.useState(
+    categories[0] ? String(categories[0].id) : "",
+  );
+  const [variants, setVariants] = React.useState<Variant[]>([
+    { key: 0, options: "", price: "", stock: "" },
+  ]);
+  const [selectedAdditions, setSelectedAdditions] = React.useState<number[]>(
+    [],
+  );
+
+  const trimmedUrl = imageUrl.trim();
+  const urlLooksValid = isValidImageUrl(trimmedUrl);
+  const showPreview = urlLooksValid && !imageFailed;
+
+  const prices = variants
+    .map((v) => Number(v.price))
+    .filter((p) => Number.isInteger(p) && p > 0);
+  const minPrice = prices.length ? Math.min(...prices) : null;
+  const totalStock = variants.reduce(
+    (sum, v) => sum + Math.max(0, Math.floor(Number(v.stock) || 0)),
+    0,
+  );
+  const categoryName = categories.find(
+    (c) => String(c.id) === categoryId,
+  )?.name;
+
+  const updateVariant = (key: number, field: keyof Variant, value: string) =>
+    setVariants((list) =>
+      list.map((v) => (v.key === key ? { ...v, [field]: value } : v)),
+    );
+
+  const addVariant = () =>
+    setVariants((list) => [
+      ...list,
+      { key: nextKey.current++, options: "", price: "", stock: "" },
+    ]);
+
+  const removeVariant = (key: number) =>
+    setVariants((list) => list.filter((v) => v.key !== key));
+
+  const toggleAddition = (id: number) =>
+    setSelectedAdditions((list) =>
+      list.includes(id) ? list.filter((x) => x !== id) : [...list, id],
+    );
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!urlLooksValid) {
+      toast.error("Zdjęcie: podaj ścieżkę /images/... lub link https://");
+      return;
+    }
+
+    setIsLoading(true);
+    const result = await createProduct({
+      name,
+      description,
+      imageUrl: trimmedUrl,
+      categoryId: Number(categoryId),
+      additionallyIds: selectedAdditions,
+      variants: variants.map((v) => ({
+        options: v.options,
+        price: Number(v.price) || 0,
+        stock: Number(v.stock) || 0,
+      })),
+    });
+
+    if (result.success) {
+      toast.success("Produkt został dodany!");
+      // Лоадер лишається до переходу, щоб форму не відправили вдруге
+      router.push("/admin/inventory");
+      router.refresh();
+    } else {
+      toast.error(result.error || "Wystąpił błąd podczas dodawania.");
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
+    >
+      <div className="flex min-w-0 flex-col gap-5">
+        {/* 1. Podstawowe informacje */}
+        <FormSection
+          step={1}
+          title="Podstawowe informacje"
+          description="Nazwa, kategoria i opis widoczne na stronie produktu."
+        >
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
+            <Field label="Nazwa produktu" htmlFor="name">
+              <input
+                id="name"
+                required
+                maxLength={200}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="np. Sofa Milano"
+                className={fieldClass}
+              />
+            </Field>
+            <Field label="Kategoria" htmlFor="categoryId">
+              <select
+                id="categoryId"
+                required
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className={cn(fieldClass, "cursor-pointer")}
+              >
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <Field
+            label="Opis"
+            htmlFor="description"
+            hint={`${description.length} / ${DESCRIPTION_MAX}`}
+          >
+            <textarea
+              id="description"
+              required
+              rows={4}
+              maxLength={DESCRIPTION_MAX}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Materiały, wymiary, zalety…"
+              className={cn(fieldClass, "h-auto resize-y py-3")}
+            />
+          </Field>
+        </FormSection>
+
+        {/* 2. Zdjęcie */}
+        <FormSection
+          step={2}
+          title="Zdjęcie"
+          description="Ścieżka do pliku w /public (np. /images/sofa.webp) lub link https://."
+        >
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
+            <Field
+              label="Adres zdjęcia"
+              htmlFor="imageUrl"
+              error={
+                trimmedUrl && !urlLooksValid
+                  ? "Adres musi zaczynać się od / lub https://"
+                  : trimmedUrl && imageFailed
+                    ? "Nie udało się wczytać zdjęcia z tego adresu"
+                    : undefined
+              }
+            >
+              <input
+                id="imageUrl"
+                required
+                value={imageUrl}
+                onChange={(e) => {
+                  setImageUrl(e.target.value);
+                  setImageFailed(false);
+                }}
+                placeholder="/images/nazwa-produktu.webp"
+                className={fieldClass}
+              />
+            </Field>
+            <div className="flex aspect-square w-32 items-center justify-center overflow-hidden rounded-xl border border-gray-100 bg-[#F5F5F7] sm:w-full">
+              {showPreview ? (
+                <img
+                  key={trimmedUrl}
+                  src={trimmedUrl}
+                  alt="Podgląd zdjęcia"
+                  onError={() => setImageFailed(true)}
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <ImageIcon size={28} className="text-gray-300" aria-hidden />
+              )}
+            </div>
+          </div>
+        </FormSection>
+
+        {/* 3. Warianty */}
+        <FormSection
+          step={3}
+          title="Warianty"
+          description="Każdy wariant (np. rozmiar lub wersja) ma własną cenę i stan magazynowy."
+        >
+          <div className="hidden grid-cols-[minmax(0,1fr)_8rem_8rem_2.25rem] gap-3 px-1 text-xs font-medium uppercase tracking-wide text-gray-400 sm:grid">
+            <span>Nazwa opcji</span>
+            <span>Cena</span>
+            <span>Stan</span>
+            <span className="sr-only">Usuń</span>
+          </div>
+          <ul className="flex flex-col gap-3">
+            {variants.map((variant, index) => (
+              <li
+                key={variant.key}
+                className="grid grid-cols-2 gap-3 rounded-xl border border-gray-100 bg-gray-50/70 p-3 sm:grid-cols-[minmax(0,1fr)_8rem_8rem_2.25rem] sm:border-0 sm:bg-transparent sm:p-0"
+              >
+                <label className="col-span-2 sm:col-span-1">
+                  <span className="mb-1 block text-xs font-medium text-gray-500 sm:sr-only">
+                    Nazwa opcji
+                  </span>
+                  <input
+                    required
+                    maxLength={200}
+                    value={variant.options}
+                    onChange={(e) =>
+                      updateVariant(variant.key, "options", e.target.value)
+                    }
+                    placeholder={index === 0 ? "np. 200 × 90 cm" : "Opcja"}
+                    className={fieldClass}
+                  />
+                </label>
+                <SuffixInput
+                  label="Cena"
+                  suffix="zł"
+                  min={1}
+                  value={variant.price}
+                  onChange={(v) => updateVariant(variant.key, "price", v)}
+                />
+                <SuffixInput
+                  label="Stan"
+                  suffix="szt."
+                  min={0}
+                  value={variant.stock}
+                  onChange={(v) => updateVariant(variant.key, "stock", v)}
+                />
+                <button
+                  type="button"
+                  onClick={() => removeVariant(variant.key)}
+                  disabled={variants.length === 1}
+                  title="Usuń wariant"
+                  aria-label={`Usuń wariant ${index + 1}`}
+                  className="col-span-2 flex h-11 items-center justify-center gap-2 self-end rounded-xl text-sm text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:pointer-events-none disabled:opacity-30 sm:col-span-1 sm:w-9"
+                >
+                  <Trash2 size={18} aria-hidden />
+                  <span className="sm:hidden">Usuń wariant</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={addVariant}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gray-200 text-sm font-semibold text-gray-500 transition-colors hover:border-violet-300 hover:bg-violet-50/50 hover:text-violet-700"
+          >
+            <Plus size={16} aria-hidden />
+            Dodaj wariant
+          </button>
+        </FormSection>
+
+        {/* 4. Dodatki */}
+        {additions.length > 0 && (
+          <FormSection
+            step={4}
+            title="Dodatki"
+            description="Opcjonalne akcesoria, które klient może dobrać do produktu."
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              {additions.map((item) => {
+                const checked = selectedAdditions.includes(item.id);
+                return (
+                  <label
+                    key={item.id}
+                    className={cn(
+                      "relative flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-violet-500/20",
+                      checked
+                        ? "border-violet-500 bg-violet-50/60"
+                        : "border-gray-200 hover:border-violet-300",
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleAddition(item.id)}
+                      className="sr-only"
+                    />
+                    <img
+                      src={item.imageUrl}
+                      alt=""
+                      loading="lazy"
+                      className="h-10 w-10 shrink-0 rounded-lg bg-[#F5F5F7] object-contain"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-gray-800">
+                        {item.name}
+                      </span>
+                      <span className="text-xs tabular-nums text-gray-500">
+                        +{formatPLN(item.price)}
+                      </span>
+                    </span>
+                    <span
+                      className={cn(
+                        "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors",
+                        checked
+                          ? "border-violet-600 bg-violet-600 text-white"
+                          : "border-gray-300 bg-white",
+                      )}
+                      aria-hidden
+                    >
+                      {checked && <Check size={14} strokeWidth={3} />}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </FormSection>
+        )}
+      </div>
+
+      {/* Podgląd + zapis */}
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+        <div className="rounded-2xl border border-gray-100 p-4">
+          <div className="mb-3 text-xs font-medium uppercase tracking-wide text-gray-400">
+            Podgląd karty
+          </div>
+          <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-[#F5F5F7]">
+            {showPreview ? (
+              <img
+                src={trimmedUrl}
+                alt=""
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <ImageIcon size={40} className="text-gray-300" aria-hidden />
+            )}
+          </div>
+          <div className="pt-3">
+            {categoryName && (
+              <div className="text-xs text-gray-400">{categoryName}</div>
+            )}
+            <div
+              className={cn(
+                "line-clamp-2 text-lg font-bold leading-tight",
+                name ? "text-gray-900" : "text-gray-300",
+              )}
+            >
+              {name || "Nazwa produktu"}
+            </div>
+            <p className="mt-1 line-clamp-2 text-sm text-gray-400">
+              {description || "Komfort i styl na co dzień."}
+            </p>
+            <div className="mt-3 text-xl font-bold text-gray-900">
+              {minPrice !== null ? (
+                <>
+                  {prices.length > 1 && (
+                    <span className="text-sm font-normal text-gray-500">
+                      od{" "}
+                    </span>
+                  )}
+                  {formatPLN(minPrice)}
+                </>
+              ) : (
+                <span className="text-gray-300">— zł</span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <dl className="space-y-2 rounded-2xl bg-gray-50 p-4 text-sm">
+          <SummaryRow label="Warianty" value={pluralizeVariants(variants.length)} />
+          <SummaryRow label="Łącznie na stanie" value={`${totalStock} szt.`} />
+          <SummaryRow
+            label="Dodatki"
+            value={
+              selectedAdditions.length
+                ? `wybrano ${selectedAdditions.length}`
+                : "brak"
+            }
+          />
+        </dl>
+
+        <button
+          type="submit"
+          disabled={isLoading || categories.length === 0}
+          className="flex h-12 items-center justify-center gap-2 rounded-xl bg-violet-600 font-semibold text-white shadow-sm shadow-violet-600/25 transition-colors hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isLoading ? (
+            <>
+              <Loader2 size={18} className="animate-spin" aria-hidden />
+              Zapisywanie…
+            </>
+          ) : (
+            "Dodaj produkt do sklepu"
+          )}
+        </button>
+        <Link
+          href="/admin/inventory"
+          className="text-center text-sm font-medium text-gray-500 hover:text-gray-800"
+        >
+          Anuluj
+        </Link>
+      </aside>
+    </form>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+
+function FormSection({
+  step,
+  title,
+  description,
+  children,
+}: {
+  step: number;
+  title: string;
+  description: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-2xl border border-gray-100 p-4 sm:p-6">
+      <div className="mb-5 flex gap-3">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-600 text-sm font-bold text-white">
+          {step}
+        </span>
+        <div>
+          <h2 className="font-bold text-gray-900">{title}</h2>
+          <p className="text-sm text-gray-500">{description}</p>
+        </div>
+      </div>
+      <div className="flex flex-col gap-4">{children}</div>
+    </section>
+  );
+}
+
+function Field({
+  label,
+  htmlFor,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  hint?: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <div className="flex items-baseline justify-between gap-2">
+        <label htmlFor={htmlFor} className="text-sm font-medium text-gray-700">
+          {label}
+        </label>
+        {hint && (
+          <span className="text-xs tabular-nums text-gray-400">{hint}</span>
+        )}
+      </div>
+      {children}
+      {error && <p className="text-xs text-red-600">{error}</p>}
+    </div>
+  );
+}
+
+function SuffixInput({
+  label,
+  suffix,
+  min,
+  value,
+  onChange,
+}: {
+  label: string;
+  suffix: string;
+  min: number;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="min-w-0">
+      <span className="mb-1 block text-xs font-medium text-gray-500 sm:sr-only">
+        {label}
+      </span>
+      <span className="flex h-11 items-center rounded-xl border border-gray-200 bg-white transition focus-within:border-violet-500 focus-within:ring-4 focus-within:ring-violet-500/10">
+        <input
+          required
+          type="number"
+          inputMode="numeric"
+          min={min}
+          step={1}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="0"
+          className="h-full w-full min-w-0 bg-transparent pl-3.5 text-right text-sm tabular-nums text-gray-900 outline-none placeholder:text-gray-400 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        />
+        <span className="shrink-0 pl-1 pr-3 text-xs text-gray-400">
+          {suffix}
+        </span>
+      </span>
+    </label>
+  );
+}
+
+function SummaryRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt className="text-gray-500">{label}</dt>
+      <dd className="font-medium tabular-nums text-gray-900">{value}</dd>
+    </div>
+  );
+}
