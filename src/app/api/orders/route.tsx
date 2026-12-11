@@ -7,7 +7,7 @@ import { getUserSession } from "@/lib/get-user-session";
 import { Prisma } from "@prisma/client";
 import { sendOrderCreatedEmail } from "@/lib/mail";
 import { buildOrderSnapshot } from "@/lib/order-summary";
-import { changeOrderStatus } from "@/lib/order-status";
+import { PAYMENT_WINDOW_MINUTES, changeOrderStatus } from "@/lib/order-status";
 import {
   OutOfStockError,
   findStockShortages,
@@ -149,6 +149,10 @@ export async function POST(req: NextRequest) {
         success_url: `${process.env.NEXTAUTH_URL}/checkout/success?orderId=${order.id}&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${process.env.NEXTAUTH_URL}/checkout`,
         metadata: { order_id: order.id },
+        // Stripe рахує мінімум 30 хв від створення сесії на своєму боці, а це
+        // трохи пізніше за Date.now(), тому +1 хв запасу, інакше запит відхилять
+        expires_at:
+          Math.floor(Date.now() / 1000) + (PAYMENT_WINDOW_MINUTES + 1) * 60,
         // Назва, іконка й колір магазину на сторінці оплати замість заглушки Stripe.
         // Іконку Stripe завантажує сам, тож її передаємо лише з публічної https-адреси.
         branding_settings: {

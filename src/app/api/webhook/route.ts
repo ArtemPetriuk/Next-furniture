@@ -9,7 +9,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
  * Події Stripe, які треба ввімкнути для цього endpointa в дашборді Stripe:
  *  - checkout.session.completed              — оплата пройшла;
  *  - checkout.session.async_payment_succeeded — відкладена оплата пройшла;
- *  - checkout.session.expired                — клієнт не заплатив (через 24 год);
+ *  - checkout.session.expired                — клієнт не заплатив (PAYMENT_WINDOW_MINUTES після оформлення);
  *  - checkout.session.async_payment_failed    — відкладена оплата не пройшла.
  */
 export async function POST(req: Request) {
