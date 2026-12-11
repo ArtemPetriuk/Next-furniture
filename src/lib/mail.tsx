@@ -1,32 +1,70 @@
 import { render } from "@react-email/render";
-import { OrderSuccessEmail } from "@/components/email/order-success";
+import { Order } from "@prisma/client";
+import { OrderEmail } from "@/components/email/order-email";
 import { PasswordCodeEmail } from "@/components/email/password-code";
 import { PasswordChangedEmail } from "@/components/email/password-changed";
+import { formatPLN, parseOrderSummary } from "@/lib/order-summary";
 import { sendMail } from "./mailer";
 
+type OrderForEmail = Pick<
+  Order,
+  | "id"
+  | "email"
+  | "fullName"
+  | "phone"
+  | "address"
+  | "items"
+  | "totalAmount"
+  | "createdAt"
+  | "userId"
+>;
+
+const renderOrderEmail = (
+  order: OrderForEmail,
+  variant: "created" | "paid",
+  paymentUrl?: string,
+) =>
+  render(
+    <OrderEmail
+      variant={variant}
+      orderId={order.id}
+      createdAt={order.createdAt}
+      fullName={order.fullName}
+      phone={order.phone}
+      address={order.address}
+      summary={parseOrderSummary(order)}
+      paymentUrl={paymentUrl}
+      hasAccount={order.userId != null}
+    />,
+  );
+
+/** Лист одразу після оформлення — з кнопкою оплати. Помилку лише логуємо. */
 export async function sendOrderCreatedEmail(
-  email: string,
-  orderId: number,
-  totalAmount: number,
-  paymentUrl: string
+  order: OrderForEmail,
+  paymentUrl: string,
 ) {
   try {
-    const emailHtml = await render(
-      <OrderSuccessEmail
-        orderId={orderId}
-        totalAmount={totalAmount}
-        paymentUrl={paymentUrl}
-      />
-    );
-
     await sendMail({
-      to: email,
-      subject: `Next Furniture | Zamówienie #${orderId}`,
-      html: emailHtml,
+      to: order.email,
+      subject: `Next Furniture | Zamówienie #${order.id} czeka na płatność`,
+      html: await renderOrderEmail(order, "created", paymentUrl),
     });
   } catch (err) {
     // Лист не повинен ламати оформлення замовлення
-    console.error("[BŁĄD EMAIL]", err);
+    console.error("[BŁĄD EMAIL] order created", err);
+  }
+}
+
+/** Лист після оплати (вебхук Stripe). Помилку лише логуємо. */
+export async function sendOrderPaidEmail(order: OrderForEmail) {
+  try {
+    await sendMail({
+      to: order.email,
+      subject: `Next Furniture | Płatność przyjęta — zamówienie #${order.id} (${formatPLN(order.totalAmount)})`,
+      html: await renderOrderEmail(order, "paid"),
+    });
+  } catch (err) {
+    console.error("[BŁĄD EMAIL] order paid", err);
   }
 }
 
@@ -34,10 +72,10 @@ export async function sendOrderCreatedEmail(
 export async function sendPasswordCodeEmail(
   email: string,
   code: string,
-  expiresInMinutes: number
+  expiresInMinutes: number,
 ) {
   const html = await render(
-    <PasswordCodeEmail code={code} expiresInMinutes={expiresInMinutes} />
+    <PasswordCodeEmail code={code} expiresInMinutes={expiresInMinutes} />,
   );
 
   await sendMail({
