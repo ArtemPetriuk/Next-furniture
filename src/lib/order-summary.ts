@@ -301,15 +301,22 @@ export const formatPLN = (value: number) => `${plnFormatter.format(value)} zł`;
 export const formatSignedPLN = (value: number) =>
   `${value < 0 ? "−" : "+"}${formatPLN(Math.abs(value))}`;
 
-export const pluralizeProducts = (n: number) => {
-  if (n === 1) return "1 produkt";
+/** Польська множина: 1 produkt, 2–4 produkty, 5+ produktów (але 12–14 produktów). */
+const pluralizePl = (n: number, one: string, few: string, many: string) => {
+  if (n === 1) return `1 ${one}`;
   const lastTwo = n % 100;
   const last = n % 10;
   if (last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14)) {
-    return `${n} produkty`;
+    return `${n} ${few}`;
   }
-  return `${n} produktów`;
+  return `${n} ${many}`;
 };
+
+export const pluralizeProducts = (n: number) =>
+  pluralizePl(n, "produkt", "produkty", "produktów");
+
+export const pluralizeOrders = (n: number) =>
+  pluralizePl(n, "zamówienie", "zamówienia", "zamówień");
 
 /* ------------------------------------------------------------------ */
 
