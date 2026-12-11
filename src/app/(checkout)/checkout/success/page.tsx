@@ -241,21 +241,24 @@ const ProgressSteps = ({ paid }: { paid: boolean }) => {
           key={label}
           className="relative flex flex-col items-center gap-2 text-center"
         >
-          {/* Лінія до попереднього кроку */}
+          {/* Лінія від попереднього кружка до цього: лежить позаду іконок
+              і не доходить до них на 8px з кожного боку (20px — радіус кружка) */}
           {i > 0 && (
             <span
               aria-hidden
               className={cn(
-                "absolute right-1/2 top-5 h-0.5 w-full -translate-y-1/2",
+                "absolute left-[calc(-50%+28px)] right-[calc(50%+28px)] top-5 z-0 h-1 -translate-y-1/2 rounded-full",
                 state === "todo" ? "bg-gray-200" : "bg-emerald-400",
               )}
             />
           )}
           <span
             className={cn(
-              "relative flex h-10 w-10 items-center justify-center rounded-full ring-4 ring-white transition-colors",
-              state === "done" && "bg-emerald-500 text-white",
-              state === "current" && "bg-primary text-white",
+              "relative z-10 flex h-10 w-10 items-center justify-center rounded-full shadow-sm transition-colors",
+              state === "done" &&
+                "bg-emerald-500 text-white shadow-emerald-200",
+              state === "current" &&
+                "bg-primary text-white shadow-md shadow-violet-300",
               state === "todo" && "bg-gray-200 text-gray-400",
             )}
           >
