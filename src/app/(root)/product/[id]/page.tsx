@@ -1,4 +1,5 @@
 import { Container } from "@/components/shared/container";
+import { parseRouteId } from "@/lib/parse-route-id";
 import { notFound } from "next/navigation";
 import prisma from "../../../../../prisma/prisma-client";
 import { ProductFormClient } from "./product-form-client";
@@ -7,12 +8,16 @@ import { ReviewForm } from "@/components/shared/reviews/review-form";
 import { StarRating } from "@/components/shared/reviews/star-rating";
 import { authOptions } from "../../../../lib/auth-options";
 import { ReviewList } from "@/components/shared/reviews/review-list";
+import { parseOrderItems } from "@/lib/order-summary";
 
 export default async function ProductPage({
   params: { id },
 }: {
   params: { id: string };
 }) {
+  const productId = parseRouteId(id);
+  if (productId === null) notFound();
+
   // 1. Отримуємо сесію
   const session = await getServerSession(authOptions); // Або просто getServerSession() якщо немає authOptions
 
@@ -20,7 +25,7 @@ export default async function ProductPage({
   const userEmail = session?.user?.email;
 
   const product = await prisma.product.findFirst({
-    where: { id: Number(id) },
+    where: { id: productId },
     include: {
       additionally: true,
       colors: true,
@@ -41,74 +46,37 @@ export default async function ProductPage({
     return notFound();
   }
 
+  // 3. Відгук може залишити лише той, хто оплатив замовлення з цим товаром.
+  // Юзера шукаємо за email: id у сесії Google-входу може не збігатися з БД.
   let hasPurchased = false;
-  let dbUserId = null;
-
-  console.log("----------------------------------------");
-  console.log(`🔎 ПЕРЕВІРКА ДЛЯ ТОВАРУ ID: ${product.id}`);
-  console.log(`👤 Email із сесії:`, userEmail);
+  let dbUserId: number | null = null;
 
   if (userEmail) {
-    // 3. Знаходимо реального юзера в базі по EMAIL
     const dbUser = await prisma.user.findFirst({
       where: { email: userEmail },
+      select: { id: true },
     });
 
     if (dbUser) {
       dbUserId = dbUser.id;
-      console.log(`✅ Знайдено юзера в базі. Його ID:`, dbUserId);
 
-      // 4. Тепер, коли у нас є 100% правильний ID, шукаємо замовлення
-      const userOrders = await prisma.order.findMany({
-        where: {
-          userId: dbUserId,
-          status: "SUCCEEDED",
-        },
+      const paidOrders = await prisma.order.findMany({
+        where: { userId: dbUser.id, status: "SUCCEEDED" },
+        select: { items: true },
       });
 
-      console.log(
-        `📦 Знайдено успішних замовлень (SUCCEEDED):`,
-        userOrders.length,
+      hasPurchased = paidOrders.some((order) =>
+        parseOrderItems(order.items).some((item) => {
+          const productId =
+            item?.productId ??
+            item?.productItem?.productId ??
+            item?.productItem?.product?.id ??
+            item?.product?.id;
+          return Number(productId) === product.id;
+        }),
       );
-
-      hasPurchased = userOrders.some((order, index) => {
-        try {
-          let items = order.items as any;
-
-          while (typeof items === "string") {
-            items = JSON.parse(items);
-          }
-
-          console.log(
-            `🛒 Кошик #${index + 1}:`,
-            JSON.stringify(items, null, 2),
-          );
-
-          if (!Array.isArray(items)) return false;
-
-          const isFoundInThisOrder = items.some((item: any) => {
-            const rawId =
-              item?.productId ||
-              item?.productItem?.productId ||
-              item?.productItem?.product?.id ||
-              item?.product?.id;
-
-            return Number(rawId) === Number(product.id);
-          });
-
-          return isFoundInThisOrder;
-        } catch (error) {
-          console.error("Помилка розпакування:", error);
-          return false;
-        }
-      });
-    } else {
-      console.log(`❌ Юзера з email ${userEmail} не знайдено в базі.`);
     }
   }
-
-  console.log(`🏁 Результат hasPurchased: ${hasPurchased}`);
-  console.log("----------------------------------------");
 
   const avgRating =
     product.reviews.length > 0

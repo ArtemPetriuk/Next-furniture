@@ -256,7 +256,7 @@ export async function POST(req: NextRequest) {
     resp.cookies.set("cartToken", token, { path: "/" });
     return resp;
   } catch (error) {
-    console.log("[CART_POST] Server error", error);
+    console.error("[CART_POST] Server error", error);
     return NextResponse.json(
       { message: "Не вдалося додати в кошик" },
       { status: 500 },

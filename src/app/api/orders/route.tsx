@@ -153,7 +153,7 @@ export async function POST(req: NextRequest) {
     if (error instanceof OutOfStockError) {
       return NextResponse.json({ message: error.message }, { status: 409 });
     }
-    console.log("[CHECKOUT_POST] Error", error);
+    console.error("[CHECKOUT_POST] Error", error);
     return NextResponse.json(
       {
         message:
