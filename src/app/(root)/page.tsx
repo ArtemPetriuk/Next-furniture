@@ -2,6 +2,7 @@ import { Container } from "@/components/shared/container";
 import { Title } from "@/components/shared/title";
 import { TopBar } from "@/components/shared/top-bar";
 import { Filters } from "@/components/shared/filters";
+import { MobileFilters } from "@/components/shared/mobile-filters";
 import { ProductsGroupList } from "@/components/shared/product-group-list";
 import { Suspense } from "react";
 import { findFurniture, GetSearchParams } from "@/lib/find-furniture";
@@ -45,16 +46,19 @@ export default async function Home({
       <TopBar categories={filteredCategories} />
 
       <Container className="mt-10 pb-14">
-        <div className="flex gap-[80px]">
-          {/* Ліва частина - Фільтри */}
-          <div className="sticky top-14 h-fit w-[250px] flex-shrink-0">
+        {/* Телефон і планшет: фільтри в шторці за кнопкою */}
+        <MobileFilters className="mb-8 lg:hidden" />
+
+        <div className="flex gap-10 xl:gap-[80px]">
+          {/* Ліва частина - Фільтри (від lg) */}
+          <div className="sticky top-14 hidden h-fit w-[250px] flex-shrink-0 lg:block">
             <Suspense>
               <Filters />
             </Suspense>
           </div>
 
           {/* Права частина - Список товарів */}
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <div className="flex flex-col gap-16">
               {filteredCategories.map((category) => (
                 <ProductsGroupList

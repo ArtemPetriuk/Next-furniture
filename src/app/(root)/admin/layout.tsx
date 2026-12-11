@@ -24,5 +24,6 @@ export default async function AdminLayout({
     return redirect("/");
   }
 
-  return <>{children}</>;
+  // Бічні відступи, щоб картки адмінки не липли до країв екрана
+  return <div className="px-4 sm:px-6">{children}</div>;
 }

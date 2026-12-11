@@ -43,7 +43,10 @@ export const ProductsGroupList: React.FC<Props> = ({
     <div className={className} id={title} ref={intersectionRef}>
       <Title text={title} size="md" className="mb-5 font-extrabold" />
 
-      <div className={cn("grid grid-cols-3 gap-[50px]", listClassName)}>
+      <div className={cn(
+          "grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 xl:gap-[50px]",
+          listClassName,
+        )}>
         {items.map((product) => (
           <ProductCard
             key={product.id}

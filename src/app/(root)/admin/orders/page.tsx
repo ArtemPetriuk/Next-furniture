@@ -25,7 +25,7 @@ export default async function OrdersPage() {
   });
 
   return (
-    <div className="rounded-3xl border border-gray-100 bg-white p-8 shadow-md">
+    <div className="rounded-3xl border border-gray-100 bg-white p-4 shadow-md sm:p-8">
       <div className="mb-8 flex items-center justify-between">
         <h1 className="text-3xl font-bold text-gray-800">📋 Zamówienia</h1>
         <span className="text-sm text-gray-500">

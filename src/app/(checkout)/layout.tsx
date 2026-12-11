@@ -1,5 +1,4 @@
 import { Metadata } from "next";
-import { Container } from "@/components/shared/container";
 import { Header } from "@/components/shared/header";
 
 export const metadata: Metadata = {
@@ -18,13 +17,12 @@ export default function DashboardLayout({
       {/* shadow-sm = маленька тінь */}
       {/* relative z-10 = піднімаємо блок вище, щоб тінь падала НА наступний елемент */}
       <div className="relative z-10 bg-[#F4F1EE] shadow-sm">
-        <Container>
-          <Header
-            hasSearch={false}
-            hasCart={false}
-            className="border-gray-200"
-          />
-        </Container>
+        {/* Header уже має власний Container */}
+        <Header
+          hasSearch={false}
+          hasCart={false}
+          className="border-gray-200"
+        />
       </div>
 
       {/* 3. Головний контент чекауту */}

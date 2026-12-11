@@ -30,7 +30,7 @@ export const StatusPage: React.FC<Props> = ({
   className,
 }) => {
   return (
-    <Container className={cn("px-4 py-16 md:py-24", className)}>
+    <Container className={cn("py-16 md:py-24", className)}>
       <section className="mx-auto flex max-w-xl flex-col items-center rounded-[30px] border border-gray-100 bg-white px-6 py-12 text-center shadow-lg sm:px-12">
         <div
           aria-hidden

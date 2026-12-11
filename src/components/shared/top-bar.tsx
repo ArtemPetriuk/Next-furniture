@@ -43,7 +43,7 @@ export const TopBar: React.FC<Props> = ({ categories, className }) => {
     <div
       className={cn(
         "sticky top-0 z-10 bg-white shadow-lg shadow-black/5 transition-all",
-        isScrolled ? "py-5" : "py-6",
+        isScrolled ? "py-3 lg:py-5" : "py-3 lg:py-6",
         className,
       )}
     >
@@ -57,7 +57,7 @@ export const TopBar: React.FC<Props> = ({ categories, className }) => {
         <div className="flex flex-1 items-center overflow-hidden">
           <div
             className={cn(
-              "flex items-center transition-all duration-300",
+              "hidden items-center transition-all duration-300 lg:flex",
               isScrolled
                 ? "opacity-150 mr-8 w-auto flex-shrink-0"
                 : "w-0 overflow-hidden opacity-0",
@@ -82,17 +82,18 @@ export const TopBar: React.FC<Props> = ({ categories, className }) => {
             </Link>
           </div>
 
-          <div className="flex-1">
+          {/* На телефоні категорії гортаються вбік */}
+          <div className="no-scrollbar min-w-0 flex-1 overflow-x-auto">
             <Categories items={categories} />
           </div>
         </div>
 
         {/* ПРАВА ЧАСТИНА */}
-        <div className="ml-auto flex flex-shrink-0 items-center gap-4 bg-white pl-5">
+        <div className="ml-auto flex flex-shrink-0 items-center gap-2 bg-white pl-3 lg:gap-4 lg:pl-5">
           {/* Пошук */}
           <div
             className={cn(
-              "overflow-hidden transition-all duration-300 ease-in-out",
+              "hidden overflow-hidden transition-all duration-300 ease-in-out lg:block",
               isScrolled
                 ? "mr-2 w-64 overflow-visible opacity-100"
                 : "w-0 overflow-hidden opacity-0",
@@ -113,7 +114,7 @@ export const TopBar: React.FC<Props> = ({ categories, className }) => {
           {/* Кнопки */}
           <div
             className={cn(
-              "flex items-center gap-3 overflow-hidden transition-all duration-300",
+              "hidden items-center gap-3 overflow-hidden transition-all duration-300 lg:flex",
               isScrolled
                 ? "ml-4 w-auto translate-x-0 border-l pl-4 opacity-100"
                 : "pointer-events-none w-0 translate-x-5 opacity-0",

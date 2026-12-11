@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 // Повторює сітку сторінки товару: фото + форма зліва, відгуки справа
 export default function ProductLoading() {
   return (
-    <Container className="mb-20 mt-6 max-w-[1440px]">
+    <Container className="mb-20 mt-6 max-w-[1488px]">
       <div
         role="status"
         aria-label="Ładowanie produktu"

@@ -43,10 +43,10 @@ export const SortPopup: React.FC<Props> = ({ className }) => {
       {/* Кнопка */}
       <div
         onClick={() => setOpen(!open)}
-        className="inline-flex h-[52px] cursor-pointer items-center gap-1 rounded-2xl bg-gray-50 px-5 transition-colors hover:bg-gray-100"
+        className="inline-flex h-11 cursor-pointer items-center gap-1 whitespace-nowrap rounded-2xl bg-gray-50 px-3 transition-colors hover:bg-gray-100 sm:h-[52px] sm:px-5"
       >
         <ArrowUpDown size={16} />
-        <span className="font-bold">Sortowanie:</span>
+        <span className="hidden font-bold sm:inline">Sortowanie:</span>
         <span className="font-bold text-primary">{activeLabel}</span>
       </div>
 

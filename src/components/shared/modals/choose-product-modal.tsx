@@ -27,7 +27,8 @@ export const ChooseProductModal: React.FC<Props> = ({ product, className }) => {
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent
         className={cn(
-          "min-h-[500px] w-[1060px] max-w-[1060px] overflow-hidden bg-white p-0",
+          // На телефоні вікно займає екран і прокручується; від md — як раніше
+          "max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-[1060px] overflow-y-auto rounded-3xl bg-white p-0 md:min-h-[500px] md:overflow-hidden",
           className,
         )}
         onClick={(e) => e.stopPropagation()}

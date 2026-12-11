@@ -59,7 +59,7 @@ export const CartDrawer: React.FC<React.PropsWithChildren> = ({ children }) => {
   return (
     <Sheet>
       <SheetTrigger asChild>{children}</SheetTrigger>
-      <SheetContent className="flex flex-col justify-between bg-[#F4F1EE] pb-0">
+      <SheetContent className="flex w-full flex-col justify-between bg-[#F4F1EE] pb-0 sm:w-3/4">
         <div
           className={cn(
             "flex h-full flex-col",

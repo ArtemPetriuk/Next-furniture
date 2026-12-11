@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 
 export default function AdminPage() {
   return (
-    <div className="rounded-3xl border border-gray-100 bg-white p-8 shadow-md">
+    <div className="rounded-3xl border border-gray-100 bg-white p-4 shadow-md sm:p-8">
       <h1 className="mb-2 text-3xl font-bold text-gray-800">
         Panel administratora
       </h1>

@@ -72,7 +72,7 @@ export default async function CategoryPage({
   return (
     <Container className="mt-10 pb-10">
       <Title text={category.name} size="lg" className="mb-8 font-extrabold" />
-      <div className="grid grid-cols-2 gap-8 md:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 lg:gap-8 xl:grid-cols-4">
         {category.products.map((product) => (
           <ProductCard
             key={product.id}
