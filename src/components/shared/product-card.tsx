@@ -34,7 +34,7 @@ export const ProductCard: React.FC<Props> = ({
       <div
         className={cn(
           // 👇 Dodano 'relative', aby pozycjonowanie serduszka działało poprawnie
-          "relative h-full w-full rounded-3xl border border-gray-100 bg-white p-4 shadow-sm",
+          "relative h-full w-full rounded-2xl border border-gray-100 bg-white p-2.5 shadow-sm sm:rounded-3xl sm:p-4",
           "transition-all duration-300 ease-in-out",
           "transform-gpu will-change-transform",
           "group-hover:-translate-y-2 group-hover:border-violet-200 group-hover:shadow-xl",
@@ -44,13 +44,13 @@ export const ProductCard: React.FC<Props> = ({
         <FavoriteButton
           productId={id}
           initialIsFavorite={isFavorite}
-          className="absolute right-7 top-7 z-20" // Z-20 gwarantuje, że jest nad zdjęciem i linkiem
+          className="absolute right-4 top-4 z-20 sm:right-7 sm:top-7" // Z-20 gwarantuje, że jest nad zdjęciem i linkiem
         />
 
         {/* 👇 LINK DO PRODUKTU (Kliknięcie w kartę, ale nie w serduszko) */}
         <Link href={`/product/${id}`}>
           {/* Blok zdjęcia */}
-          <div className="relative flex h-[260px] items-center justify-center overflow-hidden rounded-2xl bg-[#F5F5F7]">
+          <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-[#F5F5F7] sm:aspect-auto sm:h-[260px] sm:rounded-2xl">
             <img
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
               src={imageUrl}
@@ -59,32 +59,33 @@ export const ProductCard: React.FC<Props> = ({
           </div>
 
           {/* Informacje o towarze */}
-          <div className="pt-4">
+          <div className="pt-3 sm:pt-4">
             <Title
               text={name}
-              size="sm"
-              className="mb-1 font-bold text-gray-900"
+              size="xs"
+              className="mb-1 line-clamp-2 font-bold leading-tight text-gray-900 sm:text-[22px] sm:leading-normal"
             />
 
-            <p className="line-clamp-2 h-[40px] text-sm leading-tight text-gray-400">
+            <p className="hidden h-[40px] text-sm leading-tight text-gray-400 sm:line-clamp-2">
               {description || "Komfort i styl na co dzień."}
             </p>
 
-            <div className="mt-5 flex items-center justify-between">
-              <span className="text-[22px] font-bold text-gray-900">
+            <div className="mt-2 flex items-center justify-between gap-2 sm:mt-5">
+              <span className="whitespace-nowrap text-lg font-bold text-gray-900 sm:text-[22px]">
                 {price}{" "}
                 <span className="text-sm font-normal text-gray-500">zł</span>
               </span>
               <Button
                 variant="secondary"
                 className={cn(
-                  "rounded-xl font-bold transition-colors duration-300",
+                  "h-9 w-9 shrink-0 rounded-xl p-0 font-bold transition-colors duration-300 sm:h-10 sm:w-auto sm:px-4",
                   "bg-violet-50 text-violet-600",
                   "group-hover:bg-violet-600 group-hover:text-white",
                 )}
+                aria-label="Dodaj"
               >
-                <Plus size={20} className="mr-1" />
-                Dodaj
+                <Plus size={20} className="sm:mr-1" />
+                <span className="hidden sm:inline">Dodaj</span>
               </Button>
             </div>
           </div>

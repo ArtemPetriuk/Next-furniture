@@ -7,7 +7,7 @@ export default function CategoryLoading() {
     <Container className="mt-10 pb-10">
       <div role="status" aria-label="Ładowanie kategorii">
         <Skeleton className="mb-8 h-10 w-56 bg-gray-200/70" />
-        <div className="grid grid-cols-2 gap-8 md:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 lg:gap-8 xl:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
             <div
               key={i}

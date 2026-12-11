@@ -28,9 +28,10 @@ export const Header: React.FC<Props> = ({
 
   return (
     <header className={cn("border-b", className)}>
-      <Container className="flex items-center justify-between py-8">
+      {/* До lg: логотип і кнопки в першому рядку, пошук — у другому */}
+      <Container className="flex flex-wrap items-center justify-between gap-y-4 py-4 lg:flex-nowrap lg:py-8">
         {/* Логотип */}
-        <Link href="/">
+        <Link href="/" className="shrink-0">
           <div className="flex items-center space-x-0">
             <Image
               src="/images/logo1.png"
@@ -38,11 +39,13 @@ export const Header: React.FC<Props> = ({
               width={65}
               height={65}
               priority
-              className="inline-block"
+              className="inline-block h-11 w-11 md:h-[65px] md:w-[65px]"
             />
             <div className="inline-block">
-              <h1 className="text-lg font-black uppercase">Next Furniture</h1>
-              <p className="text-sm leading-3 text-gray-400">
+              <h1 className="whitespace-nowrap text-base font-black uppercase md:text-lg">
+                Next Furniture
+              </h1>
+              <p className="hidden text-sm leading-3 text-gray-400 sm:block">
                 wygodniej się nie da
               </p>
             </div>
@@ -51,23 +54,23 @@ export const Header: React.FC<Props> = ({
 
         {/* Пошук */}
         {hasSearch && (
-          <div className="mx-10 flex-1">
+          <div className="order-last w-full lg:order-none lg:mx-10 lg:w-auto lg:flex-1">
             <SearchInput />
           </div>
         )}
 
         {/* Права частина */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <AuthModal
             open={openAuthModal}
             onClose={() => setOpenAuthModal(false)}
           />
 
           {/* 👇 НОВА КНОПКА "УЛЮБЛЕНІ" */}
-          <Link href="/favorites">
+          <Link href="/favorites" aria-label="Ulubione">
             <Button
               variant="outline"
-              className="flex items-center gap-2 rounded-xl border-gray-200 transition-all hover:border-red-200 hover:bg-red-50 hover:text-red-500"
+              className="flex items-center gap-2 rounded-xl border-gray-200 px-3 transition-all hover:border-red-200 hover:bg-red-50 hover:text-red-500 sm:px-4"
             >
               <Heart size={16} />
               <span className="hidden font-bold sm:inline">Ulubione</span>

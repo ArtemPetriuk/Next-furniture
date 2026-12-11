@@ -40,10 +40,11 @@ export const ProfileButton: React.FC<Props> = ({
       <Button
         onClick={onClickSignIn}
         variant="outline"
-        className="flex items-center gap-1"
+        aria-label="Zaloguj się"
+        className="flex items-center gap-1 px-3 sm:px-4"
       >
         <User size={16} />
-        zaloguj się
+        <span className="hidden sm:inline">zaloguj się</span>
       </Button>
     );
   }
@@ -58,11 +59,14 @@ export const ProfileButton: React.FC<Props> = ({
       <HoverCardTrigger asChild>
         <Button
           variant="secondary"
-          className="flex items-center gap-2"
+          aria-label="Mój profil"
+          className="flex items-center gap-2 px-3 sm:px-4"
           onClick={() => setIsOpen(!isOpen)}
         >
           <CircleUser size={18} />
-          {session.user?.name || "Профіль"}
+          <span className="hidden max-w-[160px] truncate sm:inline">
+            {session.user?.name || "Profil"}
+          </span>
         </Button>
       </HoverCardTrigger>
 

@@ -19,10 +19,15 @@ export const CartButton: React.FC<Props> = ({ className }) => {
 
   return (
     <CartDrawer>
-      <Button loading={loading} className={cn("group relative", className)}>
-        <b>{totalAmount} zł</b>
+      <Button
+        loading={loading}
+        aria-label="Koszyk"
+        className={cn("group relative px-3 sm:px-4", className)}
+      >
+        {/* На телефоні лише іконка й кількість — суму видно в кошику */}
+        <b className="hidden sm:inline">{totalAmount} zł</b>
 
-        <span className="mx-3 h-full w-[1px] bg-white/30" />
+        <span className="mx-3 hidden h-full w-[1px] bg-white/30 sm:block" />
 
         <div className="flex items-center gap-1 transition duration-300 group-hover:opacity-0">
           <ShoppingCart className="relative h-4 w-4" strokeWidth={2} />

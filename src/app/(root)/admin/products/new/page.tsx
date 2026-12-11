@@ -126,8 +126,8 @@ export default function NewProductPage() {
   };
 
   return (
-    <div className="mx-auto mb-20 mt-10 max-w-2xl rounded-3xl border border-gray-100 bg-white p-8 shadow-md">
-      <h1 className="mb-6 text-3xl font-bold text-gray-800">
+    <div className="mx-auto mb-20 mt-10 max-w-2xl rounded-3xl border border-gray-100 bg-white p-5 shadow-md sm:p-8">
+      <h1 className="mb-6 text-2xl font-bold text-gray-800 sm:text-3xl">
         ➕ Dodaj nowy produkt
       </h1>
 
@@ -155,7 +155,7 @@ export default function NewProductPage() {
           />
         </div>
 
-        <div className="flex gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row">
           <div className="flex flex-1 flex-col gap-2">
             <label className="font-semibold text-gray-700">
               Link do zdjęcia (URL)
@@ -188,8 +188,8 @@ export default function NewProductPage() {
         </div>
 
         {/* 👇 ДИНАМІЧНІ ВАРІАНТИ ТОВАРУ 👇 */}
-        <div className="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-gray-50 p-5">
-          <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-gray-50 p-3 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="font-bold text-gray-800">
               Warianty produktu (opcje)
             </label>
@@ -206,9 +206,9 @@ export default function NewProductPage() {
           {variants.map((variant, index) => (
             <div
               key={index}
-              className="group relative flex items-end gap-3 rounded-xl border border-gray-100 bg-white p-4 shadow-sm"
+              className="group relative flex flex-wrap items-end gap-3 rounded-xl border border-gray-100 bg-white p-3 shadow-sm sm:flex-nowrap sm:p-4"
             >
-              <div className="flex flex-1 flex-col gap-1">
+              <div className="flex w-full flex-col gap-1 sm:w-auto sm:flex-1">
                 <label className="text-xs font-semibold text-gray-500">
                   Nazwa opcji (np. Czarna)
                 </label>
@@ -222,7 +222,7 @@ export default function NewProductPage() {
                   className="rounded-lg border px-3 py-2 text-sm outline-none focus:border-violet-500"
                 />
               </div>
-              <div className="flex w-24 flex-col gap-1">
+              <div className="flex min-w-0 flex-1 flex-col gap-1 sm:w-24 sm:flex-none">
                 <label className="text-xs font-semibold text-gray-500">
                   Cena (zł)
                 </label>
@@ -238,7 +238,7 @@ export default function NewProductPage() {
                   className="rounded-lg border px-3 py-2 text-sm outline-none focus:border-violet-500"
                 />
               </div>
-              <div className="flex w-24 flex-col gap-1">
+              <div className="flex min-w-0 flex-1 flex-col gap-1 sm:w-24 sm:flex-none">
                 <label className="text-xs font-semibold text-gray-500">
                   Magazyn
                 </label>
@@ -270,9 +270,9 @@ export default function NewProductPage() {
 
         {/* СЕКЦІЯ ADDITIONALLY */}
         {additionallyItems.length > 0 && (
-          <div className="flex flex-col gap-3 rounded-2xl bg-gray-50 p-5">
+          <div className="flex flex-col gap-3 rounded-2xl bg-gray-50 p-3 sm:p-5">
             <label className="font-bold text-gray-800">Opcje dodatkowe</label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {additionallyItems.map((item) => (
                 <label
                   key={item.id}
@@ -287,7 +287,7 @@ export default function NewProductPage() {
                   <span className="flex-1 text-sm font-medium text-gray-700">
                     {item.name}
                   </span>
-                  <span className="text-sm font-bold text-gray-400">
+                  <span className="whitespace-nowrap text-sm font-bold text-gray-400">
                     +{item.price} zł
                   </span>
                 </label>

@@ -21,7 +21,7 @@ export const Categories: React.FC<Props> = ({ items, className }) => {
         <a
           key={index}
           className={cn(
-            "flex h-11 cursor-pointer items-center rounded-2xl px-5 font-bold transition-all", // додав cursor-pointer
+            "flex h-11 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-2xl px-4 font-bold transition-all sm:px-5", // додав cursor-pointer
             categoryActiveId === id &&
               "bg-primary text-white shadow-md shadow-primary/25", // виправил опечатку shawod -> shadow
           )}

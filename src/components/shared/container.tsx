@@ -10,6 +10,10 @@ export const Container: React.FC<React.PropsWithChildren<Props>> = ({
   children,
 }) => {
   return (
-    <div className={cn("mx-auto max-w-[1280px]", className)}>{children}</div>
+    // Бічні відступи потрібні на телефоні; max-w більший на їхню суму,
+    // тож на десктопі ширина вмісту лишається 1280px
+    <div className={cn("mx-auto w-full max-w-[1328px] px-4 sm:px-6", className)}>
+      {children}
+    </div>
   );
 };

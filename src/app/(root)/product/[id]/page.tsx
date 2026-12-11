@@ -85,7 +85,7 @@ export default async function ProductPage({
       : 0;
 
   return (
-    <Container className="mb-20 mt-6 max-w-[1440px]">
+    <Container className="mb-20 mt-6 max-w-[1488px]">
       {/* 👇 ДОДАЛИ items-start ОСЬ ТУТ, ЩОБ БЛОКИ НЕ РОЗТЯГУВАЛИСЯ 👇 */}
       <div className="flex w-full flex-col items-start gap-8 xl:flex-row">
         {/* LЕВО: Товар */}

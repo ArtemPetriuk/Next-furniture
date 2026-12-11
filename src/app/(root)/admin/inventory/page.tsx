@@ -34,9 +34,9 @@ export default async function InventoryPage({
   });
 
   return (
-    <div className="rounded-3xl border border-gray-100 bg-white p-8 shadow-md">
+    <div className="rounded-3xl border border-gray-100 bg-white p-4 shadow-md sm:p-8">
       <div className="mb-8 flex flex-col items-center gap-6 md:flex-row">
-        <h1 className="whitespace-nowrap text-3xl font-bold text-gray-800">
+        <h1 className="text-2xl font-bold text-gray-800 sm:text-3xl md:whitespace-nowrap">
           📦 Zarządzanie magazynem
         </h1>
         <AdminSearch defaultValue={query} />

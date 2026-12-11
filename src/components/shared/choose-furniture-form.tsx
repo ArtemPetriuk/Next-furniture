@@ -136,12 +136,15 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className={cn(className, "flex h-auto min-h-[500px] flex-1")}
+      className={cn(
+        className,
+        "flex h-auto flex-1 flex-col md:min-h-[500px] md:flex-row",
+      )}
     >
-      {/* ЛІВА ЧАСТИНА (ФОТО) */}
-      <div className="relative w-[50%] rounded-l-3xl bg-[#F5F5F7]">
+      {/* ЛІВА ЧАСТИНА (ФОТО); на телефоні — зверху на всю ширину */}
+      <div className="relative aspect-[4/5] w-full rounded-t-3xl bg-[#F5F5F7] sm:aspect-[4/3] md:aspect-auto md:w-[50%] md:rounded-l-3xl md:rounded-tr-none">
         {/* Рамка з відступом від країв панелі */}
-        <div className="absolute inset-6 overflow-hidden rounded-3xl shadow-sm">
+        <div className="absolute inset-3 overflow-hidden rounded-2xl shadow-sm sm:inset-6 sm:rounded-3xl">
           <ProductImage imageUrl={activeImage} id={id} alt={name} />
 
           {/* МІНІАТЮРИ поверх фото — лише якщо є більше одного фото */}
@@ -161,7 +164,7 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
                       onClick={() => selectImage(url)}
                       className={cn(
                         // Біла рамка (ring-offset) є завжди; при виборі плавно з'являється фіолетове кільце.
-                        "h-14 w-14 overflow-hidden rounded-lg bg-white shadow-md ring-2 ring-offset-2 ring-offset-white transition-[box-shadow,opacity,transform] duration-200 ease-out focus-visible:outline-none active:scale-95",
+                        "h-12 w-12 overflow-hidden rounded-lg sm:h-14 sm:w-14 bg-white shadow-md ring-2 ring-offset-2 ring-offset-white transition-[box-shadow,opacity,transform] duration-200 ease-out focus-visible:outline-none active:scale-95",
                         isActive
                           ? "ring-violet-600"
                           : "opacity-80 ring-transparent hover:opacity-100 focus-visible:opacity-100",
@@ -182,7 +185,7 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
       </div>
 
       {/* ПРАВА ЧАСТИНА (КОНТЕНТ) */}
-      <div className="flex flex-1 flex-col justify-between rounded-r-3xl bg-white p-8">
+      <div className="flex flex-1 flex-col justify-between rounded-b-3xl bg-white p-5 sm:p-8 md:rounded-r-3xl md:rounded-bl-none">
         <div className="flex h-full flex-col overflow-hidden">
           <div className="mb-6 flex-shrink-0">
             <Title
@@ -195,7 +198,7 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
             </p>
           </div>
 
-          <div className="custom-scrollbar -mr-2 flex-1 space-y-6 overflow-y-auto pr-2">
+          <div className="custom-scrollbar flex-1 space-y-6 md:-mr-2 md:overflow-y-auto md:pr-2">
             {/* ТОВАР ПОВНІСТЮ РОЗПРОДАНИЙ */}
             {isSoldOut && (
               <div className="flex items-start gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-600">
@@ -373,10 +376,10 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
                   className={cn(
                     "w-full",
                     additionally.length > 3 &&
-                      "custom-scrollbar max-h-[220px] overflow-y-auto pr-2",
+                      "custom-scrollbar md:max-h-[220px] md:overflow-y-auto md:pr-2",
                   )}
                 >
-                  <div className="grid grid-cols-3 gap-3 pb-1">
+                  <div className="grid grid-cols-2 gap-3 pb-1 sm:grid-cols-3">
                     {additionally.map((item) => (
                       <Additionallys
                         key={item.id}

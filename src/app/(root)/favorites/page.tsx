@@ -74,7 +74,7 @@ export default async function FavoritesPage() {
         </div>
       ) : (
         /* 4. Якщо товари є, виводимо їх сіткою */
-        <div className="grid grid-cols-2 gap-8 md:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 lg:gap-8 xl:grid-cols-4">
           {favorites.map((favorite) => (
             <ProductCard
               key={favorite.product.id}
