@@ -8,10 +8,9 @@ import { toast } from "react-hot-toast";
 
 interface Props {
   productId: number;
-  userId: number; // Отримаємо з сесії
 }
 
-export const ReviewForm: React.FC<Props> = ({ productId, userId }) => {
+export const ReviewForm: React.FC<Props> = ({ productId }) => {
   const [rating, setRating] = React.useState(5);
   const [text, setText] = React.useState("");
   const [loading, setLoading] = React.useState(false);
@@ -20,7 +19,7 @@ export const ReviewForm: React.FC<Props> = ({ productId, userId }) => {
     if (!text.trim()) return toast.error("Napisz treść opinii");
 
     setLoading(true);
-    const res = await createReview({ productId, userId, rating, text });
+    const res = await createReview({ productId, rating, text });
 
     if (res.success) {
       toast.success("Opinia dodana!");
@@ -55,6 +54,7 @@ export const ReviewForm: React.FC<Props> = ({ productId, userId }) => {
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
+        maxLength={2000}
         placeholder="Co najbardziej spodobało Ci się w tym produkcie?..."
         className="min-h-[120px] w-full resize-none rounded-2xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-800 transition-all placeholder:text-gray-400 focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-500/10"
       />

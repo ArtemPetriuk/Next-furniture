@@ -19,9 +19,9 @@ export const StockInput: React.FC<Props> = ({ id, initialStock }) => {
     const result = await updateStock(id, value);
 
     if (result.success) {
-      toast.success("stock updated");
+      toast.success("Stan magazynowy zaktualizowany");
     } else {
-      toast.error("Error updating stock");
+      toast.error(result.error || "Błąd aktualizacji stanu");
       setValue(initialStock); // Повертаємо старе значення при помилці
     }
   };

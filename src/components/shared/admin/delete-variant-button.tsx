@@ -22,7 +22,8 @@ export const DeleteVariantButton: React.FC<Props> = ({ id }) => {
       toast.success("Wariant został usunięty");
     } else {
       toast.error(
-        "Błąd: Nie można usunąć wariantu (może jest w активному замовленні)",
+        result.error ||
+          "Błąd: nie można usunąć wariantu (może jest w czyimś koszyku)",
       );
       setIsDeleting(false);
     }
