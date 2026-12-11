@@ -1,13 +1,7 @@
 import { NextResponse } from "next/server";
-import { randomInt } from "crypto";
-import { hash } from "bcryptjs";
 import prisma from "@prisma/prisma-client";
 import { getUserSession } from "@/lib/get-user-session";
-import { sendPasswordCodeEmail } from "@/lib/mail";
-import {
-  PASSWORD_CODE_RESEND_SECONDS,
-  PASSWORD_CODE_TTL_MINUTES,
-} from "@/lib/password-change";
+import { issuePasswordCode } from "@/lib/password-code";
 
 // POST /api/profile/password/code — надсилає на пошту користувача
 // 6-значний код для зміни пароля
@@ -32,44 +26,11 @@ export async function POST() {
       );
     }
 
-    // Не частіше, ніж раз на хвилину (захист від спаму на пошту)
-    const existing = await prisma.verificationCode.findUnique({
-      where: { userId: user.id },
-      select: { createdAt: true },
-    });
-    if (existing) {
-      const secondsSince = (Date.now() - existing.createdAt.getTime()) / 1000;
-      if (secondsSince < PASSWORD_CODE_RESEND_SECONDS) {
-        return NextResponse.json(
-          {
-            message: `Kod został już wysłany. Spróbuj ponownie za ${Math.ceil(
-              PASSWORD_CODE_RESEND_SECONDS - secondsSince,
-            )} s.`,
-          },
-          { status: 429 },
-        );
-      }
-    }
-
-    const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
-    // У базі зберігаємо лише хеш коду, як і пароль
-    const codeHash = await hash(code, 10);
-
-    await prisma.verificationCode.upsert({
-      where: { userId: user.id },
-      create: { userId: user.id, code: codeHash },
-      update: { code: codeHash, createdAt: new Date() },
-    });
-
-    try {
-      await sendPasswordCodeEmail(user.email, code, PASSWORD_CODE_TTL_MINUTES);
-    } catch (error) {
-      console.error("[PASSWORD_CODE] Email error", error);
-      // Лист не дійшов — код недійсний, щоб можна було одразу спробувати знову
-      await prisma.verificationCode.delete({ where: { userId: user.id } });
+    const result = await issuePasswordCode(user, "change");
+    if (!result.ok) {
       return NextResponse.json(
-        { message: "Nie udało się wysłać e-maila. Spróbuj ponownie później." },
-        { status: 502 },
+        { message: result.message },
+        { status: result.status },
       );
     }
 

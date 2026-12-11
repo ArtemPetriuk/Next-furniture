@@ -7,12 +7,19 @@ import { Input } from "@/components/ui/input";
 
 interface Props {
   onClose?: () => void;
+  defaultEmail?: string;
+  /** Перехід до «Nie pamiętasz hasła?» з уже введеним e-mail */
+  onForgotPassword?: (email: string) => void;
 }
 
-export const LoginForm: React.FC<Props> = ({ onClose }) => {
+export const LoginForm: React.FC<Props> = ({
+  onClose,
+  defaultEmail = "",
+  onForgotPassword,
+}) => {
   const form = useForm({
     defaultValues: {
-      email: "",
+      email: defaultEmail,
       password: "",
     },
   });
@@ -59,11 +66,23 @@ export const LoginForm: React.FC<Props> = ({ onClose }) => {
         type="email"
       />
 
-      <Input
-        {...form.register("password", { required: true })}
-        placeholder="Hasło"
-        type="password"
-      />
+      <div className="flex flex-col gap-2">
+        <Input
+          {...form.register("password", { required: true })}
+          placeholder="Hasło"
+          type="password"
+          autoComplete="current-password"
+        />
+        {onForgotPassword && (
+          <button
+            type="button"
+            onClick={() => onForgotPassword(form.getValues("email").trim())}
+            className="ml-auto text-sm font-medium text-violet-600 transition-colors hover:text-violet-700"
+          >
+            Nie pamiętasz hasła?
+          </button>
+        )}
+      </div>
 
       <Button
         disabled={form.formState.isSubmitting}

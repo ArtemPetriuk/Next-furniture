@@ -341,7 +341,7 @@ export const PasswordField: React.FC<Props> = ({
   );
 };
 
-const Requirement: React.FC<React.PropsWithChildren<{ ok: boolean }>> = ({
+export const Requirement: React.FC<React.PropsWithChildren<{ ok: boolean }>> = ({
   ok,
   children,
 }) => (
