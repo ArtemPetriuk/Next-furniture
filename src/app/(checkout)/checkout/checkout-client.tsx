@@ -57,10 +57,28 @@ export function CheckoutClient({ userData }: Props) {
       const responseData = await response.json();
       if (responseData.url) {
         location.href = responseData.url; // Перехід на Stripe
+        return;
       }
+      // Помилка з сервера (напр. немає на складі) — показуємо її, а не мовчимо
+      toast.error(
+        responseData.message ||
+          responseData.error ||
+          "Nie udało się stworzyć zamówienia",
+      );
     } catch (err) {
       toast.error("Nie udało się stworzyć zamówienia");
     }
+  };
+
+  // Кнопки +/− передають поточну кількість — рахуємо нову перед запитом
+  const onClickCountButton = (
+    id: number,
+    quantity: number,
+    type: "plus" | "minus",
+  ) => {
+    const newQuantity = type === "plus" ? quantity + 1 : quantity - 1;
+    if (newQuantity < 1) return;
+    updateItemQuantity(id, newQuantity);
   };
 
   if (!mounted) return null;
@@ -83,7 +101,7 @@ export function CheckoutClient({ userData }: Props) {
             <CheckoutCart
               items={items}
               loading={loading}
-              onClickCountButton={updateItemQuantity}
+              onClickCountButton={onClickCountButton}
               removeCartItem={removeCartItem}
               isMontageEnabled={isMontage}
               setIsMontageEnabled={setIsMontage}
