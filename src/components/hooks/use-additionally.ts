@@ -13,7 +13,7 @@ export const useAdditionally = (values: string[] = []) => {
         const additionally = await Api.additionally.getAll();
         setAdditionally(additionally);
       } catch (error) {
-        console.log(error);
+        console.error(error);
       } finally {
         setLoading(false);
       }

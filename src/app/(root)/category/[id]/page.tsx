@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic"; // 👈 ДОДАЙ ЦЕЙ РЯДОК
 export const revalidate = 0; // 👈 І ЦЕЙ ДЛЯ НАДІЙНОСТІ
 
 import { Container } from "@/components/shared/container";
+import { parseRouteId } from "@/lib/parse-route-id";
 import { Title } from "@/components/shared/title";
 import prisma from "@prisma/prisma-client"; // Трохи підправив імпорт для надійності
 import { ProductCard } from "@/components/shared/product-card";
@@ -18,11 +19,11 @@ export default async function CategoryPage({
   params: { id },
   searchParams,
 }: Props) {
-  // Щоб перевірити, чи працює, подивись у ТЕРМІНАЛ (VS Code), коли клацаєш:
-  console.log("Параметри URL:", searchParams);
+  const categoryId = parseRouteId(id);
+  if (categoryId === null) notFound();
 
   const category = await prisma.category.findFirst({
-    where: { id: Number(id) },
+    where: { id: categoryId },
     include: {
       products: {
         include: {
