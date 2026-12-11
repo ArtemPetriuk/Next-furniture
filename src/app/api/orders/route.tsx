@@ -140,7 +140,8 @@ export async function POST(req: NextRequest) {
         },
       ],
       mode: "payment",
-      success_url: `${process.env.NEXTAUTH_URL}/checkout/success?orderId=${order.id}`,
+      // {CHECKOUT_SESSION_ID} Stripe підставляє сам — сторінка успіху перевіряє за ним оплату
+      success_url: `${process.env.NEXTAUTH_URL}/checkout/success?orderId=${order.id}&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${process.env.NEXTAUTH_URL}/checkout`,
       metadata: { order_id: order.id },
       // Назва, іконка й колір магазину на сторінці оплати замість заглушки Stripe.
@@ -158,7 +159,7 @@ export async function POST(req: NextRequest) {
     });
 
     // 6. Wysyłanie e-maila z potwierdzeniem utworzenia
-    await sendOrderCreatedEmail(body.email, order.id, finalTotalAmount, session.url || "");
+    await sendOrderCreatedEmail(order, session.url || "");
 
     return NextResponse.json({ url: session.url });
   } catch (error) {

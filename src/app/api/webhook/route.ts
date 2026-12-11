@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import prisma from "@prisma/prisma-client";
-import { sendMail } from "@/lib/mailer";
+import { sendOrderPaidEmail } from "@/lib/mail";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
 
@@ -39,43 +39,8 @@ export async function POST(req: Request) {
         data: { status: "SUCCEEDED" }, // Jeśli w Twojej bazie status nazywa się inaczej, np. "PAID", zmień to tutaj
       });
 
-      // 2. Wysyłamy drugiego e-maila (Podziękowanie za płatność)
-      try {
-        await sendMail({
-          to: order.email, // Adres e-mail pobrany z bazy danych
-          subject: `Płatność zakończona sukcesem! Zamówienie #${order.id}`,
-          html: `
-            <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 10px; background-color: #ffffff;">
-              
-              <div style="text-align: center; margin-bottom: 25px;">
-                <img 
-                  src="https://images.unsplash.com/photo-1524758631624-e2822e304c36?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" 
-                  alt="Next Furniture" 
-                  style="max-width: 100%; height: auto; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" 
-                />
-              </div>
-
-              <h2 style="color: #333333; text-align: center; margin-bottom: 20px;">Dziękujemy za płatność! 🎉</h2>
-              
-              <p style="color: #555555; font-size: 16px; line-height: 1.5; text-align: center;">
-                Twoje zamówienie na kwotę <span style="color: #6366f1; font-weight: bold;">${order.totalAmount} PLN</span> zostało pomyślnie opłacone.
-              </p>
-              
-              <p style="color: #555555; font-size: 16px; line-height: 1.5; text-align: center;">
-                Już zaczęliśmy przygotowywać Twoje meble do wysyłki. Oczekuj na kolejne wiadomości z informacją o dostawie!
-              </p>
-
-              <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #eaeaea; text-align: center; color: #888888; font-size: 13px;">
-                <p style="margin: 0;">Z pozdrowieniami,</p>
-                <p style="margin: 5px 0 0 0; font-weight: bold;">Zespół Next Furniture</p>
-              </div>
-
-            </div>
-          `,
-        });
-      } catch (err) {
-        console.error("[BŁĄD WYSYŁANIA E-MAILA WEBHOOK]", err);
-      }
+      // 2. Wysyłamy drugiego e-maila (potwierdzenie płatności)
+      await sendOrderPaidEmail(order);
     }
   }
 
