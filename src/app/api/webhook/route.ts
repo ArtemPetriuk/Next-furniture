@@ -1,10 +1,17 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import prisma from "@prisma/prisma-client";
 import { sendOrderPaidEmail } from "@/lib/mail";
+import { changeOrderStatus } from "@/lib/order-status";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
 
+/**
+ * Події Stripe, які треба ввімкнути для цього endpointa в дашборді Stripe:
+ *  - checkout.session.completed              — оплата пройшла;
+ *  - checkout.session.async_payment_succeeded — відкладена оплата пройшла;
+ *  - checkout.session.expired                — клієнт не заплатив (через 24 год);
+ *  - checkout.session.async_payment_failed    — відкладена оплата не пройшла.
+ */
 export async function POST(req: Request) {
   // Stripe wymaga odczytania ciała żądania jako surowego tekstu (raw text)
   const body = await req.text();
@@ -17,31 +24,66 @@ export async function POST(req: Request) {
     event = stripe.webhooks.constructEvent(
       body,
       signature,
-      process.env.STRIPE_WEBHOOK_SECRET as string
+      process.env.STRIPE_WEBHOOK_SECRET as string,
     );
   } catch (error: any) {
     console.error(`[BŁĄD WEBHOOKA] ${error.message}`);
     return new NextResponse(`Webhook Error: ${error.message}`, { status: 400 });
   }
 
-  // Pobieramy dane sesji
+  if (!event.type.startsWith("checkout.session.")) {
+    return new NextResponse(null, { status: 200 });
+  }
+
   const session = event.data.object as Stripe.Checkout.Session;
+  const orderId = Number(session.metadata?.order_id);
+  if (!Number.isInteger(orderId) || orderId <= 0) {
+    return new NextResponse(null, { status: 200 });
+  }
 
-  // Jeśli płatność przebiegła pomyślnie
-  if (event.type === "checkout.session.completed") {
-    // Pobieramy ID zamówienia, które przekazaliśmy w metadata podczas tworzenia sesji
-    const orderId = session?.metadata?.order_id;
+  try {
+    switch (event.type) {
+      case "checkout.session.completed":
+      case "checkout.session.async_payment_succeeded": {
+        // Для відкладених методів completed приходить ще без грошей —
+        // тоді чекаємо на async_payment_succeeded
+        if (session.payment_status === "unpaid") break;
 
-    if (orderId) {
-      // 1. Aktualizujemy status zamówienia w bazie danych na opłacony
-      const order = await prisma.order.update({
-        where: { id: Number(orderId) },
-        data: { status: "SUCCEEDED" }, // Jeśli w Twojej bazie status nazywa się inaczej, np. "PAID", zmień to tutaj
-      });
+        // force: гроші вже отримано, тож навіть скасоване замовлення відновлюємо
+        const result = await changeOrderStatus(orderId, "SUCCEEDED", {
+          force: true,
+        });
+        if (result?.from === "CANCELLED") {
+          console.warn(
+            `[WEBHOOK] Zamówienie #${orderId} opłacono po anulowaniu — przywrócono je i ponownie zdjęto towar z magazynu`,
+          );
+        }
+        // Лист лише при справжній зміні: Stripe може надіслати подію повторно
+        if (result?.changed) {
+          await sendOrderPaidEmail(result.order);
+        }
+        break;
+      }
 
-      // 2. Wysyłamy drugiego e-maila (potwierdzenie płatności)
-      await sendOrderPaidEmail(order);
+      case "checkout.session.expired":
+      case "checkout.session.async_payment_failed": {
+        // Клієнт не заплатив — скасовуємо й повертаємо товар на склад.
+        // Лише з PENDING: оплачене вручну чи вже скасоване не чіпаємо.
+        const result = await changeOrderStatus(orderId, "CANCELLED", {
+          onlyFrom: ["PENDING"],
+        });
+        if (result?.changed) {
+          console.info(
+            `[WEBHOOK] Zamówienie #${orderId} anulowane (${event.type}), towar wrócił do magazynu`,
+          );
+        }
+        break;
+      }
     }
+  } catch (error) {
+    // 500 — Stripe повторить подію пізніше
+    console.error(`[BŁĄD WEBHOOKA] ${event.type} #${orderId}`, error);
+    return new NextResponse("Webhook handler failed", { status: 500 });
   }
 
   // Obowiązkowo zwracamy status 200, aby Stripe wiedział, że wszystko poprawnie odebraliśmy

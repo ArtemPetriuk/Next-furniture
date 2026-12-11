@@ -7,6 +7,7 @@ import { getUserSession } from "@/lib/get-user-session";
 import { Prisma } from "@prisma/client";
 import { sendOrderCreatedEmail } from "@/lib/mail";
 import { buildOrderSnapshot } from "@/lib/order-summary";
+import { changeOrderStatus } from "@/lib/order-status";
 import {
   OutOfStockError,
   findStockShortages,
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest) {
     if (!cartToken) {
       return NextResponse.json(
         { error: "Nie znaleziono tokenu koszyka" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -128,38 +129,57 @@ export async function POST(req: NextRequest) {
     });
 
     // 5. TWORZENIE SESJI PŁATNOŚCI STRIPE
-    const session = await stripe.checkout.sessions.create({
-      line_items: [
-        {
-          price_data: {
-            currency: "pln",
-            product_data: { name: `Zamówienie #${order.id}` },
-            unit_amount: Math.round(finalTotalAmount * 100),
+    // Товар уже списано зі складу: якщо сесію не вдалося створити,
+    // скасовуємо замовлення, щоб він повернувся (інакше завис би назавжди).
+    let session: Stripe.Checkout.Session;
+    try {
+      session = await stripe.checkout.sessions.create({
+        line_items: [
+          {
+            price_data: {
+              currency: "pln",
+              product_data: { name: `Zamówienie #${order.id}` },
+              unit_amount: Math.round(finalTotalAmount * 100),
+            },
+            quantity: 1,
           },
-          quantity: 1,
+        ],
+        mode: "payment",
+        // {CHECKOUT_SESSION_ID} Stripe підставляє сам — сторінка успіху перевіряє за ним оплату
+        success_url: `${process.env.NEXTAUTH_URL}/checkout/success?orderId=${order.id}&session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${process.env.NEXTAUTH_URL}/checkout`,
+        metadata: { order_id: order.id },
+        // Назва, іконка й колір магазину на сторінці оплати замість заглушки Stripe.
+        // Іконку Stripe завантажує сам, тож її передаємо лише з публічної https-адреси.
+        branding_settings: {
+          display_name: "Next Furniture",
+          button_color: "#7c3aed",
+          ...(process.env.NEXTAUTH_URL?.startsWith("https://") && {
+            icon: {
+              type: "url",
+              url: new URL("/images/logo1.png", process.env.NEXTAUTH_URL).href,
+            },
+          }),
         },
-      ],
-      mode: "payment",
-      // {CHECKOUT_SESSION_ID} Stripe підставляє сам — сторінка успіху перевіряє за ним оплату
-      success_url: `${process.env.NEXTAUTH_URL}/checkout/success?orderId=${order.id}&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.NEXTAUTH_URL}/checkout`,
-      metadata: { order_id: order.id },
-      // Назва, іконка й колір магазину на сторінці оплати замість заглушки Stripe.
-      // Іконку Stripe завантажує сам, тож її передаємо лише з публічної https-адреси.
-      branding_settings: {
-        display_name: "Next Furniture",
-        button_color: "#7c3aed",
-        ...(process.env.NEXTAUTH_URL?.startsWith("https://") && {
-          icon: {
-            type: "url",
-            url: new URL("/images/logo1.png", process.env.NEXTAUTH_URL).href,
-          },
-        }),
-      },
+      });
+    } catch (error) {
+      await changeOrderStatus(order.id, "CANCELLED").catch((cancelError) =>
+        console.error(
+          "[CHECKOUT_POST] Nie udało się anulować zamówienia",
+          cancelError,
+        ),
+      );
+      throw error;
+    }
+
+    // id сесії потрібен, щоб при скасуванні в адмінці закрити оплату в Stripe
+    const savedOrder = await prisma.order.update({
+      where: { id: order.id },
+      data: { paymentId: session.id },
     });
 
     // 6. Wysyłanie e-maila z potwierdzeniem utworzenia
-    await sendOrderCreatedEmail(order, session.url || "");
+    await sendOrderCreatedEmail(savedOrder, session.url || "");
 
     return NextResponse.json({ url: session.url });
   } catch (error) {
@@ -172,7 +192,7 @@ export async function POST(req: NextRequest) {
         message:
           error instanceof Error ? error.message : "Wewnętrzny błąd serwera",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -197,7 +217,7 @@ export async function GET(req: NextRequest) {
     console.error("[ORDERS_GET] Error:", error);
     return NextResponse.json(
       { message: "Wewnętrzny błąd serwera" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
