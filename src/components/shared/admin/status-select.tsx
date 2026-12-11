@@ -52,7 +52,7 @@ export const StatusSelect: React.FC<Props> = ({ id, currentStatus }) => {
     if (result.success) {
       toast.success("Status został zaktualizowany!");
     } else {
-      toast.error("Błąd podczas aktualizacji statusu");
+      toast.error(result.message ?? "Błąd podczas aktualizacji statusu");
       setOptimisticStatus(currentStatus); // Cofamy zmianę, jeśli wystąpił błąd
     }
 
