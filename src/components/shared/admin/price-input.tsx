@@ -15,17 +15,18 @@ export const PriceInput: React.FC<Props> = ({ id, initialPrice }) => {
 
   const onBlur = async () => {
     if (value === initialPrice) return;
-    if (value < 0) {
-      toast.error("Ціна не може бути мінусовою");
+    if (!Number.isInteger(value) || value <= 0) {
+      toast.error("Cena musi być liczbą całkowitą większą od 0");
+      setValue(initialPrice);
       return;
     }
 
     const result = await updatePrice(id, value);
 
     if (result.success) {
-      toast.success("Ціну оновлено");
+      toast.success("Cena zaktualizowana");
     } else {
-      toast.error("Помилка оновлення");
+      toast.error(result.error || "Błąd aktualizacji ceny");
       setValue(initialPrice);
     }
   };

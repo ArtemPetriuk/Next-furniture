@@ -4,7 +4,7 @@ import Stripe from "stripe";
 import prisma from "@prisma/prisma-client";
 import { revalidatePath } from "next/cache";
 import { OrderStatus } from "@prisma/client";
-import { getUserSession } from "@/lib/get-user-session";
+import { isAdmin, NO_ACCESS } from "@/lib/is-admin";
 import { changeOrderStatus } from "@/lib/order-status";
 import { OutOfStockError } from "@/lib/stock";
 
@@ -16,10 +16,8 @@ export async function updateOrderStatus(
   id: number,
   status: OrderStatus,
 ): Promise<Result> {
-  // Server action можна викликати напряму, оминаючи сторінку адмінки,
-  // тож роль перевіряємо тут, а не лише в layout
   if (!(await isAdmin())) {
-    return { success: false, message: "Brak uprawnień" };
+    return { success: false, message: NO_ACCESS };
   }
   if (!Object.values(OrderStatus).includes(status)) {
     return { success: false, message: "Nieznany status" };
@@ -48,17 +46,6 @@ export async function updateOrderStatus(
     console.error("Błąd podczas aktualizacji statusu:", error);
     return { success: false };
   }
-}
-
-async function isAdmin() {
-  const session = await getUserSession();
-  if (!session) return false;
-
-  const user = await prisma.user.findFirst({
-    where: { id: Number(session.id) },
-    select: { role: true },
-  });
-  return user?.role === "ADMIN";
 }
 
 /**

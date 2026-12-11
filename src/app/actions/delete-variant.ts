@@ -2,12 +2,15 @@
 
 import prisma from "@prisma/prisma-client";
 import { revalidatePath } from "next/cache";
+import { isAdmin, NO_ACCESS } from "@/lib/is-admin";
 
 export async function deleteVariant(id: number) {
+  if (!(await isAdmin())) return { success: false, error: NO_ACCESS };
+
   try {
     // 1. Знаходимо айтем, щоб дізнатися, до якого продукту він належить
     const itemToDelete = await prisma.productItem.findUnique({
-      where: { id },
+      where: { id: Number(id) },
       select: { productId: true },
     });
 

@@ -8,7 +8,7 @@ import { ReviewForm } from "@/components/shared/reviews/review-form";
 import { StarRating } from "@/components/shared/reviews/star-rating";
 import { authOptions } from "../../../../lib/auth-options";
 import { ReviewList } from "@/components/shared/reviews/review-list";
-import { parseOrderItems } from "@/lib/order-summary";
+import { hasPurchasedProduct } from "@/lib/has-purchased-product";
 
 export default async function ProductPage({
   params: { id },
@@ -59,22 +59,7 @@ export default async function ProductPage({
 
     if (dbUser) {
       dbUserId = dbUser.id;
-
-      const paidOrders = await prisma.order.findMany({
-        where: { userId: dbUser.id, status: "SUCCEEDED" },
-        select: { items: true },
-      });
-
-      hasPurchased = paidOrders.some((order) =>
-        parseOrderItems(order.items).some((item) => {
-          const productId =
-            item?.productId ??
-            item?.productItem?.productId ??
-            item?.productItem?.product?.id ??
-            item?.product?.id;
-          return Number(productId) === product.id;
-        }),
-      );
+      hasPurchased = await hasPurchasedProduct(dbUser.id, product.id);
     }
   }
 
@@ -109,9 +94,11 @@ export default async function ProductPage({
           </div>
 
           {/* Форма відгуку */}
-          {hasPurchased && dbUserId ? (
+          {/* Один відгук від покупця на товар */}
+          {hasPurchased &&
+          !product.reviews.some((review) => review.userId === dbUserId) ? (
             <div className="mb-8">
-              <ReviewForm productId={product.id} userId={dbUserId} />
+              <ReviewForm productId={product.id} />
             </div>
           ) : null}
 

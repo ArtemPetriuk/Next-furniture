@@ -119,7 +119,7 @@ export default function NewProductPage() {
       router.push("/admin/inventory");
       router.refresh();
     } else {
-      toast.error("Wystąpił błąd podczas dodawania.");
+      toast.error(result.error || "Wystąpił błąd podczas dodawania.");
     }
 
     setIsLoading(false);
