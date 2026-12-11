@@ -73,14 +73,21 @@ export async function sendPasswordCodeEmail(
   email: string,
   code: string,
   expiresInMinutes: number,
+  purpose: "change" | "reset" = "change",
 ) {
   const html = await render(
-    <PasswordCodeEmail code={code} expiresInMinutes={expiresInMinutes} />,
+    <PasswordCodeEmail
+      code={code}
+      expiresInMinutes={expiresInMinutes}
+      purpose={purpose}
+    />,
   );
 
   await sendMail({
     to: email,
-    subject: `Next Furniture | Kod do zmiany hasła: ${code}`,
+    subject: `Next Furniture | ${
+      purpose === "reset" ? "Kod do odzyskania hasła" : "Kod do zmiany hasła"
+    }: ${code}`,
     html,
   });
 }

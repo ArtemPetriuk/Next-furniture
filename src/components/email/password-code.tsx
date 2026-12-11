@@ -4,17 +4,30 @@ import { EmailLayout, emailNote, emailText } from "./email-layout";
 interface PasswordCodeEmailProps {
   code: string;
   expiresInMinutes: number;
+  /** change — зміна в профілі, reset — «Nie pamiętasz hasła?» у вікні входу */
+  purpose?: "change" | "reset";
 }
+
+const COPY = {
+  change: {
+    title: "Kod do zmiany hasła 🔐",
+    intro:
+      "Otrzymaliśmy prośbę o zmianę hasła do Twojego konta. Wpisz ten kod w profilu:",
+  },
+  reset: {
+    title: "Kod do odzyskania hasła 🔑",
+    intro:
+      "Otrzymaliśmy prośbę o ustawienie nowego hasła do Twojego konta. Wpisz ten kod w oknie logowania:",
+  },
+};
 
 export const PasswordCodeEmail: React.FC<PasswordCodeEmailProps> = ({
   code,
   expiresInMinutes,
+  purpose = "change",
 }) => (
-  <EmailLayout title="Kod do zmiany hasła 🔐">
-    <p style={emailText}>
-      Otrzymaliśmy prośbę o zmianę hasła do Twojego konta. Wpisz ten kod w
-      profilu:
-    </p>
+  <EmailLayout title={COPY[purpose].title}>
+    <p style={emailText}>{COPY[purpose].intro}</p>
 
     <div
       style={{
