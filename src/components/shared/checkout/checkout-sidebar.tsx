@@ -93,10 +93,11 @@ export const CheckoutSidebar: React.FC<Props> = ({
           <Check className="mt-1 text-gray-400" size={18} />
           <div>
             <p className="text-xs font-bold uppercase text-gray-800">
-              Płatność przy odbiorze
+              Bezpieczna płatność
             </p>
             <p className="text-xs text-gray-500">
-              Możesz obejrzeć towar przed dokonaniem płatności.
+              Kartą, BLIK-iem lub Klarną przez Stripe. Nie przechowujemy danych
+              kart.
             </p>
           </div>
         </div>
