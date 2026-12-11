@@ -143,6 +143,18 @@ export async function POST(req: NextRequest) {
       success_url: `${process.env.NEXTAUTH_URL}/checkout/success?orderId=${order.id}`,
       cancel_url: `${process.env.NEXTAUTH_URL}/checkout`,
       metadata: { order_id: order.id },
+      // Назва, іконка й колір магазину на сторінці оплати замість заглушки Stripe.
+      // Іконку Stripe завантажує сам, тож її передаємо лише з публічної https-адреси.
+      branding_settings: {
+        display_name: "Next Furniture",
+        button_color: "#7c3aed",
+        ...(process.env.NEXTAUTH_URL?.startsWith("https://") && {
+          icon: {
+            type: "url",
+            url: new URL("/images/logo1.png", process.env.NEXTAUTH_URL).href,
+          },
+        }),
+      },
     });
 
     // 6. Wysyłanie e-maila z potwierdzeniem utworzenia
