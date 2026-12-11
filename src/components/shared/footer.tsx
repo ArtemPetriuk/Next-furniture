@@ -1,22 +1,21 @@
 import React from "react";
 import { Container } from "./container";
 import Link from "next/link";
-import {
-  Facebook,
-  Instagram,
-  Twitter,
-  Phone,
-  Mail,
-  MapPin,
-  CreditCard,
-} from "lucide-react";
+import prisma from "@prisma/prisma-client";
+import { Phone, Mail, MapPin, CreditCard } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { STORE } from "@/lib/store-info";
 
 interface Props {
   className?: string;
 }
 
-export const Footer: React.FC<Props> = ({ className }) => {
+export async function Footer({ className }: Props) {
+  // Футер не повинен валити сторінку, якщо база тимчасово недоступна
+  const categories = await prisma.category
+    .findMany({ orderBy: { id: "asc" }, select: { id: true, name: true } })
+    .catch(() => []);
+
   return (
     <footer className={cn("mt-auto border-t bg-white", className)}>
       <Container className="py-10">
@@ -30,87 +29,58 @@ export const Footer: React.FC<Props> = ({ className }) => {
               Twój ulubiony sklep meblowy. Tworzymy komfort i styl w Twoim domu.
               Wygodniej się nie da!
             </p>
-
-            <div className="mt-2 flex gap-4">
-              <Link
-                href="#"
-                className="rounded-full bg-gray-100 p-2 transition hover:bg-gray-200"
-              >
-                <Facebook size={20} className="text-blue-600" />
-              </Link>
-              <Link
-                href="#"
-                className="rounded-full bg-gray-100 p-2 transition hover:bg-gray-200"
-              >
-                <Instagram size={20} className="text-pink-600" />
-              </Link>
-              <Link
-                href="#"
-                className="rounded-full bg-gray-100 p-2 transition hover:bg-gray-200"
-              >
-                <Twitter size={20} className="text-blue-400" />
-              </Link>
-            </div>
           </div>
 
-          {/* 2. Категорії (Oferta) */}
+          {/* 2. Категорії (Oferta) — з бази, щоб назви й посилання не розходились */}
           <div>
             <h3 className="mb-4 text-lg font-bold">Oferta</h3>
             <ul className="flex flex-col gap-2 text-sm text-gray-500">
-              <li>
-                <Link href="/#Sofy" className="transition hover:text-primary">
-                  Sofy
-                </Link>
-              </li>
-              <li>
-                <Link href="/#Stoly" className="transition hover:text-primary">
-                  Stoły
-                </Link>
-              </li>
-              <li>
-                <Link href="/#Szafy" className="transition hover:text-primary">
-                  Szafy
-                </Link>
-              </li>
-              <li>
-                <Link href="/#Lóżka" className="transition hover:text-primary">
-                  Łóżka
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/#Krzesła"
-                  className="transition hover:text-primary"
-                >
-                  Krzesła
-                </Link>
-              </li>
+              {categories.map((category) => (
+                <li key={category.id}>
+                  <Link
+                    href={`/category/${category.id}`}
+                    className="transition hover:text-primary"
+                  >
+                    {category.name}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* 3. Контакти (ПЕРЕНЕСЕНО СЮДИ) */}
+          {/* 3. Контакти */}
           <div>
             <h3 className="mb-4 text-lg font-bold">Kontakt</h3>
             <ul className="flex flex-col gap-3 text-sm text-gray-500">
-              <li className="flex items-center gap-3">
-                <Phone size={18} />
-                <span>+48 123 456 789</span>
+              <li>
+                <a
+                  href={`tel:${STORE.phoneHref}`}
+                  className="flex items-center gap-3 transition hover:text-primary"
+                >
+                  <Phone size={18} />
+                  <span>{STORE.phone}</span>
+                </a>
               </li>
-              <li className="flex items-center gap-3">
-                <Mail size={18} />
-                <span>kontakt@next-furniture.pl</span>
+              <li>
+                <a
+                  href={`mailto:${STORE.email}`}
+                  className="flex items-center gap-3 transition hover:text-primary"
+                >
+                  <Mail size={18} />
+                  <span>{STORE.email}</span>
+                </a>
               </li>
               <li className="flex items-start gap-3">
                 <MapPin size={18} className="mt-0.5" />
                 <span>
-                  ul. Meblowa 12
+                  {STORE.street}
                   <br />
-                  00-001 Warszawa
+                  {STORE.city}
                 </span>
               </li>
               <li className="mt-2 flex items-center gap-3">
                 <CreditCard size={18} />
-                <span>Visa / MasterCard / BLIK</span>
+                <span>Karta / BLIK / Klarna</span>
               </li>
             </ul>
           </div>
@@ -132,12 +102,15 @@ export const Footer: React.FC<Props> = ({ className }) => {
 
       <div className="border-t bg-gray-50 pb-24 pt-6 lg:pb-6">
         <Container className="flex flex-col items-center justify-between text-sm text-gray-400 md:flex-row">
-          <span>© 2026 Next Furniture. Wszelkie prawa zastrzeżone.</span>
+          <span>
+            © {new Date().getFullYear()} {STORE.name}. Wszelkie prawa
+            zastrzeżone.
+          </span>
           <div className="mt-2 flex gap-4 md:mt-0">
-            <Link href="#" className="hover:text-gray-600">
+            <Link href="/polityka-prywatnosci" className="hover:text-gray-600">
               Polityka prywatności
             </Link>
-            <Link href="#" className="hover:text-gray-600">
+            <Link href="/regulamin" className="hover:text-gray-600">
               Regulamin
             </Link>
           </div>
@@ -145,4 +118,4 @@ export const Footer: React.FC<Props> = ({ className }) => {
       </div>
     </footer>
   );
-};
+}
