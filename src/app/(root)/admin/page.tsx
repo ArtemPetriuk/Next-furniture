@@ -1,12 +1,9 @@
 /* eslint-disable @next/next/no-img-element -- мініатюри товарів, як у product-card */
 import Link from "next/link";
-import { OrderStatus } from "@prisma/client";
 import {
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
-  ClipboardList,
-  Package,
   Plus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -21,6 +18,7 @@ import {
   StatsPeriod,
 } from "@/lib/admin-stats";
 import { formatPLN } from "@/lib/order-summary";
+import { ORDER_STATUS } from "@/lib/order-status-ui";
 
 // Статистика має бути актуальною при кожному відкритті
 export const dynamic = "force-dynamic";
@@ -30,18 +28,6 @@ const PREVIOUS_LABEL: Record<StatsPeriod, string | null> = {
   "12m": "poprzednie 12 miesięcy",
   all: null,
 };
-
-const STATUS_BADGE: Record<OrderStatus, { label: string; className: string }> = {
-  PENDING: { label: "W toku", className: "bg-orange-50 text-orange-700" },
-  SUCCEEDED: { label: "Opłacone", className: "bg-green-50 text-green-700" },
-  CANCELLED: { label: "Anulowane", className: "bg-red-50 text-red-700" },
-};
-
-const NAV_LINKS = [
-  { href: "/admin/inventory", label: "Magazyn", icon: Package },
-  { href: "/admin/orders", label: "Zamówienia", icon: ClipboardList },
-  { href: "/admin/products/new", label: "Dodaj produkt", icon: Plus },
-];
 
 export default async function AdminPage({
   searchParams,
@@ -70,18 +56,13 @@ export default async function AdminPage({
           </h1>
           <p className="mt-1 text-gray-500">Sprzedaż, zamówienia i magazyn.</p>
         </div>
-        <nav className="flex flex-wrap gap-2" aria-label="Sekcje panelu">
-          {NAV_LINKS.map(({ href, label, icon: Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700"
-            >
-              <Icon size={16} />
-              {label}
-            </Link>
-          ))}
-        </nav>
+        <Link
+          href="/admin/products/new"
+          className="inline-flex w-fit items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-violet-600/25 transition-colors hover:bg-violet-700"
+        >
+          <Plus size={16} aria-hidden />
+          Dodaj produkt
+        </Link>
       </div>
 
       {/* Wybór okresu */}
@@ -282,7 +263,7 @@ export default async function AdminPage({
         ) : (
           <ul className="divide-y divide-gray-100">
             {recentOrders.map((order) => {
-              const badge = STATUS_BADGE[order.status];
+              const badge = ORDER_STATUS[order.status];
               return (
                 <li
                   key={order.id}
@@ -306,7 +287,7 @@ export default async function AdminPage({
                   <span
                     className={cn(
                       "col-start-3 w-fit justify-self-end rounded-full px-2.5 py-0.5 text-xs font-semibold sm:col-start-auto",
-                      badge.className,
+                      badge.badge,
                     )}
                   >
                     {badge.label}

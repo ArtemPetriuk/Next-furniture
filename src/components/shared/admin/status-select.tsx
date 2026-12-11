@@ -1,43 +1,21 @@
 "use client";
 
 import React, { useState } from "react";
-import { updateOrderStatus } from "@/app/actions/update-order-status";
+import { ChevronDown } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { OrderStatus } from "@prisma/client";
+import { updateOrderStatus } from "@/app/actions/update-order-status";
+import { ORDER_STATUS, ORDER_STATUSES } from "@/lib/order-status-ui";
 import { cn } from "@/lib/utils";
-
-// Opcje statusów
-const STATUSES = [
-  { value: "PENDING", label: "W TOKU " },
-  { value: "SUCCEEDED", label: "OPŁACONE" },
-  { value: "CANCELLED", label: "ANULOWANE" },
-];
-
-// Funkcja do pobierania kolorów w zależności od statusu
-const getStatusColor = (status: OrderStatus) => {
-  switch (status) {
-    case "PENDING":
-      return "text-orange-700 bg-orange-50 border-orange-200 focus:border-orange-500 focus:ring-orange-200";
-    case "SUCCEEDED":
-      return "text-green-700 bg-green-50 border-green-200 focus:border-green-500 focus:ring-green-200";
-    case "CANCELLED":
-      return "text-red-700 bg-red-50 border-red-200 focus:border-red-500 focus:ring-red-200";
-    default:
-      return "text-gray-700 bg-gray-50 border-gray-200";
-  }
-};
 
 interface Props {
   id: number;
-  // Wymuszamy, aby currentStatus był typem OrderStatus, a nie zwykłym stringiem
   currentStatus: OrderStatus;
 }
 
 export const StatusSelect: React.FC<Props> = ({ id, currentStatus }) => {
-  // Stan blokady podczas wysyłania zapytania do bazy
   const [isLoading, setIsLoading] = useState(false);
-
-  // Stan optymistyczny (zmienia kolor natychmiast przed odpowiedzią serwera)
+  // Оптимістичний стан: колір міняється одразу, до відповіді сервера
   const [optimisticStatus, setOptimisticStatus] =
     useState<OrderStatus>(currentStatus);
 
@@ -45,7 +23,7 @@ export const StatusSelect: React.FC<Props> = ({ id, currentStatus }) => {
     const newStatus = e.target.value as OrderStatus;
 
     setIsLoading(true);
-    setOptimisticStatus(newStatus); // Natychmiastowa zmiana w UI
+    setOptimisticStatus(newStatus);
 
     const result = await updateOrderStatus(id, newStatus);
 
@@ -53,33 +31,48 @@ export const StatusSelect: React.FC<Props> = ({ id, currentStatus }) => {
       toast.success("Status został zaktualizowany!");
     } else {
       toast.error(result.message ?? "Błąd podczas aktualizacji statusu");
-      setOptimisticStatus(currentStatus); // Cofamy zmianę, jeśli wystąpił błąd
+      setOptimisticStatus(currentStatus);
     }
 
     setIsLoading(false);
   };
 
+  const meta = ORDER_STATUS[optimisticStatus];
+
   return (
-    <select
-      value={optimisticStatus}
-      onChange={handleChange}
-      disabled={isLoading}
-      className={cn(
-        "cursor-pointer rounded-xl border px-3 py-2 text-sm font-semibold outline-none transition-all focus:ring-2",
-        getStatusColor(optimisticStatus), // Dynamiczne kolory
-        isLoading && "cursor-wait opacity-50", // Efekt ładowania
-      )}
-    >
-      {STATUSES.map((status) => (
-        <option
-          key={status.value}
-          value={status.value}
-          // Zwykły kolor tekstu dla opcji na liście rozwijanej
-          className="bg-white font-medium text-gray-900"
-        >
-          {status.label}
-        </option>
-      ))}
-    </select>
+    <div className={cn("relative", isLoading && "cursor-wait opacity-60")}>
+      <span
+        className={cn(
+          "pointer-events-none absolute left-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full",
+          meta.dot,
+        )}
+        aria-hidden
+      />
+      <select
+        value={optimisticStatus}
+        onChange={handleChange}
+        disabled={isLoading}
+        aria-label={`Status zamówienia #${id}`}
+        className={cn(
+          "h-9 cursor-pointer appearance-none rounded-full border pl-7 pr-8 text-sm font-semibold outline-none transition-colors focus-visible:ring-4 disabled:cursor-wait",
+          meta.select,
+        )}
+      >
+        {ORDER_STATUSES.map((status) => (
+          <option
+            key={status}
+            value={status}
+            className="bg-white font-medium text-gray-900"
+          >
+            {ORDER_STATUS[status].label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        size={14}
+        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 opacity-70"
+        aria-hidden
+      />
+    </div>
   );
 };

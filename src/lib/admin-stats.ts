@@ -1,6 +1,7 @@
 import { OrderStatus } from "@prisma/client";
 import prisma from "@prisma/prisma-client";
 import { parseOrderSummary } from "./order-summary";
+import { LOW_STOCK_THRESHOLD } from "./stock-level";
 
 /**
  * Статистика для дашборду адміна (/admin).
@@ -14,7 +15,7 @@ import { parseOrderSummary } from "./order-summary";
  * о 00:30 за польським часом інакше потрапило б у попередній день.
  */
 
-export const LOW_STOCK_THRESHOLD = 5;
+export { LOW_STOCK_THRESHOLD };
 
 export type StatsPeriod = "30d" | "12m" | "all";
 

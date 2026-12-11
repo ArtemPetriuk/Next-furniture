@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Trash2 } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
 import { deleteVariant } from "@/app/actions/delete-variant";
 import { toast } from "react-hot-toast";
 
@@ -31,12 +31,18 @@ export const DeleteVariantButton: React.FC<Props> = ({ id }) => {
 
   return (
     <button
+      type="button"
       onClick={onClickDelete}
       disabled={isDeleting}
-      className="p-2 text-gray-400 transition-all hover:text-red-500 disabled:opacity-50"
+      className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 disabled:opacity-50"
       title="Usuń ten wariant"
+      aria-label="Usuń ten wariant"
     >
-      <Trash2 size={18} />
+      {isDeleting ? (
+        <Loader2 size={18} className="animate-spin" />
+      ) : (
+        <Trash2 size={18} />
+      )}
     </button>
   );
 };

@@ -1,38 +1,35 @@
 "use client";
 
 import React from "react";
-import { Input } from "@/components/ui/input";
 import { updateStock } from "@/app/actions/update-stock";
-import { toast } from "react-hot-toast"; // або ваша бібліотека повідомлень
+import { LOW_STOCK_THRESHOLD } from "@/lib/stock-level";
+import { InlineNumberField } from "./inline-number-field";
 
 interface Props {
   id: number;
   initialStock: number;
 }
 
-export const StockInput: React.FC<Props> = ({ id, initialStock }) => {
-  const [value, setValue] = React.useState(initialStock);
+// Колір рамки підказує рівень залишку ще до збереження
+const stockTone = (value: number) =>
+  value <= 0
+    ? "border-red-200 bg-red-50/50 focus-within:border-red-400 focus-within:ring-red-500/10"
+    : value <= LOW_STOCK_THRESHOLD
+      ? "border-amber-200 bg-amber-50/50 focus-within:border-amber-400 focus-within:ring-amber-500/10"
+      : "border-gray-200 focus-within:border-violet-500 focus-within:ring-violet-500/10";
 
-  const onBlur = async () => {
-    if (value === initialStock) return;
-
-    const result = await updateStock(id, value);
-
-    if (result.success) {
-      toast.success("Stan magazynowy zaktualizowany");
-    } else {
-      toast.error(result.error || "Błąd aktualizacji stanu");
-      setValue(initialStock); // Повертаємо старе значення при помилці
+export const StockInput: React.FC<Props> = ({ id, initialStock }) => (
+  <InlineNumberField
+    initialValue={initialStock}
+    suffix="szt."
+    label="Stan magazynowy"
+    successMessage="Stan magazynowy zaktualizowany"
+    validate={(v) =>
+      Number.isInteger(v) && v >= 0
+        ? null
+        : "Ilość musi być liczbą całkowitą ≥ 0"
     }
-  };
-
-  return (
-    <Input
-      type="number"
-      value={value}
-      onChange={(e) => setValue(Number(e.target.value))}
-      onBlur={onBlur} // Зберігаємо, коли користувач знімає фокус з поля
-      className="w-24 rounded-xl text-center font-bold"
-    />
-  );
-};
+    save={(v) => updateStock(id, v)}
+    toneClassName={stockTone}
+  />
+);
