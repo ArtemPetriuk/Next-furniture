@@ -9,6 +9,10 @@ import { StarRating } from "@/components/shared/reviews/star-rating";
 import { authOptions } from "../../../../lib/auth-options";
 import { ReviewList } from "@/components/shared/reviews/review-list";
 import { hasPurchasedProduct } from "@/lib/has-purchased-product";
+import { getProductMetadata, productJsonLd, serializeJsonLd } from "@/lib/seo";
+
+export const generateMetadata = ({ params }: { params: { id: string } }) =>
+  getProductMetadata(params.id);
 
 export default async function ProductPage({
   params: { id },
@@ -71,6 +75,10 @@ export default async function ProductPage({
 
   return (
     <Container className="mb-20 mt-6 max-w-[1488px]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(productJsonLd(product)) }}
+      />
       {/* 👇 ДОДАЛИ items-start ОСЬ ТУТ, ЩОБ БЛОКИ НЕ РОЗТЯГУВАЛИСЯ 👇 */}
       <div className="flex w-full flex-col items-start gap-8 xl:flex-row">
         {/* LЕВО: Товар */}

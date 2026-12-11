@@ -19,6 +19,8 @@ import {
 // Wyłączamy cache, aby zawsze widzieć najnowsze zamówienia
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Zamówienia" };
+
 export default async function OrdersPage() {
   const orders = await prisma.order.findMany({
     orderBy: { createdAt: "desc" },

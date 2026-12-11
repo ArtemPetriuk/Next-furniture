@@ -5,6 +5,9 @@ import prisma from "@prisma/prisma-client";
 import { getServerSession } from "next-auth/next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { NO_INDEX } from "@/lib/seo";
+
+export const metadata = { title: "Ulubione", robots: NO_INDEX };
 
 export const dynamic = "force-dynamic";
 

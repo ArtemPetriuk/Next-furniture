@@ -13,6 +13,8 @@ import { PriceInput } from "@/components/shared/admin/price-input";
 // 👇 Імпортуємо нашу нову кнопку
 import { DeleteVariantButton } from "@/components/shared/admin/delete-variant-button";
 
+export const metadata = { title: "Magazyn" };
+
 export default async function InventoryPage({
   searchParams,
 }: {
