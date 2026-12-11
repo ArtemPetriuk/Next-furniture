@@ -130,7 +130,7 @@ export const Footer: React.FC<Props> = ({ className }) => {
         </div>
       </Container>
 
-      <div className="border-t bg-gray-50 py-6">
+      <div className="border-t bg-gray-50 pb-24 pt-6 lg:pb-6">
         <Container className="flex flex-col items-center justify-between text-sm text-gray-400 md:flex-row">
           <span>© 2026 Next Furniture. Wszelkie prawa zastrzeżone.</span>
           <div className="mt-2 flex gap-4 md:mt-0">
