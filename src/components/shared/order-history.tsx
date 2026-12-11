@@ -1,22 +1,54 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Order } from "@prisma/client";
+import { Order, OrderStatus } from "@prisma/client";
+import { Package, Wrench, Receipt } from "lucide-react";
 import { OrderHistorySkeleton } from "./OrderHistorySkeleton";
+import { cn } from "@/lib/utils";
+import {
+  OrderLine,
+  OrderSummary,
+  formatPLN,
+  formatSignedPLN,
+  parseOrderSummary,
+  pluralizeProducts,
+} from "@/lib/order-summary";
+
+const STATUS_META: Record<OrderStatus, { label: string; className: string }> = {
+  PENDING: { label: "W TOKU", className: "bg-orange-100 text-orange-600" },
+  SUCCEEDED: { label: "OPŁACONE", className: "bg-green-100 text-green-600" },
+  CANCELLED: { label: "ANULOWANE", className: "bg-red-100 text-red-600" },
+};
+
+const formatOrderDate = (value: Date | string) => {
+  const date = new Date(value);
+  return {
+    date: date.toLocaleDateString("pl-PL", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }),
+    time: date.toLocaleTimeString("pl-PL", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  };
+};
 
 export const OrderHistory = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
     const fetchOrders = async () => {
       try {
         const res = await fetch("/api/orders");
         if (!res.ok) throw new Error("Failed to fetch orders");
-        const data = await res.json();
-        setOrders(data);
+        setOrders(await res.json());
       } catch (error) {
         console.error(error);
+        setHasError(true);
       } finally {
         setIsLoading(false);
       }
@@ -27,6 +59,14 @@ export const OrderHistory = () => {
 
   if (isLoading) {
     return <OrderHistorySkeleton />;
+  }
+
+  if (hasError) {
+    return (
+      <div className="rounded-3xl border border-red-100 bg-red-50/50 py-12 text-center text-sm text-red-600">
+        Nie udało się wczytać historii zamówień. Spróbuj odświeżyć stronę.
+      </div>
+    );
   }
 
   if (orders.length === 0) {
@@ -41,127 +81,162 @@ export const OrderHistory = () => {
 
   return (
     <div className="space-y-6">
-      {orders.map((order) => {
-        const items =
-          typeof order.items === "string"
-            ? JSON.parse(order.items)
-            : order.items;
-
-        // Formatowanie daty i czasu (już ustawione na pl-PL)
-        const orderDate = new Date(order.createdAt);
-        const formattedDate = orderDate.toLocaleDateString("pl-PL", {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        });
-        const formattedTime = orderDate.toLocaleTimeString("pl-PL", {
-          hour: "2-digit",
-          minute: "2-digit",
-        });
-
-        // Tłumaczenie statusów z bazy danych
-        const getStatusText = (status: string) => {
-          switch (status) {
-            case "PENDING":
-              return "W TOKU";
-            case "SUCCEEDED":
-              return "ZAKOŃCZONE";
-            case "CANCELLED":
-              return "ANULOWANE";
-            default:
-              return status;
-          }
-        };
-
-        return (
-          <div
-            key={order.id}
-            className="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm transition-shadow hover:shadow-md"
-          >
-            {/* Nagłówek karty zamówienia */}
-            <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50/50 px-6 py-4">
-              <div>
-                <p className="text-sm font-medium text-gray-500">
-                  {formattedDate} <span className="mx-1">•</span>{" "}
-                  {formattedTime}
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="text-lg font-bold text-gray-900">
-                  {order.totalAmount} zł
-                </span>
-                <span
-                  className={`rounded-xl px-3 py-1.5 text-xs font-bold uppercase tracking-wider ${
-                    order.status === "SUCCEEDED"
-                      ? "bg-green-100 text-green-600"
-                      : order.status === "CANCELLED"
-                        ? "bg-red-100 text-red-600"
-                        : "bg-orange-100 text-orange-600"
-                  }`}
-                >
-                  {getStatusText(order.status)}
-                </span>
-              </div>
-            </div>
-
-            {/* Lista produktów (ze zdjęciami) */}
-            <div className="px-6 py-2">
-              {items.map((item: any, index: number) => (
-                <div
-                  key={index}
-                  className="flex items-center gap-4 border-b border-gray-50 py-4 last:border-0"
-                >
-                  {/* Zdjęcie produktu */}
-                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-gray-100">
-                    <img
-                      src={item.productItem?.product?.imageUrl || ""}
-                      alt={item.productItem?.product?.name || "Produkt"}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-
-                  {/* Informacje o produkcie */}
-                  <div className="flex-1">
-                    <p className="text-base font-bold text-gray-800">
-                      {item.productItem?.product?.name || "Nieznany produkt"}
-                    </p>
-                    {(item.productItem?.options || item.colors?.[0]) && (
-                      <p className="mt-0.5 flex items-center gap-1.5 text-sm text-gray-500">
-                        {item.productItem?.options}
-                        {item.productItem?.options && item.colors?.[0] && ", "}
-                        {item.colors?.[0] && (
-                          <>
-                            <span
-                              className="inline-block h-3 w-3 rounded-full border border-gray-200"
-                              style={{ backgroundColor: item.colors[0].hex }}
-                            />
-                            {item.colors[0].name}
-                          </>
-                        )}
-                      </p>
-                    )}
-                    {item.additionally && item.additionally.length > 0 && (
-                      <p className="mt-0.5 text-sm text-gray-500">
-                        + {item.additionally.map((a: any) => a.name).join(", ")}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Ilość i cena produktu */}
-                  <div className="text-right">
-                    <p className="text-sm text-gray-500">
-                      {item.quantity} szt.
-                    </p>
-                    <p className="font-semibold text-gray-800">
-                      {item.price} zł
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-      })}
+      {orders.map((order) => (
+        <OrderCard key={order.id} order={order} />
+      ))}
     </div>
   );
 };
+
+const OrderCard: React.FC<{ order: Order }> = ({ order }) => {
+  const summary = parseOrderSummary(order);
+  const { date, time } = formatOrderDate(order.createdAt);
+  const status = STATUS_META[order.status] ?? {
+    label: order.status,
+    className: "bg-gray-100 text-gray-600",
+  };
+
+  return (
+    <article className="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm transition-shadow hover:shadow-md">
+      {/* Nagłówek */}
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 bg-gray-50/50 px-6 py-4">
+        <div>
+          <h3 className="text-base font-bold text-gray-800">
+            Zamówienie #{order.id}
+          </h3>
+          <p className="mt-0.5 text-sm font-medium text-gray-500">
+            {date} <span className="mx-1">•</span> {time}
+            <span className="mx-1">•</span>
+            {pluralizeProducts(summary.unitsCount)}
+          </p>
+        </div>
+        <span
+          className={cn(
+            "rounded-xl px-3 py-1.5 text-xs font-bold uppercase tracking-wider",
+            status.className,
+          )}
+        >
+          {status.label}
+        </span>
+      </header>
+
+      {/* Pozycje */}
+      <ul className="divide-y divide-gray-100 px-6">
+        {summary.lines.map((line) => (
+          <OrderLineRow key={line.key} line={line} />
+        ))}
+
+        {summary.charges
+          .filter((c) => c.code === "MONTAGE")
+          .map((charge, i) => (
+            <li key={`montage-${i}`} className="flex items-center gap-4 py-4">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+                <Wrench size={24} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-base font-bold text-gray-800">{charge.name}</p>
+                <p className="text-sm text-gray-500">
+                  Profesjonalny montaż na miejscu · usługa do całego zamówienia
+                </p>
+              </div>
+              <p className="shrink-0 font-semibold tabular-nums text-gray-800">
+                {formatPLN(charge.amount)}
+              </p>
+            </li>
+          ))}
+      </ul>
+
+      <OrderTotals summary={summary} />
+    </article>
+  );
+};
+
+const OrderLineRow: React.FC<{ line: OrderLine }> = ({ line }) => {
+  const hasAdditions = line.additions.length > 0;
+
+  return (
+    <li className="flex items-center gap-4 py-4">
+      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-gray-100">
+        {line.imageUrl ? (
+          <img
+            src={line.imageUrl}
+            alt={line.name}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-gray-300">
+            <Package size={24} />
+          </div>
+        )}
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <p className="text-base font-bold text-gray-800">{line.name}</p>
+
+        <p className="mt-0.5 flex items-center gap-1.5 text-sm text-gray-500">
+          {line.variant ?? "Standard"}
+          {line.color && (
+            <>
+              {", "}
+              <span
+                className="inline-block h-3 w-3 rounded-full border border-gray-200"
+                style={{ backgroundColor: line.color.hex }}
+              />
+              {line.color.name}
+            </>
+          )}
+        </p>
+
+        {hasAdditions && (
+          <dl className="mt-2 space-y-0.5 text-sm text-gray-500">
+            <div className="flex justify-between gap-4">
+              <dt>Cena wariantu</dt>
+              <dd className="tabular-nums">{formatPLN(line.basePrice)}</dd>
+            </div>
+            {line.additions.map((a, i) => (
+              <div key={i} className="flex justify-between gap-4">
+                <dt className="min-w-0 truncate">+ {a.name}</dt>
+                <dd className="shrink-0 tabular-nums">{formatSignedPLN(a.price)}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+
+      <div className="shrink-0 text-right">
+        <p className="font-semibold tabular-nums text-gray-800">
+          {formatPLN(line.lineTotal)}
+        </p>
+        <p className="mt-0.5 text-sm tabular-nums text-gray-500">
+          {line.quantity} × {formatPLN(line.unitPrice)}
+        </p>
+      </div>
+    </li>
+  );
+};
+
+const OrderTotals: React.FC<{ summary: OrderSummary }> = ({ summary }) => (
+  <dl className="space-y-1.5 border-t border-gray-100 bg-gray-50/60 px-6 py-4 text-sm">
+    <div className="flex justify-between text-gray-600">
+      <dt>Produkty ({summary.unitsCount} szt.)</dt>
+      <dd className="tabular-nums">{formatPLN(summary.itemsSubtotal)}</dd>
+    </div>
+    {summary.charges.map((charge, i) => (
+      <div key={i} className="flex justify-between text-gray-600">
+        <dt className="flex items-center gap-1.5">
+          {charge.code === "MONTAGE" && <Wrench size={14} />}
+          {charge.name}
+        </dt>
+        <dd className="tabular-nums">{formatSignedPLN(charge.amount)}</dd>
+      </div>
+    ))}
+    <div className="flex items-center justify-between border-t border-dashed border-gray-200 pt-2 text-base">
+      <dt className="flex items-center gap-1.5 font-semibold text-gray-900">
+        <Receipt size={16} /> Razem
+      </dt>
+      <dd className="font-bold tabular-nums text-gray-900">
+        {formatPLN(summary.total)}
+      </dd>
+    </div>
+  </dl>
+);
