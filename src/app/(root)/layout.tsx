@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { AdminButton } from "@/components/shared/admin/admin-button";
 import { Header } from "@/components/shared/header";
+import { MobileCartButton } from "@/components/shared/mobile-cart-button";
+import { MobileStickyBar } from "@/components/shared/mobile-sticky-bar";
 
 export const metadata: Metadata = {
   title: {
@@ -21,6 +23,8 @@ export default function HomeLayout({
     <main className="min-h-screen">
       <Header />
       {children}
+      <MobileStickyBar />
+      <MobileCartButton />
       <AdminButton />
       {modal}
     </main>

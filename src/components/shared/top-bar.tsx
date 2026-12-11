@@ -42,7 +42,7 @@ export const TopBar: React.FC<Props> = ({ categories, className }) => {
   return (
     <div
       className={cn(
-        "sticky top-0 z-10 bg-white shadow-lg shadow-black/5 transition-all",
+        "z-10 bg-white shadow-lg shadow-black/5 transition-all lg:sticky lg:top-0",
         isScrolled ? "py-3 lg:py-5" : "py-3 lg:py-6",
         className,
       )}
