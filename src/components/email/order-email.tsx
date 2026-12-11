@@ -14,6 +14,7 @@ import {
   formatPLN,
   formatSignedPLN,
 } from "@/lib/order-summary";
+import { PAYMENT_WINDOW_MINUTES } from "@/lib/order-status";
 
 /**
  * Лист про замовлення у двох варіантах:
@@ -135,7 +136,9 @@ export const OrderEmail: React.FC<OrderEmailProps> = ({
               color: C.faint,
             }}
           >
-            Link do bezpiecznej płatności Stripe jest ważny przez 24 godziny.
+            Link do bezpiecznej płatności Stripe jest ważny przez{" "}
+            {PAYMENT_WINDOW_MINUTES} minut. Po tym czasie zamówienie zostanie
+            anulowane.
             <br />
             Jeśli już zapłaciłeś, zignoruj ten przycisk.
           </p>

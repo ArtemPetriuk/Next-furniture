@@ -4,6 +4,13 @@ import { parseOrderItems } from "./order-summary";
 import { OutOfStockError } from "./stock";
 
 /**
+ * Скільки діє посилання на оплату. Доки воно діє, товар зарезервовано
+ * за замовленням; потім Stripe надсилає checkout.session.expired і товар
+ * повертається на склад. Stripe дозволяє від 30 хв до 24 год.
+ */
+export const PAYMENT_WINDOW_MINUTES = 30;
+
+/**
  * Зміна статусу замовлення разом зі складом.
  *
  * Товар списується зі складу вже при створенні замовлення (POST /api/orders),
