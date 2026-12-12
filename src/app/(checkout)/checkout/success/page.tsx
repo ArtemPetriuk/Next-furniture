@@ -27,6 +27,7 @@ import {
   formatPLN,
   formatSignedPLN,
   parseOrderSummary,
+  deliveryRow,
   pluralizeProducts,
 } from "@/lib/order-summary";
 
@@ -342,6 +343,23 @@ const LineRow = ({ line }: { line: OrderLine }) => (
   </li>
 );
 
+function DeliveryTotalRow({ summary }: { summary: OrderSummary }) {
+  const row = deliveryRow(summary);
+  return (
+    <div className="flex justify-between text-gray-600">
+      <dt>{row.label}</dt>
+      <dd
+        className={cn(
+          "tabular-nums",
+          row.free && "font-semibold text-emerald-600",
+        )}
+      >
+        {row.value}
+      </dd>
+    </div>
+  );
+}
+
 const Totals = ({
   summary,
   paid,
@@ -362,10 +380,7 @@ const Totals = ({
           <dd className="tabular-nums">{formatSignedPLN(charge.amount)}</dd>
         </div>
       ))}
-      <div className="flex justify-between text-gray-600">
-        <dt>Dostawa</dt>
-        <dd className="font-semibold text-emerald-600">Gratis</dd>
-      </div>
+      <DeliveryTotalRow summary={summary} />
       <div className="flex items-end justify-between border-t border-dashed border-gray-200 pt-4">
         <dt className="font-semibold text-gray-900">
           {paid ? "Zapłacono" : "Do zapłaty"}

@@ -7,6 +7,8 @@ import { getUserSession } from "@/lib/get-user-session";
 import { Prisma } from "@prisma/client";
 import { sendOrderCreatedEmail } from "@/lib/mail";
 import { buildOrderSnapshot } from "@/lib/order-summary";
+import { DELIVERY_OPTIONS, PICKUP_ADDRESS } from "@/lib/delivery";
+import { checkoutFormSchema } from "@/components/shared/checkout/checkout-form-schema";
 import { PAYMENT_WINDOW_MINUTES, changeOrderStatus } from "@/lib/order-status";
 import {
   OutOfStockError,
@@ -18,7 +20,20 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    // Ті самі правила, що й у формі: запит можна надіслати й в обхід неї
+    const parsed = checkoutFormSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          message: parsed.error.issues[0]?.message ?? "Sprawdź dane zamówienia",
+        },
+        { status: 400 },
+      );
+    }
+    const form = parsed.data;
+    const delivery = DELIVERY_OPTIONS[form.deliveryMethod];
+
     const cookieStore = cookies();
     const cartToken = cookieStore.get("cartToken")?.value;
 
@@ -81,7 +96,9 @@ export async function POST(req: NextRequest) {
     // zgadza się z listą pozycji w historii i panelu admina.
     const { items: orderItems, totalAmount: finalTotalAmount } =
       buildOrderSnapshot(userCart.items, {
-        montage: body.isMontageEnabled === true,
+        // Монтаж робимо в клієнта вдома, тож при самовивозі його немає
+        montage: body.isMontageEnabled === true && delivery.toCustomer,
+        delivery: form.deliveryMethod,
       });
 
     // 4. TRANSAKCJA
@@ -105,11 +122,11 @@ export async function POST(req: NextRequest) {
         data: {
           token: cartToken,
           userId: userId,
-          fullName: body.firstName + " " + body.lastName,
-          email: body.email,
-          phone: body.phone,
-          address: body.address,
-          comment: body.comment,
+          fullName: `${form.firstName} ${form.lastName}`,
+          email: form.email,
+          phone: form.phone,
+          address: delivery.toCustomer ? form.address : PICKUP_ADDRESS,
+          comment: form.comment?.trim() || null,
           totalAmount: finalTotalAmount,
           status: "PENDING",
           items: orderItems as unknown as Prisma.InputJsonValue,

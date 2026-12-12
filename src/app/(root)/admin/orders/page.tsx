@@ -7,6 +7,8 @@ import {
   MessageSquare,
   Phone,
   SearchX,
+  Store,
+  Truck,
   Wrench,
   type LucideIcon,
 } from "lucide-react";
@@ -23,6 +25,7 @@ import {
   formatPLN,
   formatSignedPLN,
   parseOrderSummary,
+  deliveryRow,
   pluralizeOrders,
   pluralizeProducts,
 } from "@/lib/order-summary";
@@ -189,6 +192,16 @@ function OrderCard({ order }: { order: Order }) {
         <span className="text-sm text-gray-500">
           {pluralizeProducts(summary.unitsCount)}
         </span>
+        {summary.delivery?.method && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700">
+            {summary.delivery.method === "PICKUP" ? (
+              <Store size={12} aria-hidden />
+            ) : (
+              <Truck size={12} aria-hidden />
+            )}
+            {summary.delivery.name}
+          </span>
+        )}
         {summary.hasMontage && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700">
             <Wrench size={12} aria-hidden /> Montaż
@@ -349,6 +362,10 @@ function OrderCard({ order }: { order: Order }) {
                 <dd>{formatSignedPLN(charge.amount)}</dd>
               </div>
             ))}
+            <div className="flex justify-between gap-3">
+              <dt>{deliveryRow(summary).label}</dt>
+              <dd>{deliveryRow(summary).value}</dd>
+            </div>
             <div className="flex justify-between gap-3 border-t border-gray-200 pt-2">
               <dt className="font-semibold text-gray-900">Razem</dt>
               <dd className="text-base font-bold text-violet-700">

@@ -13,6 +13,7 @@ import {
   OrderSummary,
   formatPLN,
   formatSignedPLN,
+  deliveryRow,
 } from "@/lib/order-summary";
 import { PAYMENT_WINDOW_MINUTES } from "@/lib/order-status";
 
@@ -243,10 +244,14 @@ const ItemsTable: React.FC<{ summary: OrderSummary }> = ({ summary }) => (
                   {formatSignedPLN(charge.amount)}
                 </TotalRow>
               ))}
-              <TotalRow label="Dostawa">
-                <span style={{ color: "#059669", fontWeight: 700 }}>
-                  Gratis
-                </span>
+              <TotalRow label={deliveryRow(summary).label}>
+                {deliveryRow(summary).free ? (
+                  <span style={{ color: "#059669", fontWeight: 700 }}>
+                    Gratis
+                  </span>
+                ) : (
+                  deliveryRow(summary).value
+                )}
               </TotalRow>
               <tr>
                 <td

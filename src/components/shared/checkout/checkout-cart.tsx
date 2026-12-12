@@ -18,6 +18,8 @@ interface Props {
   removeCartItem: (id: number) => void;
   isMontageEnabled: boolean;
   setIsMontageEnabled: (val: boolean) => void;
+  /** false — самовивіз: монтаж у клієнта неможливий */
+  montageAvailable: boolean;
   className?: string;
 }
 
@@ -28,6 +30,7 @@ export const CheckoutCart: React.FC<Props> = ({
   removeCartItem,
   isMontageEnabled,
   setIsMontageEnabled,
+  montageAvailable,
   className,
 }) => {
   return (
@@ -165,8 +168,9 @@ export const CheckoutCart: React.FC<Props> = ({
         <div
           className={cn(
             "flex items-center justify-between border-t border-gray-100 bg-gray-50 p-6",
-            loading && "pointer-events-none opacity-50",
+            (loading || !montageAvailable) && "pointer-events-none opacity-50",
           )}
+          aria-disabled={!montageAvailable}
         >
           <div className="flex items-start gap-3">
             <div className="mt-1 text-primary">
@@ -175,8 +179,9 @@ export const CheckoutCart: React.FC<Props> = ({
             <div>
               <p className="font-bold text-gray-900">Potrzebujesz montażu?</p>
               <p className="max-w-[300px] text-sm text-gray-500">
-                Nasi fachowcy zmontują meble w dniu dostawy i zabiorą
-                opakowania.
+                {montageAvailable
+                  ? "Nasi fachowcy zmontują meble w dniu dostawy i zabiorą opakowania."
+                  : "Montaż jest dostępny tylko przy dostawie pod Twój adres."}
               </p>
             </div>
           </div>

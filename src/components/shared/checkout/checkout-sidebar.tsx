@@ -3,12 +3,18 @@ import { ArrowRight, Truck, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CheckoutSidebarSkeleton } from "./checkout-sidebar-skeleton"; // 👈 Імпорт
-import { MONTAGE_PRICE } from "@/lib/order-summary";
+import { MONTAGE_PRICE, formatPLN } from "@/lib/order-summary";
+import {
+  DELIVERY_OPTIONS,
+  deliveryPrice,
+  type DeliveryMethod,
+} from "@/lib/delivery";
 
 interface Props {
   totalAmount: number;
   loading: boolean;
   isMontageEnabled: boolean;
+  deliveryMethod: DeliveryMethod;
   isSubmitting: boolean;
   disabled: boolean;
   className?: string;
@@ -18,11 +24,20 @@ export const CheckoutSidebar: React.FC<Props> = ({
   totalAmount,
   loading,
   isMontageEnabled,
+  deliveryMethod,
   isSubmitting,
   disabled,
   className,
 }) => {
-  const finalAmount = totalAmount + (isMontageEnabled ? MONTAGE_PRICE : 0);
+  const delivery = DELIVERY_OPTIONS[deliveryMethod];
+  const shipping = deliveryPrice(deliveryMethod, totalAmount);
+  const finalAmount =
+    totalAmount + (isMontageEnabled ? MONTAGE_PRICE : 0) + shipping;
+  // Скільки бракує до безкоштовної доставки (лише для способів із порогом)
+  const missingForFree =
+    delivery.freeFrom !== undefined && shipping > 0
+      ? delivery.freeFrom - totalAmount
+      : 0;
 
   // 👇 Якщо завантаження - повертаємо гарний скелетон
   if (loading) {
@@ -54,10 +69,22 @@ export const CheckoutSidebar: React.FC<Props> = ({
             <span className="font-bold">+{MONTAGE_PRICE} zł</span>
           </div>
         )}
-        <div className="flex justify-between text-gray-600">
-          <span>Dostawa:</span>
-          <span className="font-bold text-green-600">Gratis</span>
+        <div className="flex justify-between gap-3 text-gray-600">
+          <span>{delivery.label}:</span>
+          {shipping === 0 ? (
+            <span className="font-bold text-green-600">Gratis</span>
+          ) : (
+            <span className="font-bold text-gray-900">
+              +{formatPLN(shipping)}
+            </span>
+          )}
         </div>
+        {missingForFree > 0 && (
+          <p className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">
+            Do darmowej dostawy kurierem brakuje{" "}
+            <b className="text-gray-900">{formatPLN(missingForFree)}</b>
+          </p>
+        )}
       </div>
 
       <div className="mb-8 flex items-end justify-between border-t border-gray-100 pt-4">
@@ -84,8 +111,8 @@ export const CheckoutSidebar: React.FC<Props> = ({
               Bezpieczna dostawa
             </p>
             <p className="text-xs text-gray-500">
-              Bierzemy odpowiedzialność za meble do momentu ich montażu w Twoim
-              domu.
+              Odpowiadamy za meble do chwili, gdy je odbierzesz. Termin dostawy
+              uzgodnimy telefonicznie.
             </p>
           </div>
         </div>

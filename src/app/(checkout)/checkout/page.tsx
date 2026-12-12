@@ -2,6 +2,7 @@ import { getUserSession } from "@/lib/get-user-session";
 import prisma from "@prisma/prisma-client";
 import { CheckoutClient } from "./checkout-client";
 import { redirect } from "next/navigation";
+import { DEFAULT_DELIVERY_METHOD } from "@/lib/delivery";
 
 export default async function CheckoutPage() {
   const session = await getUserSession();
@@ -18,6 +19,7 @@ export default async function CheckoutPage() {
     email: user?.email || "",
     phone: user?.phone || "",
     address: user?.address || "",
+    deliveryMethod: DEFAULT_DELIVERY_METHOD,
   };
 
   return <CheckoutClient userData={userData} />;

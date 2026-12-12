@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LegalPage, type LegalSection } from "@/components/shared/legal-page";
-import { MONTAGE_PRICE } from "@/lib/order-summary";
+import { MONTAGE_PRICE, formatPLN } from "@/lib/order-summary";
+import { DELIVERY_METHOD_IDS, DELIVERY_OPTIONS } from "@/lib/delivery";
 import { PAYMENT_WINDOW_MINUTES } from "@/lib/order-status";
 import { STORE } from "@/lib/store-info";
 
@@ -105,14 +106,33 @@ const sections: LegalSection[] = [
     content: (
       <>
         <p>
-          Dostarczamy meble na terenie Polski na adres wskazany w zamówieniu.
-          Termin dostawy uzgadniamy z klientem telefonicznie po zaksięgowaniu
-          płatności.
+          Dostarczamy meble na terenie Polski. Sposób dostawy klient wybiera
+          przy składaniu zamówienia:
+        </p>
+        <ul>
+          {DELIVERY_METHOD_IDS.map((id) => {
+            const option = DELIVERY_OPTIONS[id];
+            return (
+              <li key={id}>
+                <strong>{option.label}</strong> — {option.description};{" "}
+                {option.price === 0
+                  ? "bezpłatnie"
+                  : `${formatPLN(option.price)}`}
+                {option.freeFrom !== undefined &&
+                  `, bezpłatnie przy zamówieniu mebli za co najmniej ${formatPLN(option.freeFrom)}`}
+                .
+              </li>
+            );
+          })}
+        </ul>
+        <p>
+          Termin dostawy lub odbioru uzgadniamy z klientem telefonicznie po
+          zaksięgowaniu płatności.
         </p>
         <p>
           Za dodatkową opłatą {MONTAGE_PRICE} zł nasi fachowcy zmontują meble w
           dniu dostawy i zabiorą opakowania. Usługę montażu wybiera się w
-          koszyku.
+          koszyku; nie jest dostępna przy odbiorze osobistym.
         </p>
         <p>
           Przy odbiorze warto sprawdzić stan przesyłki. Uszkodzenia powstałe w
