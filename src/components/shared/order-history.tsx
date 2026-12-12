@@ -8,6 +8,7 @@ import {
   Package,
   Wrench,
   Receipt,
+  Truck,
 } from "lucide-react";
 import { OrderHistorySkeleton } from "./OrderHistorySkeleton";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,7 @@ import {
   formatPLN,
   formatSignedPLN,
   parseOrderSummary,
+  deliveryRow,
   pluralizeProducts,
 } from "@/lib/order-summary";
 
@@ -278,6 +280,20 @@ const OrderTotals: React.FC<{ summary: OrderSummary }> = ({ summary }) => (
         <dd className="tabular-nums">{formatSignedPLN(charge.amount)}</dd>
       </div>
     ))}
+    <div className="flex justify-between text-gray-600">
+      <dt className="flex items-center gap-1.5">
+        <Truck size={14} />
+        {deliveryRow(summary).label}
+      </dt>
+      <dd
+        className={cn(
+          "tabular-nums",
+          deliveryRow(summary).free && "font-semibold text-emerald-600",
+        )}
+      >
+        {deliveryRow(summary).value}
+      </dd>
+    </div>
     <div className="flex items-center justify-between border-t border-dashed border-gray-200 pt-2 text-base">
       <dt className="flex items-center gap-1.5 font-semibold text-gray-900">
         <Receipt size={16} /> Razem

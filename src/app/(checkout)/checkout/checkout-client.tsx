@@ -14,6 +14,8 @@ import { CheckoutCart } from "@/components/shared/checkout/checkout-cart";
 import { CheckoutPersonalForm } from "@/components/shared/checkout/checkout-personal-form";
 import { CheckoutAddressForm } from "@/components/shared/checkout/checkout-address-form";
 import { CheckoutSidebar } from "@/components/shared/checkout/checkout-sidebar";
+import { CheckoutDeliveryMethod } from "@/components/shared/checkout/checkout-delivery-method";
+import { DELIVERY_OPTIONS } from "@/lib/delivery";
 
 interface Props {
   userData: CheckoutFormValues;
@@ -35,6 +37,10 @@ export function CheckoutClient({ userData }: Props) {
     defaultValues: userData, // 🔥 Дані підтягуються, але їх МОЖНА змінювати
   });
   const [isMontage, setIsMontage] = React.useState(false);
+  const deliveryMethod = form.watch("deliveryMethod");
+  const toCustomer = DELIVERY_OPTIONS[deliveryMethod].toCustomer;
+  // Монтаж роблять у клієнта вдома, тож при самовивозі його немає
+  const montageEnabled = isMontage && toCustomer;
 
   useEffect(() => {
     setMounted(true);
@@ -71,7 +77,7 @@ export function CheckoutClient({ userData }: Props) {
         // Об'єднуємо дані форми (data) та стан монтажу (isMontage) в один об'єкт
         body: JSON.stringify({
           ...data,
-          isMontageEnabled: isMontage,
+          isMontageEnabled: montageEnabled,
         }),
       });
 
@@ -120,13 +126,15 @@ export function CheckoutClient({ userData }: Props) {
               loading={loading}
               onClickCountButton={onClickCountButton}
               removeCartItem={removeCartItem}
-              isMontageEnabled={isMontage}
+              isMontageEnabled={montageEnabled}
               setIsMontageEnabled={setIsMontage}
+              montageAvailable={toCustomer}
             />
             <section className="space-y-8">
-              <h2 className="text-2xl font-bold">2. Dane do dostawy</h2>
+              <h2 className="text-2xl font-bold">2. Dostawa i dane</h2>
+              <CheckoutDeliveryMethod form={form} itemsTotal={totalAmount} />
               <CheckoutPersonalForm form={form} />
-              <CheckoutAddressForm form={form} />
+              <CheckoutAddressForm form={form} showAddress={toCustomer} />
             </section>
           </div>
           <aside className="sticky top-10">
@@ -134,7 +142,8 @@ export function CheckoutClient({ userData }: Props) {
               totalAmount={totalAmount}
               loading={loading}
               isSubmitting={form.formState.isSubmitting}
-              isMontageEnabled={isMontage}
+              isMontageEnabled={montageEnabled}
+              deliveryMethod={deliveryMethod}
               disabled={
                 loading || form.formState.isSubmitting || hasStockIssue
               }

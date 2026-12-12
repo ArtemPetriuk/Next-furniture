@@ -7,7 +7,7 @@ export const STORE = {
   email: "kontakt@next-furniture.pl",
   phone: "+48 123 456 789",
   phoneHref: "+48123456789",
-  legalUpdatedAt: "11 grudnia 2026 r.",
+  legalUpdatedAt: "13 grudnia 2026 r.",
   demoNotice:
     "Next Furniture to projekt dyplomowy. Dane firmy są przykładowe, a płatności działają w trybie testowym Stripe — żadne pieniądze nie są pobierane.",
 } as const;

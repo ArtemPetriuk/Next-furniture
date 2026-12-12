@@ -4,7 +4,10 @@
  * Новий формат (v2): масив рядків двох видів —
  *   { kind: "product", basePrice, unitPrice, lineTotal, quantity, productItem, additionally, colors, ... }
  *   { kind: "service", code: "MONTAGE", name, price, quantity, lineTotal }
- * Сума всіх `lineTotal` дорівнює `Order.totalAmount`.
+ *   { kind: "service", code: "DELIVERY", method, name, price, quantity, lineTotal }
+ * Сума всіх `lineTotal` дорівнює `Order.totalAmount`. Рядок доставки
+ * пишеться й тоді, коли вона безкоштовна, щоб було видно обраний спосіб.
+ * Замовлення до появи способів доставки його не мають (доставка була безкоштовна).
  *
  * Старі замовлення (до v2) зберігали лише позиції кошика, де `price` —
  * ціна за 1 шт. разом із додатками, а монтаж ніде не записувався. Для них
@@ -12,6 +15,13 @@
  * показує як монтаж (якщо вона рівно MONTAGE_PRICE) або як коректу,
  * щоб список позицій завжди сходився з підсумком.
  */
+
+import {
+  DELIVERY_OPTIONS,
+  deliveryPrice,
+  isDeliveryMethod,
+  type DeliveryMethod,
+} from "./delivery";
 
 export const MONTAGE_PRICE = 499;
 export const MONTAGE_LABEL = "Montaż mebli";
@@ -47,9 +57,17 @@ export type OrderCharge = {
   inferred: boolean;
 };
 
+export type OrderDelivery = {
+  method: DeliveryMethod | null;
+  name: string;
+  amount: number;
+};
+
 export type OrderSummary = {
   lines: OrderLine[];
   charges: OrderCharge[];
+  /** null — старе замовлення без вибору доставки (вона була безкоштовна) */
+  delivery: OrderDelivery | null;
   /** Кількість одиниць товару (з урахуванням quantity). */
   unitsCount: number;
   itemsSubtotal: number;
@@ -103,7 +121,8 @@ export type StoredProductLine = {
 
 export type StoredServiceLine = {
   kind: "service";
-  code: "MONTAGE";
+  code: "MONTAGE" | "DELIVERY";
+  method?: DeliveryMethod;
   name: string;
   price: number;
   quantity: number;
@@ -114,7 +133,7 @@ export type StoredOrderLine = StoredProductLine | StoredServiceLine;
 
 export const buildOrderSnapshot = (
   cartItems: SnapshotCartItem[],
-  options: { montage: boolean },
+  options: { montage: boolean; delivery: DeliveryMethod },
 ): { items: StoredOrderLine[]; totalAmount: number } => {
   const productLines: StoredProductLine[] = cartItems.map((item) => {
     const { productItem } = item;
@@ -157,18 +176,31 @@ export const buildOrderSnapshot = (
     };
   });
 
-  const serviceLines: StoredServiceLine[] = options.montage
-    ? [
-        {
-          kind: "service",
-          code: "MONTAGE",
-          name: MONTAGE_LABEL,
-          price: MONTAGE_PRICE,
-          quantity: 1,
-          lineTotal: MONTAGE_PRICE,
-        },
-      ]
-    : [];
+  const serviceLines: StoredServiceLine[] = [];
+  if (options.montage) {
+    serviceLines.push({
+      kind: "service",
+      code: "MONTAGE",
+      name: MONTAGE_LABEL,
+      price: MONTAGE_PRICE,
+      quantity: 1,
+      lineTotal: MONTAGE_PRICE,
+    });
+  }
+
+  const shipping = deliveryPrice(
+    options.delivery,
+    sumBy(productLines, (l) => l.lineTotal),
+  );
+  serviceLines.push({
+    kind: "service",
+    code: "DELIVERY",
+    method: options.delivery,
+    name: DELIVERY_OPTIONS[options.delivery].label,
+    price: shipping,
+    quantity: 1,
+    lineTotal: shipping,
+  });
 
   const items: StoredOrderLine[] = [...productLines, ...serviceLines];
 
@@ -201,9 +233,19 @@ export const parseOrderSummary = (order: {
 
   const lines: OrderLine[] = [];
   const charges: OrderCharge[] = [];
+  let delivery: OrderDelivery | null = null;
 
   raw.forEach((item, index) => {
     if (!item || typeof item !== "object") return;
+
+    if (item.kind === "service" && item.code === "DELIVERY") {
+      delivery = {
+        method: isDeliveryMethod(item.method) ? item.method : null,
+        name: item.name || "Dostawa",
+        amount: toNumber(item.lineTotal ?? item.price),
+      };
+      return;
+    }
 
     if (item.kind === "service") {
       charges.push({
@@ -261,7 +303,9 @@ export const parseOrderSummary = (order: {
   const total = toNumber(order.totalAmount);
 
   // Різниця між підсумком і позиціями (старі замовлення без запису монтажу)
-  const diff = total - itemsSubtotal - sumBy(charges, (c) => c.amount);
+  const deliveryAmount = (delivery as OrderDelivery | null)?.amount ?? 0;
+  const diff =
+    total - itemsSubtotal - sumBy(charges, (c) => c.amount) - deliveryAmount;
   if (diff !== 0) {
     const isMontage =
       isLegacy && diff === MONTAGE_PRICE && !charges.some((c) => c.code === "MONTAGE");
@@ -280,6 +324,7 @@ export const parseOrderSummary = (order: {
   return {
     lines,
     charges,
+    delivery,
     unitsCount: sumBy(lines, (l) => l.quantity),
     itemsSubtotal,
     total,
@@ -297,6 +342,16 @@ const plnFormatter = new Intl.NumberFormat("pl-PL", {
 });
 
 export const formatPLN = (value: number) => `${plnFormatter.format(value)} zł`;
+
+/** Рядок «доставка» в підсумку; старі замовлення мали безкоштовну доставку. */
+export const deliveryRow = (summary: OrderSummary) => ({
+  label: summary.delivery?.name ?? "Dostawa",
+  value:
+    summary.delivery && summary.delivery.amount > 0
+      ? formatPLN(summary.delivery.amount)
+      : "Gratis",
+  free: !summary.delivery || summary.delivery.amount === 0,
+});
 
 export const formatSignedPLN = (value: number) =>
   `${value < 0 ? "−" : "+"}${formatPLN(Math.abs(value))}`;
