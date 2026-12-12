@@ -343,11 +343,11 @@ export const products = [
     name: "Toaletka kosmetyczna z lustrem",
     imageUrl: "/images/toaletka.webp",
     categoryId: 2,
-    description: "Elegancka toaletka with podświetlanym lustrem LED.",
+    description: "Elegancka toaletka z podświetlanym lustrem LED.",
     _filterTags: ["sypialnia", "garderoba", "pokoj"],
     options: JSON.stringify([
       { name: "Standard (bez pufy)", price: 899 },
-      { name: "Zestaw with pufą", price: 1099 },
+      { name: "Zestaw z pufą", price: 1099 },
     ]),
     // Колір, у якому зроблене основне фото (imageUrl)
     photoColor: "Dąb naturalny",
@@ -424,7 +424,7 @@ export const products = [
     name: "Komoda z szufladami",
     imageUrl: "/images/komoda.webp",
     categoryId: 3,
-    description: "Praktyczna komoda with 4 głębokimi szufladami.",
+    description: "Praktyczna komoda z 4 głębokimi szufladami.",
     _filterTags: ["sypialnia", "salon", "dzieciecy", "przedpokoj"],
     options: JSON.stringify([
       { name: "4 szuflady", price: 799 },
@@ -487,12 +487,12 @@ export const products = [
     ]),
   },
   {
-    name: "Łóżko z pojemnikом", // З першої бази
+    name: "Łóżko z pojemnikiem", // З першої бази
     imageUrl: "/images/bed-with-a-container.webp",
     categoryId: 4,
     _filterTags: ["sypialnia", "dzieciecy"],
     options: JSON.stringify([
-      { name: "Z pojemnikом", price: 1599 },
+      { name: "Z pojemnikiem", price: 1599 },
       { name: "Bez pojemnika", price: 1199 },
     ]),
   },
@@ -501,7 +501,7 @@ export const products = [
     imageUrl: "/images/bed-kontynentalne.webp",
     categoryId: 4,
     description:
-      "Luksusowe łóżko with wbudowanym materacem sprężynowym i topperem.",
+      "Luksusowe łóżko z wbudowanym materacem sprężynowym i topperem.",
     _filterTags: ["sypialnia", "hotel", "vip"],
     options: JSON.stringify([
       { name: "160x200", price: 3299 },
@@ -604,7 +604,7 @@ export const products = [
     name: "Fotel Gamingowy PRO",
     imageUrl: "/images/gaming-chair.webp",
     categoryId: 5,
-    description: "Ergonomiczny fotel dla graczy with poduszką lędźwiową.",
+    description: "Ergonomiczny fotel dla graczy z poduszką lędźwiową.",
     _filterTags: ["dzieciecy", "home-office", "gabinet"],
     options: JSON.stringify([
       { name: "Standard", price: 799 },
@@ -696,7 +696,7 @@ export const products = [
     options: JSON.stringify([
       { name: "2-osobowa", price: 499 },
       { name: "3-osobowa", price: 699 },
-      { name: "Z oparciем", price: 799 },
+      { name: "Z oparciem", price: 799 },
     ]),
   },
   {
@@ -762,7 +762,7 @@ export const products = [
     imageUrl: "/images/szafka-umywalka.webp",
     categoryId: 8,
     description:
-      "Wisząca szafka łazienkowa with dwiema szufladami (system cichego domyku).",
+      "Wisząca szafka łazienkowa z dwiema szufladami (system cichego domyku).",
     _filterTags: ["lazienka", "hotel"],
     options: JSON.stringify([
       { name: "Szerokość 60cm", price: 599 },
@@ -799,7 +799,7 @@ export const products = [
     imageUrl: "/images/szafka-lustro.webp",
     categoryId: 8,
     description:
-      "Wisząca szafka with lustrzanymi frontami i zintegrowanym oświetleniem LED.",
+      "Wisząca szafka z lustrzanymi frontami i zintegrowanym oświetleniem LED.",
     _filterTags: ["lazienka", "hotel", "recepcja"],
     options: JSON.stringify([
       { name: "2-drzwiowa (60cm)", price: 699 },
