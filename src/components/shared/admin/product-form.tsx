@@ -7,8 +7,10 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import { Check, ImageIcon, Loader2, Plus, Trash2 } from "lucide-react";
 import { createProduct } from "@/app/actions/create-product";
+import { updateProduct } from "@/app/actions/update-product";
 import { cn } from "@/lib/utils";
 import { formatPLN, pluralizeVariants } from "@/lib/order-summary";
+import { isValidImageUrl } from "@/lib/product-schema";
 
 interface Category {
   id: number;
@@ -22,40 +24,84 @@ interface Addition {
   imageUrl: string;
 }
 
+/** Наявний товар — форма відкривається в режимі редагування. */
+export interface EditableProduct {
+  id: number;
+  name: string;
+  description: string;
+  imageUrl: string;
+  categoryId: number;
+  additionallyIds: number[];
+  variants: { id: number; options: string; price: number; stock: number }[];
+}
+
 interface Props {
   categories: Category[];
   additions: Addition[];
+  product?: EditableProduct;
 }
 
-type Variant = { key: number; options: string; price: string; stock: string };
+type Variant = {
+  key: number;
+  /** id наявного ProductItem; у нового варіанта його немає */
+  id?: number;
+  /** stock на момент відкриття форми, щоб надсилати лише змінений */
+  initialStock?: number;
+  options: string;
+  price: string;
+  stock: string;
+};
 
 const DESCRIPTION_MAX = 5000;
-
-// Те саме правило, що й у server action: файл із /public або https-посилання
-const isValidImageUrl = (url: string) =>
-  /^\/(?!\/)/.test(url) || /^https:\/\//.test(url);
 
 const fieldClass =
   "h-11 w-full rounded-xl border border-gray-200 bg-white px-3.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10";
 
-export const NewProductForm: React.FC<Props> = ({ categories, additions }) => {
+const initialVariants = (product?: EditableProduct): Variant[] =>
+  product?.variants.length
+    ? product.variants.map((v, i) => ({
+        key: i,
+        id: v.id,
+        initialStock: v.stock,
+        options: v.options,
+        price: String(v.price),
+        stock: String(v.stock),
+      }))
+    : [{ key: 0, options: "", price: "", stock: "" }];
+
+export const ProductForm: React.FC<Props> = ({
+  categories,
+  additions,
+  product,
+}) => {
+  const isEdit = Boolean(product);
   const router = useRouter();
-  const nextKey = React.useRef(1);
   const [isLoading, setIsLoading] = React.useState(false);
 
-  const [name, setName] = React.useState("");
-  const [description, setDescription] = React.useState("");
-  const [imageUrl, setImageUrl] = React.useState("");
+  const [name, setName] = React.useState(product?.name ?? "");
+  const [description, setDescription] = React.useState(
+    product?.description ?? "",
+  );
+  const [imageUrl, setImageUrl] = React.useState(product?.imageUrl ?? "");
   const [imageFailed, setImageFailed] = React.useState(false);
   const [categoryId, setCategoryId] = React.useState(
-    categories[0] ? String(categories[0].id) : "",
+    product
+      ? String(product.categoryId)
+      : categories[0]
+        ? String(categories[0].id)
+        : "",
   );
-  const [variants, setVariants] = React.useState<Variant[]>([
-    { key: 0, options: "", price: "", stock: "" },
-  ]);
+  const [variants, setVariants] = React.useState(() =>
+    initialVariants(product),
+  );
+  const nextKey = React.useRef(variants.length);
   const [selectedAdditions, setSelectedAdditions] = React.useState<number[]>(
-    [],
+    product?.additionallyIds ?? [],
   );
+
+  const removedCount = product
+    ? product.variants.length - variants.filter((v) => v.id).length
+    : 0;
 
   const trimmedUrl = imageUrl.trim();
   const urlLooksValid = isValidImageUrl(trimmedUrl);
@@ -101,26 +147,33 @@ export const NewProductForm: React.FC<Props> = ({ categories, additions }) => {
     }
 
     setIsLoading(true);
-    const result = await createProduct({
+    const data = {
       name,
       description,
       imageUrl: trimmedUrl,
       categoryId: Number(categoryId),
       additionallyIds: selectedAdditions,
-      variants: variants.map((v) => ({
-        options: v.options,
-        price: Number(v.price) || 0,
-        stock: Number(v.stock) || 0,
-      })),
-    });
+      variants: variants.map((v) => {
+        const stock = Number(v.stock) || 0;
+        return {
+          id: v.id,
+          options: v.options,
+          price: Number(v.price) || 0,
+          stock: stock === v.initialStock ? undefined : stock,
+        };
+      }),
+    };
+    const result = product
+      ? await updateProduct(product.id, data)
+      : await createProduct(data);
 
     if (result.success) {
-      toast.success("Produkt został dodany!");
+      toast.success(isEdit ? "Zmiany zapisane" : "Produkt został dodany!");
       // Лоадер лишається до переходу, щоб форму не відправили вдруге
       router.push("/admin/inventory");
       router.refresh();
     } else {
-      toast.error(result.error || "Wystąpił błąd podczas dodawania.");
+      toast.error(result.error || "Wystąpił błąd podczas zapisu.");
       setIsLoading(false);
     }
   };
@@ -172,7 +225,7 @@ export const NewProductForm: React.FC<Props> = ({ categories, additions }) => {
           >
             <textarea
               id="description"
-              required
+              required={!isEdit}
               rows={4}
               maxLength={DESCRIPTION_MAX}
               value={description}
@@ -252,7 +305,8 @@ export const NewProductForm: React.FC<Props> = ({ categories, additions }) => {
                     Nazwa opcji
                   </span>
                   <input
-                    required
+                    // У старих товарів бувають варіанти без назви (у магазині «Standard»)
+                    required={!variant.id}
                     maxLength={200}
                     value={variant.options}
                     onChange={(e) =>
@@ -298,6 +352,12 @@ export const NewProductForm: React.FC<Props> = ({ categories, additions }) => {
             <Plus size={16} aria-hidden />
             Dodaj wariant
           </button>
+          {removedCount > 0 && (
+            <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">
+              Usunięte warianty ({removedCount}) znikną po zapisaniu — także z
+              koszyków klientów. Złożone zamówienia pozostaną bez zmian.
+            </p>
+          )}
         </FormSection>
 
         {/* 4. Dodatki */}
@@ -409,7 +469,10 @@ export const NewProductForm: React.FC<Props> = ({ categories, additions }) => {
         </div>
 
         <dl className="space-y-2 rounded-2xl bg-gray-50 p-4 text-sm">
-          <SummaryRow label="Warianty" value={pluralizeVariants(variants.length)} />
+          <SummaryRow
+            label="Warianty"
+            value={pluralizeVariants(variants.length)}
+          />
           <SummaryRow label="Łącznie na stanie" value={`${totalStock} szt.`} />
           <SummaryRow
             label="Dodatki"
@@ -431,6 +494,8 @@ export const NewProductForm: React.FC<Props> = ({ categories, additions }) => {
               <Loader2 size={18} className="animate-spin" aria-hidden />
               Zapisywanie…
             </>
+          ) : isEdit ? (
+            "Zapisz zmiany"
           ) : (
             "Dodaj produkt do sklepu"
           )}
@@ -532,7 +597,7 @@ function SuffixInput({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="0"
-          className="h-full w-full min-w-0 bg-transparent pl-3.5 text-right text-sm tabular-nums text-gray-900 outline-none placeholder:text-gray-400 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          className="h-full w-full min-w-0 bg-transparent pl-3.5 text-right text-sm tabular-nums text-gray-900 outline-none [appearance:textfield] placeholder:text-gray-400 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
         <span className="shrink-0 pl-1 pr-3 text-xs text-gray-400">
           {suffix}

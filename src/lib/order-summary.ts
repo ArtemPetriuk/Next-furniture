@@ -321,6 +321,10 @@ export const pluralizeOrders = (n: number) =>
 export const pluralizeVariants = (n: number) =>
   pluralizePl(n, "wariant", "warianty", "wariantów");
 
+// Знахідний відмінок, для «Znaleziono 1 opinię»
+export const pluralizeReviews = (n: number) =>
+  pluralizePl(n, "opinię", "opinie", "opinii");
+
 /* ------------------------------------------------------------------ */
 
 function sumBy<T>(list: T[], pick: (item: T) => number) {

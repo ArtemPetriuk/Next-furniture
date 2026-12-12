@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Package,
   PackageSearch,
+  Pencil,
   Plus,
   Wallet,
 } from "lucide-react";
@@ -224,6 +225,15 @@ export default async function InventoryPage({
                       )}
                     </div>
                   </div>
+                  <Link
+                    href={`/admin/products/${product.id}/edit`}
+                    className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-gray-500 transition-colors hover:bg-white hover:text-violet-700"
+                    title="Edytuj produkt"
+                    aria-label={`Edytuj ${product.name}`}
+                  >
+                    <Pencil size={16} aria-hidden />
+                    <span className="hidden sm:inline">Edytuj</span>
+                  </Link>
                   <Link
                     href={`/product/${product.id}`}
                     target="_blank"
