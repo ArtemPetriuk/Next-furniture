@@ -1,7 +1,7 @@
 import { PlusCircle } from "lucide-react";
 import prisma from "@prisma/prisma-client";
 import { AdminPageHeader } from "@/components/shared/admin/admin-ui";
-import { NewProductForm } from "@/components/shared/admin/new-product-form";
+import { ProductForm } from "@/components/shared/admin/product-form";
 
 export const metadata = { title: "Dodaj produkt" };
 
@@ -26,7 +26,7 @@ export default async function NewProductPage() {
         title="Dodaj produkt"
         description="Uzupełnij dane, warianty i dodatki. Podgląd karty aktualizuje się na bieżąco."
       />
-      <NewProductForm categories={categories} additions={additions} />
+      <ProductForm categories={categories} additions={additions} />
     </div>
   );
 }

@@ -5,15 +5,30 @@ import { usePathname } from "next/navigation";
 import {
   ClipboardList,
   LayoutDashboard,
+  MessageSquareText,
   Package,
   PlusCircle,
+  type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const LINKS = [
+const LINKS: {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  exact?: boolean;
+  alsoActive?: RegExp;
+}[] = [
   { href: "/admin", label: "Panel", icon: LayoutDashboard, exact: true },
-  { href: "/admin/inventory", label: "Magazyn", icon: Package },
+  {
+    href: "/admin/inventory",
+    label: "Magazyn",
+    icon: Package,
+    // Редагування товару відкривається зі складу, тож підсвічуємо його
+    alsoActive: /^\/admin\/products\/\d+/,
+  },
   { href: "/admin/orders", label: "Zamówienia", icon: ClipboardList },
+  { href: "/admin/reviews", label: "Opinie", icon: MessageSquareText },
   { href: "/admin/products/new", label: "Dodaj produkt", icon: PlusCircle },
 ];
 
@@ -26,8 +41,10 @@ export const AdminNav = () => {
       aria-label="Panel administratora"
       className="mb-4 flex gap-1 overflow-x-auto rounded-2xl border border-gray-100 bg-white p-1.5 shadow-sm"
     >
-      {LINKS.map(({ href, label, icon: Icon, exact }) => {
-        const active = exact ? pathname === href : pathname.startsWith(href);
+      {LINKS.map(({ href, label, icon: Icon, exact, alsoActive }) => {
+        const active =
+          (exact ? pathname === href : pathname.startsWith(href)) ||
+          Boolean(alsoActive?.test(pathname));
         return (
           <Link
             key={href}
