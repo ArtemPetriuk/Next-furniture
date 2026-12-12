@@ -8,6 +8,8 @@ interface Review {
   text: string;
   rating: number;
   createdAt: Date;
+  /** Автор має оплачене замовлення з цим товаром */
+  verifiedPurchase: boolean;
   user: {
     fullName: string | null;
   };
@@ -39,19 +41,21 @@ export const ReviewList: React.FC<Props> = ({ reviews }) => {
           key={review.id}
           className="rounded-2xl border border-gray-100 bg-gray-50 p-5"
         >
-          <div className="mb-3 flex items-start justify-between">
-            <div>
-              <p className="flex items-center gap-2 font-bold text-gray-800">
+          <div className="mb-3 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold text-gray-800">
                 {review.user.fullName || "Klient"}
-                <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold uppercase text-green-600">
-                  Kupił
-                </span>
+                {review.verifiedPurchase && (
+                  <span className="whitespace-nowrap rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold uppercase text-green-600">
+                    Zakup potwierdzony
+                  </span>
+                )}
               </p>
               <div className="mt-1 origin-left scale-90">
                 <StarRating value={review.rating} disabled />
               </div>
             </div>
-            <span className="text-xs font-medium text-gray-400">
+            <span className="shrink-0 text-xs font-medium text-gray-400">
               {new Date(review.createdAt).toLocaleDateString("pl-PL")}
             </span>
           </div>

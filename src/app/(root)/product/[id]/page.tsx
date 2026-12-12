@@ -8,7 +8,7 @@ import { ReviewForm } from "@/components/shared/reviews/review-form";
 import { StarRating } from "@/components/shared/reviews/star-rating";
 import { authOptions } from "../../../../lib/auth-options";
 import { ReviewList } from "@/components/shared/reviews/review-list";
-import { hasPurchasedProduct } from "@/lib/has-purchased-product";
+import { purchasersOf } from "@/lib/has-purchased-product";
 import { getProductMetadata, productJsonLd, serializeJsonLd } from "@/lib/seo";
 
 export const generateMetadata = ({ params }: { params: { id: string } }) =>
@@ -39,8 +39,16 @@ export default async function ProductPage({
           price: "asc",
         },
       },
+      // Лише потрібні поля: усе, що тут вибрано, потрапляє в HTML сторінки
       reviews: {
-        include: { user: true },
+        select: {
+          id: true,
+          text: true,
+          rating: true,
+          createdAt: true,
+          userId: true,
+          user: { select: { fullName: true } },
+        },
         orderBy: { createdAt: "desc" },
       },
     },
@@ -52,7 +60,6 @@ export default async function ProductPage({
 
   // 3. Відгук може залишити лише той, хто оплатив замовлення з цим товаром.
   // Юзера шукаємо за email: id у сесії Google-входу може не збігатися з БД.
-  let hasPurchased = false;
   let dbUserId: number | null = null;
 
   if (userEmail) {
@@ -60,12 +67,20 @@ export default async function ProductPage({
       where: { email: userEmail },
       select: { id: true },
     });
-
-    if (dbUser) {
-      dbUserId = dbUser.id;
-      hasPurchased = await hasPurchasedProduct(dbUser.id, product.id);
-    }
+    dbUserId = dbUser?.id ?? null;
   }
+
+  // Одним запитом: хто з авторів відгуків (і поточний юзер) справді купив товар
+  const reviewerIds = product.reviews.map((r) => r.userId);
+  const buyers = await purchasersOf(
+    dbUserId === null ? reviewerIds : [...reviewerIds, dbUserId],
+    product.id,
+  );
+  const hasPurchased = dbUserId !== null && buyers.has(dbUserId);
+  const reviews = product.reviews.map(({ userId, ...review }) => ({
+    ...review,
+    verifiedPurchase: buyers.has(userId),
+  }));
 
   const avgRating =
     product.reviews.length > 0
@@ -83,7 +98,7 @@ export default async function ProductPage({
       <div className="flex w-full flex-col items-start gap-8 xl:flex-row">
         {/* LЕВО: Товар */}
         <div className="min-h-[500px] flex-1 overflow-hidden rounded-[30px] bg-white shadow-lg">
-          <ProductFormClient product={product} />
+          <ProductFormClient product={{ ...product, reviews: undefined }} />
         </div>
 
         {/* PRЕВО: Відгуки */}
@@ -112,7 +127,7 @@ export default async function ProductPage({
 
           {/* 👇 ТЕПЕР ТУТ ПРОСТО ВИКЛИКАЄМО НАШ НОВИЙ КОМПОНЕНТ 👇 */}
           {product.reviews.length > 0 ? (
-            <ReviewList reviews={product.reviews} />
+            <ReviewList reviews={reviews} />
           ) : (
             <div className="py-10 text-center">
               <p className="text-sm font-medium text-gray-400">

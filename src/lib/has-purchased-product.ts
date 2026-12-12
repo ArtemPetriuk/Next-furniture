@@ -1,18 +1,22 @@
 import prisma from "@prisma/prisma-client";
 import { parseOrderItems } from "./order-summary";
 
-/** Чи є в користувача оплачене замовлення з цим товаром. */
-export async function hasPurchasedProduct(
-  userId: number,
+/** Хто з цих користувачів має оплачене замовлення з цим товаром. */
+export async function purchasersOf(
+  userIds: number[],
   productId: number,
-): Promise<boolean> {
+): Promise<Set<number>> {
+  if (userIds.length === 0) return new Set();
+
   const paidOrders = await prisma.order.findMany({
-    where: { userId, status: "SUCCEEDED" },
-    select: { items: true },
+    where: { userId: { in: userIds }, status: "SUCCEEDED" },
+    select: { userId: true, items: true },
   });
 
-  return paidOrders.some((order) =>
-    parseOrderItems(order.items).some((item) => {
+  const buyers = new Set<number>();
+  for (const order of paidOrders) {
+    if (order.userId === null || buyers.has(order.userId)) continue;
+    const hasProduct = parseOrderItems(order.items).some((item) => {
       // Знімки замовлень мали різну форму в різних версіях
       const id =
         item?.productId ??
@@ -20,6 +24,16 @@ export async function hasPurchasedProduct(
         item?.productItem?.product?.id ??
         item?.product?.id;
       return Number(id) === productId;
-    }),
-  );
+    });
+    if (hasProduct) buyers.add(order.userId);
+  }
+  return buyers;
+}
+
+/** Чи є в користувача оплачене замовлення з цим товаром. */
+export async function hasPurchasedProduct(
+  userId: number,
+  productId: number,
+): Promise<boolean> {
+  return (await purchasersOf([userId], productId)).has(userId);
 }
