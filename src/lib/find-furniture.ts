@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { HOME_PRODUCTS_PER_CATEGORY } from "./pagination";
 import { isPriceSort, sortByPrice } from "./product-price";
 import { sortCategories } from "./category-order";
+import { with3dFirst } from "./product-order";
 
 export interface GetSearchParams {
   sortBy?: string;
@@ -89,7 +90,7 @@ export const findFurniture = async (params: GetSearchParams) => {
     },
   });
 
-  // 3. Сортування за ціною «від» (найдешевший варіант), потім вітрина:
+  // 3. Сортування за ціною «від» (найдешевший варіант) або типове (3D-товари першими), потім вітрина:
   // головна показує лише перші товари категорії, решта — на /category/[id]
   const sortBy = params.sortBy;
 
@@ -98,7 +99,7 @@ export const findFurniture = async (params: GetSearchParams) => {
     .map((category) => {
       const products = isPriceSort(sortBy)
         ? sortByPrice(category.products, sortBy)
-        : category.products;
+        : with3dFirst(category.products);
 
       return {
         ...category,
