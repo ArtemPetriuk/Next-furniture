@@ -6,14 +6,19 @@ import { cn } from "@/lib/utils";
 import { Title } from "./title";
 import { ProductCard } from "./product-card";
 import { useCategoryStore } from "./store/category";
-import { ProductWithRelations } from "../../../@types/prisma";
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
+import { minPrice } from "@/lib/product-price";
+import { pluralizeProducts } from "@/lib/order-summary";
 
 interface Props {
   title: string;
   items: any[];
   categoryId: number;
+  /** Скільки товарів у категорії всього (головна показує лише частину) */
+  totalCount: number;
+  /** Куди веде «Zobacz wszystkie», напр. /category/1?sortBy=price_asc */
+  allHref: string;
   className?: string;
   listClassName?: string;
   favoriteIds?: number[];
@@ -24,6 +29,8 @@ export const ProductsGroupList: React.FC<Props> = ({
   items,
   listClassName,
   categoryId,
+  totalCount,
+  allHref,
   className,
   favoriteIds = [],
 }) => {
@@ -53,13 +60,13 @@ export const ProductsGroupList: React.FC<Props> = ({
             id={product.id}
             name={product.name}
             imageUrl={product.imageUrl}
-            price={product.items?.[0]?.price ?? product.price ?? 0}
+            price={minPrice(product.items ?? [])}
             description={product.description}
             isFavorite={favoriteIds.includes(product.id)}
           />
         ))}
         <Link
-          href={`/category/${categoryId}`}
+          href={allHref}
           className={cn(
             "group flex h-full min-h-[300px] flex-col items-center justify-center",
             "rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50", // Сірий фон і пунктир
@@ -81,7 +88,7 @@ export const ProductsGroupList: React.FC<Props> = ({
           </div>
 
           <span className="mt-1 text-sm font-medium text-gray-400">
-            {title} ({items.length} szt.)
+            {title}: {pluralizeProducts(totalCount)}
           </span>
         </Link>
       </div>

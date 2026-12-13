@@ -1,4 +1,5 @@
 import prisma from "@prisma/prisma-client";
+import { minPrice } from "./product-price";
 
 export const SIMILAR_PRODUCTS_LIMIT = 4;
 
@@ -6,11 +7,9 @@ export type SimilarProduct = {
   id: number;
   name: string;
   imageUrl: string;
+  description: string | null;
   price: number;
 };
-
-const minPrice = (items: { price: number }[]) =>
-  items.length > 0 ? Math.min(...items.map((item) => item.price)) : 0;
 
 /**
  * Товари з тієї ж категорії, найближчі за ціною до поточного.
@@ -27,6 +26,7 @@ export async function getSimilarProducts(product: {
       id: true,
       name: true,
       imageUrl: true,
+      description: true,
       items: { select: { price: true } },
     },
   });

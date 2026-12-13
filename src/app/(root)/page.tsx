@@ -10,6 +10,7 @@ import { findFurniture, GetSearchParams } from "@/lib/find-furniture";
 import { getServerSession } from "next-auth/next";
 import prisma from "@prisma/prisma-client";
 import type { Metadata } from "next";
+import { pageHref } from "@/lib/pagination";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -70,6 +71,10 @@ export default async function Home({
                   title={category.name}
                   categoryId={category.id}
                   items={category.products}
+                  totalCount={category.totalProducts}
+                  allHref={pageHref(`/category/${category.id}`, 1, {
+                    sortBy: searchParams.sortBy,
+                  })}
                   // 👇 3. ПЕРЕДАЄМО МАСИВ З ID УЛЮБЛЕНИХ ТОВАРІВ
                   favoriteIds={favoriteProductIds}
                 />

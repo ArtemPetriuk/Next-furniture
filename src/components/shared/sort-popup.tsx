@@ -32,6 +32,8 @@ export const SortPopup: React.FC<Props> = ({ className }) => {
     const params = new URLSearchParams(searchParams.toString());
 
     params.set("sortBy", value);
+    // Інший порядок — інший вміст сторінок, тож починаємо з першої
+    params.delete("page");
 
     router.push(`?${params.toString()}`, { scroll: false });
 
