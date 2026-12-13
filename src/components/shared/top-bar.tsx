@@ -47,8 +47,10 @@ export const TopBar: React.FC<Props> = ({ categories, className }) => {
       <div ref={stickSentinel} aria-hidden="true" />
       <div
         className={cn(
-          "relative z-10 bg-white shadow-lg shadow-black/5 transition-all lg:sticky lg:top-0",
-          isScrolled ? "py-3 lg:py-5" : "py-3 lg:py-6",
+          // Висота в обох станах однакова: якби компактна панель була нижчою,
+          // сторінка під нею підскакувала б, браузер підкручував би прокрутку
+          // назад, маркер знову з'являвся б — і панель мигала б без кінця.
+          "relative z-10 bg-white py-3 shadow-lg shadow-black/5 transition-all lg:sticky lg:top-0 lg:py-6",
           className,
         )}
       >
