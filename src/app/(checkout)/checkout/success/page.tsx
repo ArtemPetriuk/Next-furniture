@@ -13,6 +13,7 @@ import {
   Phone,
   Receipt,
   ShoppingBag,
+  Store,
   Truck,
   User,
   Wrench,
@@ -30,6 +31,7 @@ import {
   deliveryRow,
   pluralizeProducts,
 } from "@/lib/order-summary";
+import { deliveryFollowUp } from "@/lib/delivery";
 
 export const metadata = {
   title: "Dziękujemy za zamówienie",
@@ -67,6 +69,10 @@ export default async function SuccessPage({ searchParams }: Props) {
   const summary = parseOrderSummary(order);
   const paid = await isOrderPaid(order, searchParams.session_id);
   const firstName = order.fullName.trim().split(/\s+/)[0];
+  const followUp = deliveryFollowUp(
+    summary.delivery?.method,
+    summary.hasMontage,
+  );
 
   return (
     <Container className="py-6 sm:py-12">
@@ -98,7 +104,11 @@ export default async function SuccessPage({ searchParams }: Props) {
           </p>
         </div>
 
-        <ProgressSteps paid={paid} />
+        <ProgressSteps
+          paid={paid}
+          lastLabel={followUp.stepLabel}
+          pickup={summary.delivery?.method === "PICKUP"}
+        />
       </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
@@ -144,7 +154,7 @@ export default async function SuccessPage({ searchParams }: Props) {
 
         <aside className="space-y-6">
           <Totals summary={summary} paid={paid} />
-          <Delivery order={order} />
+          <Delivery order={order} followUp={followUp} />
         </aside>
       </div>
 
@@ -227,12 +237,20 @@ const SuccessMark = ({ pending = false }: { pending?: boolean }) => (
   </div>
 );
 
-const ProgressSteps = ({ paid }: { paid: boolean }) => {
+const ProgressSteps = ({
+  paid,
+  lastLabel,
+  pickup,
+}: {
+  paid: boolean;
+  lastLabel: string;
+  pickup: boolean;
+}) => {
   const steps = [
     { label: "Przyjęte", icon: Receipt, state: "done" },
     { label: "Opłacone", icon: CreditCard, state: paid ? "done" : "current" },
     { label: "Kompletowanie", icon: Package, state: paid ? "current" : "todo" },
-    { label: "Dostawa", icon: Truck, state: "todo" },
+    { label: lastLabel, icon: pickup ? Store : Truck, state: "todo" },
   ] as const;
 
   return (
@@ -402,9 +420,17 @@ const Totals = ({
   </section>
 );
 
-const Delivery = ({ order }: { order: Order }) => (
+const Delivery = ({
+  order,
+  followUp,
+}: {
+  order: Order;
+  followUp: ReturnType<typeof deliveryFollowUp>;
+}) => (
   <section className="rounded-3xl bg-white p-6 shadow-sm">
-    <h2 className="mb-4 text-lg font-bold text-gray-900">Dostawa</h2>
+    <h2 className="mb-4 text-lg font-bold text-gray-900">
+      {followUp.addressTitle}
+    </h2>
     <ul className="space-y-3 text-sm text-gray-600">
       <DeliveryRow icon={User}>{order.fullName}</DeliveryRow>
       <DeliveryRow icon={MapPin}>{order.address}</DeliveryRow>
@@ -417,8 +443,7 @@ const Delivery = ({ order }: { order: Order }) => (
       </p>
     )}
     <p className="mt-4 border-t border-gray-100 pt-4 text-xs leading-relaxed text-gray-500">
-      Skontaktujemy się z Tobą telefonicznie, aby ustalić dogodny termin
-      dostawy.
+      {followUp.contactNote}
     </p>
   </section>
 );
