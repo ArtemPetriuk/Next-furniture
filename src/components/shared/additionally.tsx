@@ -50,7 +50,7 @@ export const Additionallys: React.FC<Props> = ({
             src={imageUrl}
             alt={name}
             fill
-            sizes="(max-width: 768px) 100vw, 120px"
+            sizes="(max-width: 640px) 50vw, 180px"
             className="object-contain p-1"
           />
         ) : (

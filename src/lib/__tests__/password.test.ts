@@ -13,4 +13,9 @@ describe("validateNewPassword", () => {
     expect(validateNewPassword(undefined)).not.toBeNull();
     expect(validateNewPassword(123456)).not.toBeNull();
   });
+
+  it("counts the 72 limit in UTF-8 bytes, as bcrypt does", () => {
+    expect(validateNewPassword("ą".repeat(36))).toBeNull();
+    expect(validateNewPassword("ą".repeat(37))).toMatch(/za długie/);
+  });
 });

@@ -25,5 +25,10 @@ export const validateNewPassword = (password: unknown): string | null => {
   if (password.length > PASSWORD_MAX_LENGTH) {
     return `Hasło może mieć maksymalnie ${PASSWORD_MAX_LENGTH} znaki`;
   }
+  // Ліміт bcrypt — у байтах UTF-8: «ą», «ł» тощо займають по 2 байти, і без
+  // цієї перевірки хвіст довгого пароля мовчки ігнорувався б при вході.
+  if (new TextEncoder().encode(password).length > PASSWORD_MAX_LENGTH) {
+    return `Hasło jest za długie: maksymalnie ${PASSWORD_MAX_LENGTH} znaki, litery z ogonkami liczą się podwójnie`;
+  }
   return null;
 };
