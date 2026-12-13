@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { Order, OrderStatus } from "@prisma/client";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { OrderStatus } from "@prisma/client";
 import {
   ChevronDown,
   ChevronUp,
@@ -9,6 +9,7 @@ import {
   Wrench,
   Receipt,
   Truck,
+  Undo2,
 } from "lucide-react";
 import { OrderHistorySkeleton } from "./OrderHistorySkeleton";
 import { cn } from "@/lib/utils";
@@ -21,10 +22,19 @@ import {
   deliveryRow,
   pluralizeProducts,
 } from "@/lib/order-summary";
+import {
+  RETURN_STATUS,
+  isReturnWindowOpen,
+  parseReturnItems,
+  returnDeadline,
+  returnableLines,
+} from "@/lib/returns";
+import { OrderReturn, OrderWithReturns, ReturnDialog } from "./return-dialog";
 
 const STATUS_META: Record<OrderStatus, { label: string; className: string }> = {
   PENDING: { label: "W TOKU", className: "bg-orange-100 text-orange-600" },
   SUCCEEDED: { label: "OPŁACONE", className: "bg-green-100 text-green-600" },
+  DELIVERED: { label: "DOSTARCZONE", className: "bg-teal-100 text-teal-700" },
   CANCELLED: { label: "ANULOWANE", className: "bg-red-100 text-red-600" },
 };
 
@@ -47,28 +57,28 @@ const formatOrderDate =(value: Date | string) => {
 };
 
 export const OrderHistory = () => {
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<OrderWithReturns[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const fetchOrders = async () => {
-      try {
-        const res = await fetch("/api/orders");
-        if (!res.ok) throw new Error("Failed to fetch orders");
-        setOrders(await res.json());
-      } catch (error) {
-        console.error(error);
-        setHasError(true);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchOrders();
+  const fetchOrders = useCallback(async () => {
+    try {
+      const res = await fetch("/api/orders", { cache: "no-store" });
+      if (!res.ok) throw new Error("Failed to fetch orders");
+      setOrders(await res.json());
+    } catch (error) {
+      console.error(error);
+      setHasError(true);
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchOrders();
+  }, [fetchOrders]);
 
   if (isLoading) {
     return <OrderHistorySkeleton />;
@@ -108,7 +118,7 @@ export const OrderHistory = () => {
   return (
     <div ref={listRef} className="scroll-mt-24 space-y-6">
       {visibleOrders.map((order) => (
-        <OrderCard key={order.id} order={order} />
+        <OrderCard key={order.id} order={order} onChanged={fetchOrders} />
       ))}
 
       {hiddenCount > 0 && (
@@ -138,8 +148,12 @@ export const OrderHistory = () => {
   );
 };
 
-const OrderCard: React.FC<{ order: Order }> = ({ order }) => {
+const OrderCard: React.FC<{
+  order: OrderWithReturns;
+  onChanged: () => void;
+}> = ({ order, onChanged }) => {
   const summary = parseOrderSummary(order);
+  const [returnOpen, setReturnOpen] = useState(false);
   const { date, time } = formatOrderDate(order.createdAt);
   const status = STATUS_META[order.status] ?? {
     label: order.status,
@@ -197,7 +211,104 @@ const OrderCard: React.FC<{ order: Order }> = ({ order }) => {
       </ul>
 
       <OrderTotals summary={summary} />
+
+      {order.returns.length > 0 && (
+        <ul className="space-y-3 border-t border-gray-100 px-6 py-4">
+          {order.returns.map((ret) => (
+            <ReturnRow key={ret.id} ret={ret} />
+          ))}
+        </ul>
+      )}
+
+      <ReturnFooter order={order} onOpen={() => setReturnOpen(true)} />
+
+      {order.status === "DELIVERED" && (
+        <ReturnDialog
+          order={order}
+          open={returnOpen}
+          onOpenChange={setReturnOpen}
+          onCreated={onChanged}
+        />
+      )}
     </article>
+  );
+};
+
+const shortDate = new Intl.DateTimeFormat("pl-PL", {
+  day: "numeric",
+  month: "long",
+});
+
+/** Кнопка повернення для доставленого замовлення (або дата, коли термін минув). */
+const ReturnFooter: React.FC<{
+  order: OrderWithReturns;
+  onOpen: () => void;
+}> = ({ order, onOpen }) => {
+  if (order.status !== "DELIVERED") return null;
+  const deadline = returnDeadline(order);
+  const hasReturnable = returnableLines(order, order.returns).some(
+    (line) => line.remaining > 0,
+  );
+  if (!deadline || !hasReturnable) return null;
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-6 py-4">
+      {isReturnWindowOpen(order) ? (
+        <>
+          <p className="text-sm text-gray-500">
+            Możesz zwrócić produkty do {shortDate.format(deadline)}
+          </p>
+          <button
+            type="button"
+            onClick={onOpen}
+            className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition-colors hover:border-primary/40 hover:text-primary"
+          >
+            <Undo2 size={16} />
+            Zwróć produkty
+          </button>
+        </>
+      ) : (
+        <p className="text-sm text-gray-400">
+          Termin zwrotu minął {shortDate.format(deadline)}
+        </p>
+      )}
+    </div>
+  );
+};
+
+const ReturnRow: React.FC<{ ret: OrderReturn }> = ({ ret }) => {
+  const meta = RETURN_STATUS[ret.status];
+  const items = parseReturnItems(ret.items);
+
+  return (
+    <li className="rounded-2xl bg-gray-50 p-4 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-2 font-bold text-gray-800">
+          <Undo2 size={16} className="text-gray-400" />
+          Zwrot #{ret.id}
+          <span
+            className={cn(
+              "rounded-lg px-2 py-0.5 text-xs font-bold",
+              meta.badge,
+            )}
+          >
+            {meta.label}
+          </span>
+        </p>
+        <p className="font-semibold tabular-nums text-gray-800">
+          {formatPLN(ret.amount)}
+        </p>
+      </div>
+      <p className="mt-1 text-gray-600">
+        {items.map((i) => `${i.name} × ${i.quantity}`).join(", ")}
+        {ret.deliveryRefund > 0 && " + koszt dostawy"}
+      </p>
+      {ret.status === "REJECTED" && ret.adminNote ? (
+        <p className="mt-1 text-red-600">Powód: {ret.adminNote}</p>
+      ) : (
+        meta.hint && <p className="mt-1 text-gray-500">{meta.hint}</p>
+      )}
+    </li>
   );
 };
 

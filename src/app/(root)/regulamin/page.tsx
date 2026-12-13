@@ -150,14 +150,18 @@ const sections: LegalSection[] = [
         <p>
           Konsument może odstąpić od umowy bez podania przyczyny w ciągu 14 dni
           od dnia otrzymania mebli (art. 27 ustawy z dnia 30 maja 2014 r. o
-          prawach konsumenta). Wystarczy wysłać oświadczenie na adres{" "}
+          prawach konsumenta). Termin liczymy od dnia, w którym zamówienie ma
+          status „Dostarczone”. Zwrot najwygodniej zgłosić w profilu (Moje
+          zamówienia → Zwróć produkty) — można wybrać część produktów. Można też
+          wysłać oświadczenie na adres{" "}
           <a href={`mailto:${STORE.email}`}>{STORE.email}</a> przed upływem tego
           terminu.
         </p>
         <p>
           Konsument odsyła meble w ciągu 14 dni od odstąpienia. Zwracamy
-          wszystkie płatności, w tym koszt najtańszej dostawy, w ciągu 14 dni od
-          otrzymania oświadczenia, tą samą metodą płatności. Możemy wstrzymać
+          wszystkie płatności, w tym koszt najtańszej dostawy (przy zwrocie
+          całego zamówienia), w ciągu 14 dni od otrzymania oświadczenia, tą samą
+          metodą płatności. Możemy wstrzymać
           zwrot do chwili otrzymania mebli lub dowodu ich odesłania.
         </p>
         <p>

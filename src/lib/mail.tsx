@@ -3,6 +3,11 @@ import { Order } from "@prisma/client";
 import { OrderEmail } from "@/components/email/order-email";
 import { PasswordCodeEmail } from "@/components/email/password-code";
 import { PasswordChangedEmail } from "@/components/email/password-changed";
+import {
+  ReturnEmail,
+  type ReturnEmailVariant,
+} from "@/components/email/return-email";
+import { parseReturnItems } from "@/lib/returns";
 import { formatPLN, parseOrderSummary } from "@/lib/order-summary";
 import { sendMail } from "./mailer";
 
@@ -109,5 +114,46 @@ export async function sendPasswordChangedEmail(email: string) {
     });
   } catch (err) {
     console.error("[BŁĄD EMAIL] password changed", err);
+  }
+}
+
+const RETURN_SUBJECTS: Record<ReturnEmailVariant, string> = {
+  requested: "przyjęliśmy zgłoszenie",
+  accepted: "odeślij meble",
+  rejected: "zwrot odrzucony",
+  refunded: "pieniądze zwrócone",
+};
+
+/** Листи про повернення (кожен крок). Помилку лише логуємо. */
+export async function sendReturnEmail(
+  variant: ReturnEmailVariant,
+  ret: {
+    id: number;
+    items: unknown;
+    amount: number;
+    deliveryRefund: number;
+    adminNote: string | null;
+    order: { id: number; email: string; fullName: string };
+  },
+) {
+  try {
+    await sendMail({
+      to: ret.order.email,
+      subject: `Next Furniture | Zwrot #${ret.id} — ${RETURN_SUBJECTS[variant]}`,
+      html: await render(
+        <ReturnEmail
+          variant={variant}
+          returnId={ret.id}
+          orderId={ret.order.id}
+          fullName={ret.order.fullName}
+          items={parseReturnItems(ret.items)}
+          amount={ret.amount}
+          deliveryRefund={ret.deliveryRefund}
+          adminNote={ret.adminNote}
+        />,
+      ),
+    });
+  } catch (err) {
+    console.error(`[BŁĄD EMAIL] return ${variant}`, err);
   }
 }

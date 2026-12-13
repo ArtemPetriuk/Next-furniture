@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PAID_STATUSES } from "@/lib/order-status-ui";
 import { cookies } from "next/headers";
 import Stripe from "stripe";
 import { Order } from "@prisma/client";
@@ -194,7 +195,7 @@ async function findOwnOrder(
  * у базі ще PENDING. Тоді питаємо саму сесію Stripe, чи вона оплачена.
  */
 async function isOrderPaid(order: Order, sessionId: string | undefined) {
-  if (order.status === "SUCCEEDED") return true;
+  if (PAID_STATUSES.includes(order.status)) return true;
   if (!sessionId?.startsWith("cs_")) return false;
 
   try {

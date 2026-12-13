@@ -2,12 +2,13 @@ import { OrderStatus } from "@prisma/client";
 import prisma from "@prisma/prisma-client";
 import { parseOrderSummary } from "./order-summary";
 import { LOW_STOCK_THRESHOLD } from "./stock-level";
+import { PAID_STATUSES } from "./order-status-ui";
 
 /**
  * Статистика для дашборду адміна (/admin).
  *
- * Виручка — лише з оплачених замовлень (SUCCEEDED): PENDING ще не принесли
- * грошей, CANCELLED уже не принесуть. Топ товарів рахується зі знімка
+ * Виручка — лише з оплачених замовлень (SUCCEEDED, DELIVERED) мінус гроші,
+ * повернені за повернення: PENDING ще не принесли грошей, CANCELLED уже не принесуть. Топ товарів рахується зі знімка
  * замовлення (`Order.items`), тож ціни й кількості — ті, за якими реально
  * купили, навіть якщо товар потім змінили чи видалили.
  *
@@ -158,7 +159,14 @@ export async function getSalesStats(
 
   const orders = await prisma.order.findMany({
     where: lowerBound ? { createdAt: { gte: lowerBound } } : undefined,
-    select: { createdAt: true, status: true, totalAmount: true, items: true },
+    select: {
+      createdAt: true,
+      status: true,
+      totalAmount: true,
+      items: true,
+      // Повернені гроші віднімаємо від виручки
+      returns: { where: { status: "REFUNDED" }, select: { amount: true } },
+    },
     orderBy: { createdAt: "asc" },
   });
 
@@ -212,6 +220,7 @@ export async function getSalesStats(
   const statusCount: Record<OrderStatus, number> = {
     PENDING: 0,
     SUCCEEDED: 0,
+    DELIVERED: 0,
     CANCELLED: 0,
   };
   const top = new Map<string, TopProduct>();
@@ -223,11 +232,13 @@ export async function getSalesStats(
     if (!inCurrent && !inPrevious) continue;
 
     if (inCurrent) statusCount[order.status]++;
-    if (order.status !== "SUCCEEDED") continue;
+    if (!PAID_STATUSES.includes(order.status)) continue;
 
     const summary = parseOrderSummary(order);
     const totals = inCurrent ? current : previous!;
-    totals.revenue += order.totalAmount;
+    const refunded = order.returns.reduce((sum, r) => sum + r.amount, 0);
+    const revenue = order.totalAmount - refunded;
+    totals.revenue += revenue;
     totals.paidOrders += 1;
     totals.unitsSold += summary.unitsCount;
 
@@ -235,7 +246,7 @@ export async function getSalesStats(
 
     const bucket = bucketByKey.get(key);
     if (bucket) {
-      bucket.revenue += order.totalAmount;
+      bucket.revenue += revenue;
       bucket.orders += 1;
     }
 

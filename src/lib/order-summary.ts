@@ -34,6 +34,10 @@ export type OrderLineAddition = { name: string; price: number };
 
 export type OrderLine = {
   key: string;
+  /** Індекс рядка в `Order.items` — за ним повернення посилається на позицію */
+  lineIndex: number;
+  /** Варіант товару (для повернення на склад) */
+  productItemId: number | null;
   productId: number | null;
   name: string;
   imageUrl: string | null;
@@ -286,6 +290,8 @@ export const parseOrderSummary = (order: {
 
     lines.push({
       key: `${item.productItem?.id ?? "p"}-${index}`,
+      lineIndex: index,
+      productItemId: toNumberOrNull(item.productItem?.id),
       productId: toNumberOrNull(product?.id ?? item.productItem?.productId),
       name: product?.name || "Nieznany produkt",
       imageUrl: item.imageUrl || product?.imageUrl || null,

@@ -8,6 +8,7 @@ import {
   MessageSquareText,
   Package,
   PlusCircle,
+  Undo2,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,7 @@ const LINKS: {
     alsoActive: /^\/admin\/products\/\d+/,
   },
   { href: "/admin/orders", label: "Zamówienia", icon: ClipboardList },
+  { href: "/admin/returns", label: "Zwroty", icon: Undo2 },
   { href: "/admin/reviews", label: "Opinie", icon: MessageSquareText },
   { href: "/admin/products/new", label: "Dodaj produkt", icon: PlusCircle },
 ];

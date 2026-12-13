@@ -18,7 +18,8 @@ export const PAYMENT_WINDOW_MINUTES = 30;
  *  - перехід у CANCELLED повертає товар на склад;
  *  - перехід із CANCELLED назад (адмін передумав або оплата прийшла вже після
  *    скасування) списує його знову.
- * Між PENDING і SUCCEEDED склад не змінюється.
+ * Між PENDING, SUCCEEDED і DELIVERED склад не змінюється. DELIVERED ставить
+ * дату доставки, від якої рахуються 14 днів на повернення.
  */
 
 type StockLine = {
@@ -98,7 +99,12 @@ export async function changeOrderStatus(
     // (повтор вебхука, адмін), склад не буде повернуто чи списано двічі.
     const { count } = await tx.order.updateMany({
       where: { id: orderId, status: from },
-      data: { status: to },
+      data: {
+        status: to,
+        // Дата доставки — лише поки замовлення в статусі DELIVERED
+        ...(to === "DELIVERED" && { deliveredAt: new Date() }),
+        ...(from === "DELIVERED" && { deliveredAt: null }),
+      },
     });
     if (count === 0) return { changed: false, from, order };
 

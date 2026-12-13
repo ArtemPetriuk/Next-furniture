@@ -10,6 +10,7 @@ import {
   Store,
   Truck,
   Wrench,
+  Undo2,
   type LucideIcon,
 } from "lucide-react";
 import prisma from "@prisma/prisma-client";
@@ -77,6 +78,7 @@ export default async function OrdersPage({
     prisma.order.findMany({
       where: { ...bySearch, ...(status && { status }) },
       orderBy: { createdAt: "desc" },
+      include: ORDER_INCLUDE,
     }),
     // Лічильники вкладок враховують пошук, але не сам статус
     prisma.order.groupBy({
@@ -165,7 +167,11 @@ export default async function OrdersPage({
 
 /* ------------------------------------------------------------------ */
 
-type Order = Awaited<ReturnType<typeof prisma.order.findMany>>[number];
+const ORDER_INCLUDE = {
+  _count: { select: { returns: true } },
+} satisfies Prisma.OrderInclude;
+
+type Order = Prisma.OrderGetPayload<{ include: typeof ORDER_INCLUDE }>;
 
 function OrderCard({ order }: { order: Order }) {
   const summary = parseOrderSummary(order);
@@ -206,6 +212,14 @@ function OrderCard({ order }: { order: Order }) {
           <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700">
             <Wrench size={12} aria-hidden /> Montaż
           </span>
+        )}
+        {order._count.returns > 0 && (
+          <Link
+            href={`/admin/returns?query=${order.id}`}
+            className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-1 text-xs font-medium text-orange-700 hover:bg-orange-100"
+          >
+            <Undo2 size={12} aria-hidden /> Zwrot
+          </Link>
         )}
         <div className="ml-auto flex items-center gap-3">
           <span className="text-lg font-bold tabular-nums text-gray-900">
