@@ -21,7 +21,12 @@ export default async function FavoritesPage() {
         <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-gray-100 text-5xl">
           🔒
         </div>
-        <Title text="Zaloguj się" size="lg" className="mb-4 font-extrabold" />
+        <Title
+          text="Zaloguj się"
+          size="lg"
+          as="h1"
+          className="mb-4 font-extrabold"
+        />
         <p className="mb-8 text-gray-500">
           Musisz być zalogowany, aby zobaczyć swoją listę ulubionych produktów.
         </p>
@@ -54,6 +59,7 @@ export default async function FavoritesPage() {
       <Title
         text="Moje ulubione ❤️"
         size="lg"
+        as="h1"
         className="mb-8 font-extrabold"
       />
 

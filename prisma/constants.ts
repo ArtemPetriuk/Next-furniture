@@ -184,7 +184,7 @@ export const products = [
   },
   {
     name: "Kanapa narożna",
-    imageUrl: "/images/naruznik2.jpg",
+    imageUrl: "/images/naruznik2.webp",
     categoryId: 1,
     description:
       "Duży narożnik do salonu dla całej rodziny. Do wyboru układ L z narożnikiem po lewej lub prawej stronie albo przestronny kształt U.",
@@ -204,7 +204,7 @@ export const products = [
   },
   {
     name: "Kanapa skórzana",
-    imageUrl: "/images/narozna.jpg",
+    imageUrl: "/images/narozna.webp",
     categoryId: 1,
     description: "Luksusowa skóra naturalna, klasyczny design Chesterfield.",
     _filterTags: ["gabinet", "salon", "vip", "lobby"],
@@ -371,7 +371,7 @@ export const products = [
   // Шафи та Комоди (Категорія 3)
   {
     name: "Szafa 3-drzwiowa",
-    imageUrl: "/images/3-door-closet.jpg",
+    imageUrl: "/images/3-door-closet.webp",
     categoryId: 3,
     description:
       "Pojemna szafa z trzema skrzydłami do sypialni lub przedpokoju. Wnętrze z półkami, z drążkiem na ubrania albo z lustrem na froncie.",
@@ -478,7 +478,7 @@ export const products = [
   // Ліжка (Категорія 4)
   {
     name: "Łóżko małżeńskie",
-    imageUrl: "/images/bed-maried2.jpg",
+    imageUrl: "/images/bed-maried2.webp",
     categoryId: 4,
     description:
       "Tapicerowane łóżko z miękkim zagłówkiem do sypialni. Dostępne w rozmiarach 140x200, 160x200 i 180x200 cm.",
@@ -542,7 +542,7 @@ export const products = [
   },
   {
     name: "Łóżko piętrowe",
-    imageUrl: "/images/bunk-bed2.jpg",
+    imageUrl: "/images/bunk-bed2.webp",
     categoryId: 4,
     description:
       "Łóżko piętrowe z drabinką, które oszczędza miejsce w pokoju dziecięcym. Wersja 3-osobowa ma dodatkowe wysuwane spanie.",

@@ -66,18 +66,22 @@ export const TopBar: React.FC<Props> = ({ categories, className }) => {
                 : "w-0 overflow-hidden opacity-0",
             )}
           >
-            <Link href="/" className="flex items-center gap-4">
+            <Link
+              href="/"
+              aria-label="Next Furniture – strona główna"
+              className="flex items-center gap-4"
+            >
               <Image
                 src="/images/logo1.png"
-                alt="Logo"
+                alt=""
                 width={50}
                 height={50}
                 className="object-contain"
               />
               <div className="hidden flex-col min-[1720px]:flex">
-                <h1 className="whitespace-nowrap text-lg font-black uppercase leading-none text-black">
+                <p className="whitespace-nowrap text-lg font-black uppercase leading-none text-black">
                   Next Furniture
-                </h1>
+                </p>
                 <p className="mt-1 whitespace-nowrap text-[11px] font-medium leading-none text-gray-400">
                   wygodniej się nie da
                 </p>

@@ -65,7 +65,12 @@ export default async function CategoryPage({ params, searchParams }: Props) {
     <Container className="mt-10 pb-14">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Title text={category.name} size="lg" className="font-extrabold" />
+          <Title
+            text={category.name}
+            size="lg"
+            as="h1"
+            className="font-extrabold"
+          />
           <p className="mt-1 text-sm font-medium text-gray-400">
             {totalPages > 1
               ? `${firstShown}–${lastShown} z ${pluralizeProducts(totalItems)}`

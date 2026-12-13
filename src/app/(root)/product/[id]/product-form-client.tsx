@@ -10,6 +10,7 @@ export const ProductFormClient = ({ product }: { product: any }) => {
     <ProductForm
       product={product}
       showPurchaseTerms
+      titleAs="h1"
       onSubmit={() => {
         router.push("/");
       }}

@@ -7,9 +7,11 @@ interface Props {
   size?: TitleSize;
   className?: string;
   text: string;
+  /** Інший тег заголовка, ніж дає розмір (напр. h1 з розміром lg) */
+  as?: "h1" | "h2" | "h3" | "h4" | "h5";
 }
 
-export const Title: React.FC<Props> = ({ text, size = "sm", className }) => {
+export const Title: React.FC<Props> = ({ text, size = "sm", className, as }) => {
   const mapTagBySize = {
     xs: "h5",
     sm: "h4",
@@ -29,7 +31,7 @@ export const Title: React.FC<Props> = ({ text, size = "sm", className }) => {
   } as const;
 
   return React.createElement(
-    mapTagBySize[size],
+    as ?? mapTagBySize[size],
     { className: clsx(mapClassNameBySize[size], className) },
     text
   );

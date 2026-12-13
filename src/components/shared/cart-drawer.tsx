@@ -78,8 +78,8 @@ export const CartDrawer: React.FC<React.PropsWithChildren> = ({ children }) => {
           {!totalAmount && (
             <div className="mx-auto flex w-72 flex-col items-center justify-center">
               <Image
-                src="/images/pngwing.com (1).png"
-                alt="Empty cart"
+                src="/images/empty-cart.webp"
+                alt=""
                 width={120}
                 height={120}
               />

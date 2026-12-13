@@ -44,6 +44,8 @@ interface Props {
   colorImages?: ProductColorImage[];
   /** Умови доставки й повернення під кнопкою (на сторінці товару, не в модалці) */
   showPurchaseTerms?: boolean;
+  /** Тег назви товару: h1 на сторінці товару, h3 у модалці */
+  titleAs?: "h1" | "h3";
 }
 
 /** Чи світлий колір (щоб галочка на ньому була темною, а не білою). */
@@ -80,6 +82,7 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
   images,
   colorImages,
   showPurchaseTerms = false,
+  titleAs = "h3",
 }) => {
   const textDetails = description || "Komfort i styl na co dzień";
 
@@ -195,6 +198,7 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
             <Title
               text={name}
               size="md"
+              as={titleAs}
               className="mb-2 text-2xl font-extrabold text-gray-900"
             />
             <p className="text-sm leading-relaxed text-gray-500">
