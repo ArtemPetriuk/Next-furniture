@@ -75,6 +75,8 @@ model Product {
 model ProductColorImage {
   id        Int     @id @default(autoincrement())
   imageUrl  String
+  // Ракурси в цьому кольорі; якщо порожньо — показуються Product.images (основний колір)
+  images    String[] @default([])
 
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   productId Int

@@ -118,7 +118,7 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
   React.useEffect(() => {
     const urls = [
       ...(images ?? []),
-      ...(colorImages ?? []).map((ci) => ci.imageUrl),
+      ...(colorImages ?? []).flatMap((ci) => [ci.imageUrl, ...(ci.images ?? [])]),
     ];
     const preload = () => {
       urls.forEach((url) => {
