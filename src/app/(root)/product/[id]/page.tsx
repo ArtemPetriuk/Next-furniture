@@ -10,6 +10,8 @@ import { authOptions } from "../../../../lib/auth-options";
 import { ReviewList } from "@/components/shared/reviews/review-list";
 import { purchasersOf } from "@/lib/has-purchased-product";
 import { getProductMetadata, productJsonLd, serializeJsonLd } from "@/lib/seo";
+import { getSimilarProducts } from "@/lib/similar-products";
+import { ProductCard } from "@/components/shared/product-card";
 
 export const generateMetadata = ({ params }: { params: { id: string } }) =>
   getProductMetadata(params.id);
@@ -72,10 +74,26 @@ export default async function ProductPage({
 
   // Одним запитом: хто з авторів відгуків (і поточний юзер) справді купив товар
   const reviewerIds = product.reviews.map((r) => r.userId);
-  const buyers = await purchasersOf(
-    dbUserId === null ? reviewerIds : [...reviewerIds, dbUserId],
-    product.id,
-  );
+  const [buyers, similarProducts] = await Promise.all([
+    purchasersOf(
+      dbUserId === null ? reviewerIds : [...reviewerIds, dbUserId],
+      product.id,
+    ),
+    getSimilarProducts(product),
+  ]);
+
+  // Сердечка лише для показаних схожих товарів
+  const favoriteIds = new Set<number>();
+  if (dbUserId !== null && similarProducts.length > 0) {
+    const favorites = await prisma.favorite.findMany({
+      where: {
+        userId: dbUserId,
+        productId: { in: similarProducts.map((p) => p.id) },
+      },
+      select: { productId: true },
+    });
+    favorites.forEach((f) => favoriteIds.add(f.productId));
+  }
   const hasPurchased = dbUserId !== null && buyers.has(dbUserId);
   const reviews = product.reviews.map(({ userId, ...review }) => ({
     ...review,
@@ -139,6 +157,29 @@ export default async function ProductPage({
           )}
         </div>
       </div>
+
+      {similarProducts.length > 0 && (
+        <section className="mt-14" aria-labelledby="similar-products-title">
+          <h2
+            id="similar-products-title"
+            className="mb-6 text-2xl font-extrabold text-gray-800 sm:text-[26px]"
+          >
+            Podobne produkty
+          </h2>
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 lg:gap-8 xl:grid-cols-4">
+            {similarProducts.map((similar) => (
+              <ProductCard
+                key={similar.id}
+                id={similar.id}
+                name={similar.name}
+                imageUrl={similar.imageUrl}
+                price={similar.price}
+                isFavorite={favoriteIds.has(similar.id)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
     </Container>
   );
 }
