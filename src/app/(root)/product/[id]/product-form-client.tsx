@@ -1,19 +1,19 @@
 "use client";
 
 import { ProductForm } from "@/components/shared/product-form";
-import { useRouter } from "next/navigation";
+import { useCartDrawerStore } from "@/components/shared/store/cart-drawer";
 
 export const ProductFormClient = ({ product }: { product: any }) => {
-  const router = useRouter();
+  const openCart = useCartDrawerStore((s) => s.setOpen);
 
   return (
     <ProductForm
       product={product}
       showPurchaseTerms
       titleAs="h1"
-      onSubmit={() => {
-        router.push("/");
-      }}
+      showSuccessToast={false}
+      // Лишаємося на сторінці товару й показуємо кошик з доданим товаром
+      onSubmit={() => openCart(true)}
     />
   );
 };

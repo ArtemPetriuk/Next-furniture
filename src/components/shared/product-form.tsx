@@ -5,7 +5,6 @@ import toast from "react-hot-toast";
 import { ChooseFurnitureForm } from "./choose-furniture-form";
 import { ProductWithRelations } from "../../../@types/prisma";
 import { useCartStore } from "./store/cart";
-import { useRouter } from "next/navigation";
 
 interface Props {
   product: ProductWithRelations;
@@ -14,6 +13,8 @@ interface Props {
   showPurchaseTerms?: boolean;
   /** Тег назви товару (h1 на сторінці товару) */
   titleAs?: "h1" | "h3";
+  /** Тост «Dodano do koszyka»; не потрібен, якщо після додавання відкривається кошик */
+  showSuccessToast?: boolean;
 }
 
 export const ProductForm: React.FC<Props> = ({
@@ -21,10 +22,10 @@ export const ProductForm: React.FC<Props> = ({
   onSubmit: _onSubmit,
   showPurchaseTerms,
   titleAs,
+  showSuccessToast = true,
 }) => {
   const addCartItem = useCartStore((s) => s.addCartItem);
   const loading = useCartStore((s) => s.loading);
-  const router = useRouter();
 
   const firstItem = product.items[0];
 
@@ -57,7 +58,9 @@ export const ProductForm: React.FC<Props> = ({
         return;
       }
 
-      toast.success(product.name + " dodano do koszyka");
+      if (showSuccessToast) {
+        toast.success(`Dodano do koszyka: ${product.name}`);
+      }
 
       // Закриття модалки та навігацію вирішує батьківський компонент
       if (_onSubmit) {
