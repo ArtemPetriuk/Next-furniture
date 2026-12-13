@@ -109,6 +109,6 @@ export const getCartDetails = (data: any): ReturnProps => {
 
   return {
     items,
-    totalAmount: data.totalAmount,
+    totalAmount: data.totalAmount ?? 0,
   };
 };

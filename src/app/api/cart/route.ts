@@ -68,7 +68,7 @@ export async function GET(req: NextRequest) {
     }
 
     if (!currentCartId) {
-      return NextResponse.json({ items: [] });
+      return NextResponse.json({ items: [], totalAmount: 0 });
     }
 
     // 3. Отримуємо фінальний кошик
@@ -87,7 +87,7 @@ export async function GET(req: NextRequest) {
     });
 
     if (!finalCart) {
-      return NextResponse.json({ items: [] });
+      return NextResponse.json({ items: [], totalAmount: 0 });
     }
 
     // 4. Перерахунок суми

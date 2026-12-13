@@ -131,7 +131,7 @@ async function up() {
           categoryId: product.categoryId,
 
           // @ts-ignore (бо в типі products в constants.ts цього поля може ще не бути в типах TS)
-          description: product.description || "Brak opisu",
+          description: product.description ?? null,
 
           // options — рядок, передаємо як є
           options: product.options || undefined,

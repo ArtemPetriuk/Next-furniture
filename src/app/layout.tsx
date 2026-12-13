@@ -13,7 +13,7 @@ import {
 } from "@/lib/seo";
 
 const nunito = Nunito({
-  subsets: ["cyrillic"],
+  subsets: ["latin", "latin-ext"],
   variable: "--font-nunito",
   weight: ["400", "500", "600", "700", "800", "900"],
 });
