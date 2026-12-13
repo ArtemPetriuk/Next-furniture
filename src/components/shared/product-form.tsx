@@ -10,11 +10,14 @@ import { useRouter } from "next/navigation";
 interface Props {
   product: ProductWithRelations;
   onSubmit?: VoidFunction;
+  /** Показати умови доставки й повернення під кнопкою */
+  showPurchaseTerms?: boolean;
 }
 
 export const ProductForm: React.FC<Props> = ({
   product,
   onSubmit: _onSubmit,
+  showPurchaseTerms,
 }) => {
   const addCartItem = useCartStore((s) => s.addCartItem);
   const loading = useCartStore((s) => s.loading);
@@ -77,6 +80,7 @@ export const ProductForm: React.FC<Props> = ({
         colors={product.colors}
         images={product.images}
         colorImages={product.colorImages}
+        showPurchaseTerms={showPurchaseTerms}
       />
     );
   }

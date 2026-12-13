@@ -13,6 +13,7 @@ import { ProductImage } from "./product-image";
 import { Title } from "./title";
 import { Button } from "../ui";
 import { Additionallys } from "./additionally";
+import { PurchaseTerms } from "./purchase-terms";
 import {
   getVariantLabel,
   isItemInStock,
@@ -41,6 +42,8 @@ interface Props {
   images?: string[];
   /** Фото товару в конкретних кольорах. */
   colorImages?: ProductColorImage[];
+  /** Умови доставки й повернення під кнопкою (на сторінці товару, не в модалці) */
+  showPurchaseTerms?: boolean;
 }
 
 /** Чи світлий колір (щоб галочка на ньому була темною, а не білою). */
@@ -76,6 +79,7 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
   description,
   images,
   colorImages,
+  showPurchaseTerms = false,
 }) => {
   const textDetails = description || "Komfort i styl na co dzień";
 
@@ -164,7 +168,7 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
                       onClick={() => selectImage(url)}
                       className={cn(
                         // Біла рамка (ring-offset) є завжди; при виборі плавно з'являється фіолетове кільце.
-                        "h-12 w-12 overflow-hidden rounded-lg sm:h-14 sm:w-14 bg-white shadow-md ring-2 ring-offset-2 ring-offset-white transition-[box-shadow,opacity,transform] duration-200 ease-out focus-visible:outline-none active:scale-95",
+                        "h-12 w-12 overflow-hidden rounded-lg bg-white shadow-md ring-2 ring-offset-2 ring-offset-white transition-[box-shadow,opacity,transform] duration-200 ease-out focus-visible:outline-none active:scale-95 sm:h-14 sm:w-14",
                         isActive
                           ? "ring-violet-600"
                           : "opacity-80 ring-transparent hover:opacity-100 focus-visible:opacity-100",
@@ -424,6 +428,10 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
               </span>
             )}
           </Button>
+
+          {showPurchaseTerms && (
+            <PurchaseTerms itemsTotal={totalPrice} className="mt-3" />
+          )}
         </div>
       </div>
     </div>
