@@ -23,7 +23,7 @@ export const Filters: React.FC<Props> = ({ className }) => {
   const filters = useFilters();
   useQueryFilters(filters);
 
-  // --- 🔥 Локальні ціни ---
+  // Локальні ціни
   const [localPrices, setLocalPrices] = useState({
     priceFrom: filters.prices.priceFrom ?? 0,
     priceTo: filters.prices.priceTo ?? 5000,
@@ -131,12 +131,12 @@ export const Filters: React.FC<Props> = ({ className }) => {
         <Title text="Kategoria główna" size="xs" className="mb-3 font-bold" />
 
         <div className="flex flex-col gap-2">
-          {/* 🏠 DO DOMU */}
+          {/* Do domu */}
           <button
             onClick={() => {
               setMainCategory("dom");
               setCommercialType(null);
-              // 🔥 Очищаємо всі комерційні фільтри при переході додому
+              // Очищаємо всі комерційні фільтри при переході додому
               filters.clearOfficeZones();
               filters.clearCafeZones();
               filters.clearHotelZones();
@@ -154,11 +154,11 @@ export const Filters: React.FC<Props> = ({ className }) => {
             )}
           </button>
 
-          {/* 🏢 MEBLE KOMERCYJNE */}
+          {/* Meble komercyjne */}
           <button
             onClick={() => {
               setMainCategory("commercial");
-              // 🔥 Очищаємо домашні фільтри при переході в комерцію
+              // Очищаємо домашні фільтри при переході в комерцію
               filters.clearRooms();
             }}
             className={cn(
@@ -205,7 +205,7 @@ export const Filters: React.FC<Props> = ({ className }) => {
               <button
                 onClick={() => {
                   setCommercialType("biuro");
-                  // 🔥 Очищаємо інші категорії комерції
+                  // Очищаємо інші категорії комерції
                   filters.clearCafeZones();
                   filters.clearHotelZones();
                   filters.clearRooms(); // На всяк випадок
@@ -238,7 +238,7 @@ export const Filters: React.FC<Props> = ({ className }) => {
               <button
                 onClick={() => {
                   setCommercialType("kawiarnia");
-                  // 🔥 Очищаємо інші
+                  // Очищаємо інші
                   filters.clearOfficeZones();
                   filters.clearHotelZones();
                   filters.clearRooms();
@@ -271,7 +271,7 @@ export const Filters: React.FC<Props> = ({ className }) => {
               <button
                 onClick={() => {
                   setCommercialType("hotel");
-                  // 🔥 Очищаємо інші
+                  // Очищаємо інші
                   filters.clearOfficeZones();
                   filters.clearCafeZones();
                   filters.clearRooms();

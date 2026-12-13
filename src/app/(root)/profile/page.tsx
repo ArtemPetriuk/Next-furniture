@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
-import { getUserSession } from "@/lib/get-user-session"; // 👈 ОБОВ'ЯЗКОВО
+import { getUserSession } from "@/lib/get-user-session";
 import { OrderHistory } from "@/components/shared/order-history";
-import { ProfileForm } from "@/components/shared/profile-form";import prisma from "@prisma/prisma-client";
+import { ProfileForm } from "@/components/shared/profile-form";
+import prisma from "@prisma/prisma-client";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth-options";
 import { NO_INDEX } from "@/lib/seo";
@@ -16,7 +17,7 @@ export default async function ProfilePage() {
     return redirect("/");
   }
 
-  // ✅ POPRAWNE: Szukamy użytkownika po jego unikalnym emailu z Google
+  // Шукаємо користувача за email із сесії (він унікальний)
   const user = await prisma.user.findFirst({
     where: {
       email: session.user.email,

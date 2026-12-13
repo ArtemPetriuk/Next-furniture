@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react"; // 👈 Додав useEffect
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { LoginForm } from "../auth/login-form";
@@ -22,8 +22,7 @@ export const AuthModal: React.FC<Props> = ({ open, onClose }) => {
     setType(type === "login" ? "register" : "login");
   };
 
-  // 👇 ФІКС: Кожного разу, коли open стає true (модалка відкривається),
-  // ми примусово ставимо тип "login"
+  // Модалка завжди відкривається на формі входу
   useEffect(() => {
     if (open) {
       setType("login");
@@ -34,8 +33,6 @@ export const AuthModal: React.FC<Props> = ({ open, onClose }) => {
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="w-[450px] rounded-3xl bg-white p-10">
-        {" "}
-        {/* Додав закруглення для стилю */}
         {/* Показуємо форму залежно від типу */}
         {type === "forgot" ? (
           <ForgotPasswordForm

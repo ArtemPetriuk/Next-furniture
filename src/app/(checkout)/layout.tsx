@@ -15,9 +15,7 @@ export default function DashboardLayout({
 }) {
   return (
     <main className="flex min-h-screen flex-col bg-[#F4F1EE]">
-      {/* 👇 ЗМІНИ ТУТ: Додали shadow-sm, relative та z-10 */}
-      {/* shadow-sm = маленька тінь */}
-      {/* relative z-10 = піднімаємо блок вище, щоб тінь падала НА наступний елемент */}
+      {/* relative z-10: тінь шапки падає на контент під нею */}
       <div className="relative z-10 bg-[#F4F1EE] shadow-sm">
         {/* Header уже має власний Container */}
         <Header

@@ -1,6 +1,6 @@
 import React from "react";
-import { useForm } from "react-hook-form"; // Стара добра форма
-import { signIn } from "next-auth/react"; // 👈 Головна функція входу
+import { useForm } from "react-hook-form";
+import { signIn } from "next-auth/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

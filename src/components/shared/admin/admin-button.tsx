@@ -1,23 +1,19 @@
 import { getServerSession } from "next-auth/next";
 import prisma from "@prisma/prisma-client";
 import Link from "next/link";
-// 👇 Jeśli masz plik z konfiguracją NextAuth (np. authOptions), odkomentuj i popraw ścieżkę:
-// import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 
 export async function AdminButton() {
-  // 1. Pobieramy sesję (czasem wymaga przekazania authOptions)
+  // Кнопка видима лише адміністраторам
   const session = await getServerSession();
 
   if (!session?.user?.email) {
     return null;
   }
 
-  // 2. Szukamy użytkownika w bazie
   const user = await prisma.user.findFirst({
     where: { email: session.user.email },
   });
 
-  // 3. Sprawdzamy rolę (upewnij się, że używasz "ADMIN" wielkimi literami)
   if (!user || user.role !== "ADMIN") {
     return null;
   }

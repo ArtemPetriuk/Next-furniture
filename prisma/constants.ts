@@ -10,7 +10,7 @@ export const categories = [
 ];
 
 export const _additionally = [
-  // 🛋️ Sofy (categoryId: 1)
+  // Sofy (categoryId: 1)
   {
     name: "Wymiana obicia (skóra ekologiczna)",
     price: 1299, // PLN
@@ -32,7 +32,7 @@ export const _additionally = [
     imageUrl: "/images/podn.webp",
   },
 
-  // 🍽️ Stoły (categoryId: 2)
+  // Stoły (categoryId: 2)
   {
     name: "Powłoka antypoślizgowa premium",
     price: 299, // PLN
@@ -49,7 +49,7 @@ export const _additionally = [
     imageUrl: "/images/nakladka.webp",
   },
 
-  // 🚪 Szafy (categoryId: 3)
+  // Szafy (categoryId: 3)
   {
     name: "System oświetlenia LED (z czujnikiem ruchu)",
     price: 799, // PLN
@@ -61,7 +61,7 @@ export const _additionally = [
     imageUrl: "/images/wieszak.webp",
   },
 
-  // 🛏️ Łóżka (categoryId: 4)
+  // Łóżka (categoryId: 4)
   {
     name: "Stelaż ortopedyczny z regulacją",
     price: 999, // PLN
@@ -73,7 +73,7 @@ export const _additionally = [
     imageUrl: "/images/anty.webp",
   },
 
-  // 🌿 Meble ogrodowe (categoryId: 7)
+  // Meble ogrodowe (categoryId: 7)
   {
     name: "Pokrowiec wodoodporny (sezonowy)",
     price: 349, // PLN
@@ -85,7 +85,7 @@ export const _additionally = [
     imageUrl: "/images/ogorod.webp",
   },
 
-  // 🔧 Usługi
+  // Usługi
   {
     name: "Profesjonalny montaż u klienta",
     price: 399, // PLN
@@ -141,7 +141,7 @@ export const filterOptions = [
 ];
 
 export const products = [
-  // 🛋️ Дивани та крісла (Категорія 1)
+  // Дивани та крісла (Категорія 1)
   {
     name: "Kanapa Milano",
     imageUrl: "/images/milano.webp",
@@ -250,7 +250,7 @@ export const products = [
     ],
   },
 
-  // 🍽️ Столи (Категорія 2)
+  // Столи (Категорія 2)
   {
     name: "Stół jadalniany Drewno",
     imageUrl: "/images/table dining.webp",
@@ -357,7 +357,7 @@ export const products = [
     ],
   },
 
-  // 🚪 Шафи та Комоди (Категорія 3)
+  // Шафи та Комоди (Категорія 3)
   {
     name: "Szafa 3-drzwiowa",
     imageUrl: "/images/3-door-closet.jpg",
@@ -456,7 +456,7 @@ export const products = [
     ],
   },
 
-  // 🛏️ Ліжка (Категорія 4)
+  // Ліжка (Категорія 4)
   {
     name: "Łóżko małżeńskie",
     imageUrl: "/images/bed-maried2.jpg",
@@ -532,7 +532,7 @@ export const products = [
     ],
   },
 
-  // 🪑 Стільці та Крісла (Категорія 5)
+  // Стільці та Крісла (Категорія 5)
   {
     name: "Krzesło biurowe",
     imageUrl: "/images/office-chaire.webp",
@@ -619,7 +619,7 @@ export const products = [
     ],
   },
 
-  // 📚 Полиці (Категорія 6)
+  // Полиці (Категорія 6)
   {
     name: "Regał książkowy",
     imageUrl: "/images/tableBook.webp",
@@ -687,7 +687,7 @@ export const products = [
     ],
   },
 
-  // 🌿 Садові меблі (Категорія 7)
+  // Садові меблі (Категорія 7)
   {
     name: "Ławka ogrodowa", // З першої бази
     imageUrl: "/images/garden-table.webp",
@@ -756,7 +756,7 @@ export const products = [
     ],
   },
 
-  // 🛁 МЕБЛІ ДЛЯ ВАННОЇ (Категорія 8)
+  // МЕБЛІ ДЛЯ ВАННОЇ (Категорія 8)
   {
     name: "Szafka pod umywalkę",
     imageUrl: "/images/szafka-umywalka.webp",

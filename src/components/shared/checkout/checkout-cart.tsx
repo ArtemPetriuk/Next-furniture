@@ -3,8 +3,8 @@ import { Minus, Plus, X, Info } from "lucide-react";
 import { CheckoutItemSkeleton } from "./checkout-item-skeleton";
 import { CartStateItem } from "@/lib/get-cart-details";
 import { cn } from "@/lib/utils";
-import { getCartItemDetails } from "@/lib/get-cart-items-details"; // 👈 1. Імпорт функції
-import { Additionally } from "@prisma/client"; // 👈 2. Імпорт типу
+import { getCartItemDetails } from "@/lib/get-cart-items-details";
+import { Additionally } from "@prisma/client";
 import { MONTAGE_PRICE } from "@/lib/order-summary";
 
 interface Props {
@@ -50,8 +50,7 @@ export const CheckoutCart: React.FC<Props> = ({
           const singleItemPrice = item.productItem.price + optionsPrice;
           const totalLinePrice = singleItemPrice * item.quantity;
 
-          // 👇 3. ГЕНЕРУЄМО ОПИС (Варіант + Додатки)
-          // Використовуємо ту саму функцію, що і в CartDrawer!
+          // Опис рядка (варіант + додатки), як у CartDrawer
           const details = getCartItemDetails(
             item.additionally as Additionally[],
             item.productItem.options,
@@ -82,7 +81,6 @@ export const CheckoutCart: React.FC<Props> = ({
                     {item.productItem?.product?.name}
                   </h3>
 
-                  {/* 👇 4. ВИВОДИМО ЦЕЙ РЯДОК */}
                   {/* Якщо є деталі (варіант або додатки), показуємо їх */}
                   {details && (
                     <p className="mt-1 text-sm text-gray-500">{details}</p>

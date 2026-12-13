@@ -12,7 +12,7 @@ interface Props {
 }
 
 export const CartButton: React.FC<Props> = ({ className }) => {
-  // 👇 ВИПРАВЛЕННЯ: Дістаємо кожну властивість окремо
+  // Окремі селектори, щоб кнопка не перемальовувалась від інших змін стору
   const totalAmount = useCartStore((state) => state.totalAmount);
   const items = useCartStore((state) => state.items);
   const loading = useCartStore((state) => state.loading);
