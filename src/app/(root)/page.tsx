@@ -74,8 +74,6 @@ function catalogInsert(
           href="/category/7"
           cta="Zobacz meble ogrodowe"
           image="/images/garden-set.webp"
-          // У правому нижньому куті фото — водяний знак генератора
-          imageClassName="origin-top-left scale-110"
           imageAlt="Białe metalowe krzesła i stolik w ogrodzie pod girlandą świateł"
         />
       );
