@@ -1,10 +1,8 @@
 import React from "react";
 import Link from "next/link";
 import { Title } from "./title";
-import { Button } from "../ui";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-// 👇 1. Importujemy nasz nowy przycisk
 import { FavoriteButton } from "./favorite-button";
 
 interface Props {
@@ -47,8 +45,12 @@ export const ProductCard: React.FC<Props> = ({
           className="absolute right-4 top-4 z-20 sm:right-7 sm:top-7" // Z-20 gwarantuje, że jest nad zdjęciem i linkiem
         />
 
-        {/* 👇 LINK DO PRODUKTU (Kliknięcie w kartę, ale nie w serduszko) */}
-        <Link href={`/product/${id}`}>
+        {/* Уся картка веде на сторінку товару: посилання «розтягнуте»
+            на картку через ::after, а «Dodaj» і серце лежать поверх нього */}
+        <Link
+          href={`/product/${id}`}
+          className="block rounded-xl after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary sm:after:rounded-3xl"
+        >
           {/* Blok zdjęcia */}
           <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-[#F5F5F7] sm:aspect-auto sm:h-[260px] sm:rounded-2xl">
             <img
@@ -58,7 +60,6 @@ export const ProductCard: React.FC<Props> = ({
             />
           </div>
 
-          {/* Informacje o towarze */}
           <div className="pt-3 sm:pt-4">
             <Title
               text={name}
@@ -69,27 +70,29 @@ export const ProductCard: React.FC<Props> = ({
             <p className="hidden h-[40px] text-sm leading-tight text-gray-400 sm:line-clamp-2">
               {description || "Komfort i styl na co dzień."}
             </p>
-
-            <div className="mt-2 flex items-center justify-between gap-2 sm:mt-5">
-              <span className="whitespace-nowrap text-lg font-bold text-gray-900 sm:text-[22px]">
-                {price}{" "}
-                <span className="text-sm font-normal text-gray-500">zł</span>
-              </span>
-              <Button
-                variant="secondary"
-                className={cn(
-                  "h-9 w-9 shrink-0 rounded-xl p-0 font-bold transition-colors duration-300 sm:h-10 sm:w-auto sm:px-4",
-                  "bg-violet-50 text-violet-600",
-                  "group-hover:bg-violet-600 group-hover:text-white",
-                )}
-                aria-label="Dodaj"
-              >
-                <Plus size={20} className="sm:mr-1" />
-                <span className="hidden sm:inline">Dodaj</span>
-              </Button>
-            </div>
           </div>
         </Link>
+
+        <div className="mt-2 flex items-center justify-between gap-2 sm:mt-5">
+          <span className="whitespace-nowrap text-lg font-bold text-gray-900 sm:text-[22px]">
+            {price}{" "}
+            <span className="text-sm font-normal text-gray-500">zł</span>
+          </span>
+          {/* Швидке додавання: вибір варіанта у вікні поверх списку */}
+          <Link
+            href={`/product/${id}/wybierz`}
+            scroll={false}
+            aria-label={`Dodaj do koszyka: ${name}`}
+            className={cn(
+              "relative z-10 inline-flex h-9 w-9 shrink-0 items-center justify-center whitespace-nowrap rounded-xl p-0 text-sm font-bold transition-colors duration-300 active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:h-10 sm:w-auto sm:px-4",
+              "bg-violet-50 text-violet-600",
+              "hover:bg-violet-600 hover:text-white group-hover:bg-violet-600 group-hover:text-white",
+            )}
+          >
+            <Plus size={20} className="sm:mr-1" />
+            <span className="hidden sm:inline">Dodaj</span>
+          </Link>
+        </div>
       </div>
     </div>
   );
