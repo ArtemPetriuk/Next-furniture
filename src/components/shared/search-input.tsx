@@ -55,6 +55,9 @@ export const SearchInput: React.FC<Props> = ({
 
   useDebounce(
     async () => {
+      // Підказки для порожнього поля — лише коли в нього зайшли. Інакше кожна
+      // сторінка при завантаженні тягнула 5 товарів з фото для прихованого списку.
+      if (!searchQuery.trim() && !focused) return;
       try {
         const response = await Api.products.search(searchQuery);
         setProducts(response);
@@ -63,7 +66,7 @@ export const SearchInput: React.FC<Props> = ({
       }
     },
     250,
-    [searchQuery],
+    [searchQuery, focused],
   );
 
   const onClickItem = () => {

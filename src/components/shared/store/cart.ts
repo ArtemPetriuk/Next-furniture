@@ -36,6 +36,10 @@ const getClientErrorMessage = (error: unknown): string | null => {
     : null;
 };
 
+// Кошик читають кілька компонентів одразу (кнопки кошика, шухляда, чат), і кожен
+// просить його при монтуванні. Поки один запит у дорозі, інші чекають на нього.
+let cartRequest: Promise<void> | null = null;
+
 export const useCartStore = create<CartState>((set, get) => ({
   items: [],
   error: false,
@@ -43,17 +47,24 @@ export const useCartStore = create<CartState>((set, get) => ({
   loading: true,
   totalAmount: 0,
 
-  fetchCartItems: async () => {
-    try {
-      set({ loading: true, error: false, errorMessage: null });
-      const data = await Api.cart.getCart();
-      set(getCartDetails(data));
-    } catch (error) {
-      console.error(error);
-      set({ error: true, errorMessage: getClientErrorMessage(error) });
-    } finally {
-      set({ loading: false });
-    }
+  fetchCartItems: () => {
+    if (cartRequest) return cartRequest;
+
+    cartRequest = (async () => {
+      try {
+        set({ loading: true, error: false, errorMessage: null });
+        const data = await Api.cart.getCart();
+        set(getCartDetails(data));
+      } catch (error) {
+        console.error(error);
+        set({ error: true, errorMessage: getClientErrorMessage(error) });
+      } finally {
+        set({ loading: false });
+        cartRequest = null;
+      }
+    })();
+
+    return cartRequest;
   },
 
   removeCartItem: async (id: number) => {
