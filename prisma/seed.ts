@@ -116,6 +116,11 @@ async function up() {
     9: [], // Fotele
   };
 
+  // Додатки окремих товарів (поверх тих, що дає категорія)
+  const productAdditionallyMap: Record<string, number[]> = {
+    "Pufa tapicerowana ze schowkiem": [16], // Obicie ze skóry ekologicznej
+  };
+
   // 5. ПРОДУКТИ
   const createdProducts = await Promise.all(
     products.map(async (product) => {
@@ -127,7 +132,10 @@ async function up() {
         .filter((f) => tags.includes(f.value))
         .map((f) => ({ id: f.id }));
 
-      const additionallyIds = categoryAdditionallyMap[categoryId] || [];
+      const additionallyIds = [
+        ...(categoryAdditionallyMap[categoryId] || []),
+        ...(productAdditionallyMap[product.name] || []),
+      ];
 
       const productColors = product.colors || [];
 

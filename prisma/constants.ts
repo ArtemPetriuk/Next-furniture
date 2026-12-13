@@ -97,6 +97,13 @@ export const _additionally = [
     price: 599, // PLN
     imageUrl: "/images/garantija.webp",
   },
+
+  // Pufa (id 16): оббивка кришки шкірою; 3D-модель показує її з анімацією
+  {
+    name: "Obicie ze skóry ekologicznej",
+    price: 149, // PLN
+    imageUrl: "/images/szkora.webp",
+  },
 ].map((obj, index) => ({ id: index + 1, ...obj }));
 
 export const filterOptions = [
