@@ -10,13 +10,14 @@ import {
 
 const prisma = new PrismaClient();
 
-// Пароль адміністратора не зберігаємо в репозиторії: беремо з SEED_ADMIN_PASSWORD
-// (у .env), а якщо його немає — генеруємо випадковий і показуємо в консолі.
-const getAdminPassword = () => {
-  const fromEnv = process.env.SEED_ADMIN_PASSWORD?.trim();
+// Паролі тестових акаунтів не зберігаємо в репозиторії: беремо з .env
+// (SEED_ADMIN_PASSWORD, SEED_USER_PASSWORD), а якщо змінної немає —
+// генеруємо випадковий пароль і показуємо в консолі.
+const getSeedPassword = (envName: string, email: string) => {
+  const fromEnv = process.env[envName]?.trim();
   if (fromEnv) return fromEnv;
   const generated = randomBytes(12).toString("base64url");
-  console.log(`SEED_ADMIN_PASSWORD не задано, пароль admin@test.gmail: ${generated}`);
+  console.log(`${envName} не задано, пароль ${email}: ${generated}`);
   return generated;
 };
 
@@ -65,14 +66,20 @@ async function up() {
       {
         fullName: "User Test",
         email: "user@test.gmail",
-        password: hashSync("111111", 10),
+        password: hashSync(
+          getSeedPassword("SEED_USER_PASSWORD", "user@test.gmail"),
+          10,
+        ),
         verified: new Date(),
         role: "USER",
       },
       {
         fullName: "Admin Admin",
         email: "admin@test.gmail",
-        password: hashSync(getAdminPassword(), 10),
+        password: hashSync(
+          getSeedPassword("SEED_ADMIN_PASSWORD", "admin@test.gmail"),
+          10,
+        ),
         verified: new Date(),
         role: "ADMIN",
       },
