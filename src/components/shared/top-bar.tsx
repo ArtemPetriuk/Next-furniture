@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Categories } from "./categories";
 import { SortPopup } from "./sort-popup";
 import { CartButton } from "./cart-button";
@@ -12,7 +12,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { SearchInput } from "./search-input";
 import { useSession } from "next-auth/react";
-import { Heart } from "lucide-react";
+import { Heart, Search } from "lucide-react";
 
 interface Props {
   categories: Category[];
@@ -22,6 +22,9 @@ interface Props {
 export const TopBar: React.FC<Props> = ({ categories, className }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [openAuthModal, setOpenAuthModal] = useState(false);
+  // У закріпленій панелі пошук — іконка, що розгортається на місці категорій
+  const [searchOpen, setSearchOpen] = useState(false);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
   const { data: session } = useSession();
 
   useEffect(() => {
@@ -54,12 +57,12 @@ export const TopBar: React.FC<Props> = ({ categories, className }) => {
         )}
       >
         {/* ЛІВА ЧАСТИНА: Логотип + Категорії */}
-        <div className="flex flex-1 items-center overflow-hidden">
+        <div className="flex min-w-0 flex-1 items-center">
           <div
             className={cn(
               "hidden items-center transition-all duration-300 lg:flex",
               isScrolled
-                ? "opacity-150 mr-8 w-auto flex-shrink-0"
+                ? "mr-5 w-auto flex-shrink-0 opacity-100"
                 : "w-0 overflow-hidden opacity-0",
             )}
           >
@@ -71,7 +74,7 @@ export const TopBar: React.FC<Props> = ({ categories, className }) => {
                 height={50}
                 className="object-contain"
               />
-              <div className="flex flex-col">
+              <div className="hidden flex-col min-[1720px]:flex">
                 <h1 className="whitespace-nowrap text-lg font-black uppercase leading-none text-black">
                   Next Furniture
                 </h1>
@@ -82,33 +85,36 @@ export const TopBar: React.FC<Props> = ({ categories, className }) => {
             </Link>
           </div>
 
-          {/* На телефоні категорії гортаються вбік */}
-          <div className="no-scrollbar min-w-0 flex-1 overflow-x-auto">
-            <Categories items={categories} />
-          </div>
+          {/* Категорії гортаються вбік, якщо не влазять; на їхньому місці
+              розгортається пошук */}
+          {searchOpen && isScrolled ? (
+            <SearchInput
+              autoFocus
+              onClose={closeSearch}
+              className="hidden h-11 min-w-0 max-w-xl bg-gray-100 lg:flex"
+            />
+          ) : (
+            <Categories items={categories} className="flex-1" />
+          )}
         </div>
 
         {/* ПРАВА ЧАСТИНА */}
         <div className="ml-auto flex flex-shrink-0 items-center gap-2 bg-white pl-3 lg:gap-4 lg:pl-5">
-          {/* Пошук */}
-          <div
-            className={cn(
-              "hidden overflow-hidden transition-all duration-300 ease-in-out lg:block",
-              isScrolled
-                ? "mr-2 w-64 overflow-visible opacity-100"
-                : "w-0 overflow-hidden opacity-0",
-            )}
-          >
-            <SearchInput className="h-11 bg-gray-100" />
-          </div>
+          {/* Пошук (лише в закріпленій панелі; згори сторінки є свій у хедері) */}
+          {isScrolled && !searchOpen && (
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Szukaj produktów"
+              className="hidden h-11 w-11 items-center justify-center rounded-2xl bg-gray-50 text-gray-600 transition-colors hover:bg-violet-50 hover:text-primary lg:flex"
+            >
+              <Search size={20} />
+            </button>
+          )}
 
           {/* Сортування */}
           <div className="origin-right scale-95 transition-transform hover:scale-100">
-            <SortPopup
-              className={cn(
-                isScrolled && "gap-1 px-3 [&>b:first-of-type]:hidden",
-              )}
-            />
+            <SortPopup compact={isScrolled} />
           </div>
 
           {/* Кнопки */}
@@ -130,10 +136,13 @@ export const TopBar: React.FC<Props> = ({ categories, className }) => {
             </Link>
 
             {!session ? (
-              <ProfileButton onClickSignIn={() => setOpenAuthModal(true)} />
+              <ProfileButton
+                compact
+                onClickSignIn={() => setOpenAuthModal(true)}
+              />
             ) : (
               <Link href="/profile">
-                <ProfileButton />
+                <ProfileButton compact />
               </Link>
             )}
             <CartButton />

@@ -10,48 +10,104 @@ interface Props {
   className?: string;
 }
 
+const HEADER_OFFSET = 120;
+
+/**
+ * Вкладки категорій. Якщо всі не влазять, рядок гортається вбік:
+ * краї плавно гаснуть, а активна вкладка сама під'їжджає в поле зору.
+ */
 export const Categories: React.FC<Props> = ({ items, className }) => {
   const categoryActiveId = useCategoryStore((state) => state.activeId);
+  const scrollerRef = React.useRef<HTMLDivElement>(null);
+  const [fade, setFade] = React.useState({ left: false, right: false });
+
+  const updateFade = React.useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const left = el.scrollLeft > 1;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setFade((prev) =>
+      prev.left === left && prev.right === right ? prev : { left, right },
+    );
+  }, []);
+
+  React.useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    updateFade();
+    const observer = new ResizeObserver(updateFade);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    return () => observer.disconnect();
+  }, [updateFade, items.length]);
+
+  // Тримаємо активну вкладку видимою. Гортаємо лише сам рядок (scrollTo),
+  // а не scrollIntoView, щоб не перервати плавну прокрутку сторінки.
+  React.useEffect(() => {
+    const el = scrollerRef.current;
+    const tab = el?.querySelector<HTMLElement>(
+      `[data-category-id="${categoryActiveId}"]`,
+    );
+    if (!el || !tab) return;
+
+    const margin = 32;
+    const tabLeft = tab.offsetLeft;
+    const tabRight = tabLeft + tab.offsetWidth;
+    if (tabLeft - margin < el.scrollLeft) {
+      el.scrollTo({ left: tabLeft - margin, behavior: "smooth" });
+    } else if (tabRight + margin > el.scrollLeft + el.clientWidth) {
+      el.scrollTo({ left: tabRight + margin - el.clientWidth, behavior: "smooth" });
+    }
+  }, [categoryActiveId]);
+
+  const mask =
+    fade.left && fade.right
+      ? "[mask-image:linear-gradient(to_right,transparent,black_40px,black_calc(100%-40px),transparent)]"
+      : fade.right
+        ? "[mask-image:linear-gradient(to_right,black_calc(100%-40px),transparent)]"
+        : fade.left
+          ? "[mask-image:linear-gradient(to_right,transparent,black_40px)]"
+          : "";
 
   return (
     <div
-      className={cn("inline-flex gap-1 rounded-2xl bg-gray-50 p-1", className)}
+      ref={scrollerRef}
+      onScroll={updateFade}
+      className={cn("no-scrollbar min-w-0 overflow-x-auto", mask, className)}
     >
-      {items.slice(0, 7).map(({ name, id }, index) => (
-        <a
-          key={index}
-          className={cn(
-            "flex h-11 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-2xl px-4 font-bold transition-all sm:px-5", // додав cursor-pointer
-            categoryActiveId === id &&
-              "bg-primary text-white shadow-md shadow-primary/25", // виправил опечатку shawod -> shadow
-          )}
-          href={`/#${name}`} // Залишаємо для SEO та відображення посилання
-          onClick={(e) => {
-            // 🔥 ГОЛОВНЕ ВИПРАВЛЕННЯ:
-            e.preventDefault(); // 1. Забороняємо стандартний перехід (щоб не було перезагрузки)
-
-            const element = document.getElementById(name); // 2. Шукаємо секцію за назвою
-
-            if (element) {
-              // 3. Робимо плавний скрол з відступом для хедера
-              const headerOffset = 120; // Відступ зверху (підлаштуй під висоту свого хедера)
-              const elementPosition = element.getBoundingClientRect().top;
-              const offsetPosition =
-                elementPosition + window.scrollY - headerOffset;
-
+      <nav
+        aria-label="Kategorie"
+        className="inline-flex gap-1 rounded-2xl bg-gray-50 p-1"
+      >
+        {items.map(({ name, id }) => (
+          <a
+            key={id}
+            data-category-id={id}
+            aria-current={categoryActiveId === id ? "true" : undefined}
+            className={cn(
+              "flex h-11 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-2xl px-4 font-bold transition-all sm:px-5 lg:px-4",
+              categoryActiveId === id &&
+                "bg-primary text-white shadow-md shadow-primary/25",
+            )}
+            href={`/#${name}`}
+            onClick={(e) => {
+              // На головній — плавно до секції; без перезавантаження
+              const section = document.getElementById(name);
+              if (!section) return;
+              e.preventDefault();
               window.scrollTo({
-                top: offsetPosition,
+                top:
+                  section.getBoundingClientRect().top +
+                  window.scrollY -
+                  HEADER_OFFSET,
                 behavior: "smooth",
               });
-            }
-          }}
-        >
-          <button type="button" className="pointer-events-none">
+            }}
+          >
             {name}
-          </button>
-          {/* pointer-events-none щоб клік точно падав на <a> */}
-        </a>
-      ))}
+          </a>
+        ))}
+      </nav>
     </div>
   );
 };
