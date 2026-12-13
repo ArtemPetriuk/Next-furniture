@@ -12,7 +12,8 @@
     "prisma:seed": "prisma db seed",
     "seed:reviews": "ts-node -O \"{\\\"module\\\":\\\"CommonJS\\\"}\" prisma/seed-reviews.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
   },
   "prisma": {
     "seed": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts"
@@ -63,6 +64,7 @@
     "zustand": "^5.0.9"
   },
   "devDependencies": {
+    "@playwright/test": "1.65",
     "@types/node": "^20",
     "@types/nodemailer": "^7.0.12",
     "@types/qs": "^6.14.0",

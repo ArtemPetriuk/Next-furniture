@@ -88,6 +88,7 @@ Czat (CopilotKit + OpenAI GPT-4o) pomaga w zakupach poleceniami w języku natura
 | Formularze i walidacja | React Hook Form, Zod (te same schematy w przeglądarce i na serwerze) |
 | UI | Tailwind CSS, shadcn/ui (Radix UI), lucide-react |
 | E-mail | Nodemailer (Gmail SMTP), szablony w React; Resend jako kanał zapasowy |
+| Testy | Vitest (testy jednostkowe), Playwright (testy E2E) |
 | Hosting | Vercel |
 
 ## Struktura projektu
@@ -108,6 +109,8 @@ src/
     email/             szablony e-maili
     ui/                komponenty bazowe shadcn/ui
   lib/                 logika: ceny, dostawa, stan magazynu, statusy zamówień, SEO, e-mail
+    __tests__/         testy jednostkowe logiki
+e2e/                   testy E2E (Playwright)
 ```
 
 ## Uruchomienie lokalne
@@ -158,9 +161,30 @@ Do płatności użyj testowej karty `4242 4242 4242 4242`, dowolnej przyszłej d
 | `npm run build` | `prisma generate` + build produkcyjny (z kontrolą TypeScript i ESLint) |
 | `npm run start` | uruchomienie zbudowanej aplikacji |
 | `npm run lint` | ESLint |
+| `npm test` | testy jednostkowe (Vitest) |
+| `npm run test:e2e` | testy E2E (Playwright); uruchamia `npm run dev`, jeśli serwer nie działa |
 | `npm run prisma:seed` | dane startowe (usuwa istniejące dane) |
 | `npm run seed:reviews` | przykładowe opinie |
 | `npm run prisma:studio` | podgląd bazy w przeglądarce |
+
+## Testy
+
+**Jednostkowe** (`npm test`, ok. 2 s): 69 testów czystej logiki, od której zależą pieniądze i stan magazynu:
+
+- ceny dostawy i próg darmowej dostawy (liczony od wartości mebli, bez montażu);
+- zapis zamówienia i odczyt starych zamówień (montaż i korekty odtworzone z różnicy kwot);
+- zwroty: 14 dni od doręczenia, zwrot kosztów dostawy tylko przy zwrocie całości i najwyżej do ceny kuriera, bez montażu, bez podwójnego zwrotu tych samych sztuk;
+- kontrola stanów magazynowych w koszyku i zamówieniu;
+- paginacja, parsowanie adresów URL, sortowanie po cenie, zasady haseł.
+
+**E2E** (`npm run test:e2e`, ok. 3 min): scenariusze klienta w Chromium, na komputerze (1440 px) i na telefonie (Pixel 7):
+
+- strona główna → karta produktu (nagłówek, okruszki, przycisk zakupu);
+- wyszukiwarka: wyniki i pusty stan; strona 404;
+- dodanie do koszyka: klient zostaje na stronie produktu, otwiera się koszyk, produkt można usunąć;
+- checkout: koszt dostawy zmienia się zgodnie z wybraną metodą (kurier, wniesienie, odbiór osobisty).
+
+Testy E2E nie składają zamówień, a koszyk gościa usuwają po sobie. Inny adres serwera: `E2E_BASE_URL=https://… npm run test:e2e`. Pierwsze uruchomienie wymaga przeglądarki: `npx playwright install chromium`.
 
 ## Autor
 
