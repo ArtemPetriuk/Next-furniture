@@ -6,5 +6,5 @@ interface Props {
 }
 
 export const CartItemDetailsPrice: React.FC<Props> = ({ value, className }) => {
-  return <h2 className={cn("font-bold", className)}>{value} Zl</h2>;
+  return <span className={cn("font-bold", className)}>{value} zł</span>;
 };

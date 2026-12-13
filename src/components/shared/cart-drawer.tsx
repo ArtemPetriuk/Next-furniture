@@ -23,12 +23,20 @@ import { getCartItemDetails } from "@/lib/get-cart-items-details";
 import { Additionally } from "@prisma/client";
 import toast from "react-hot-toast";
 import { useCartStore } from "./store/cart";
+import { pluralizeProducts } from "@/lib/order-summary";
 
 interface Props {
-  className?: string;
+  /** Кнопка, що відкриває кошик; без неї шторкою керують open/onOpenChange */
+  children?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
-export const CartDrawer: React.FC<React.PropsWithChildren> = ({ children }) => {
+export const CartDrawer: React.FC<Props> = ({
+  children,
+  open,
+  onOpenChange,
+}) => {
   const {
     totalAmount,
     updateItemQuantity,
@@ -37,10 +45,6 @@ export const CartDrawer: React.FC<React.PropsWithChildren> = ({ children }) => {
     addCartItem,
   } = useCart();
   const [redirecting, setRedirecting] = React.useState(false);
-
-  // React.useEffect(() => {
-
-  // }, []);
 
   const onClickCountButton = async (
     id: number,
@@ -57,8 +61,8 @@ export const CartDrawer: React.FC<React.PropsWithChildren> = ({ children }) => {
   };
 
   return (
-    <Sheet>
-      <SheetTrigger asChild>{children}</SheetTrigger>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      {children && <SheetTrigger asChild>{children}</SheetTrigger>}
       <SheetContent className="flex w-full flex-col justify-between bg-[#F4F1EE] pb-0 sm:w-3/4">
         <div
           className={cn(
@@ -69,8 +73,10 @@ export const CartDrawer: React.FC<React.PropsWithChildren> = ({ children }) => {
           {totalAmount > 0 && (
             <SheetHeader>
               <SheetTitle>
-                w koszyku{" "}
-                <span className="font-bold">{items.length} towaru</span>
+                W koszyku:{" "}
+                <span className="font-bold">
+                  {pluralizeProducts(items.length)}
+                </span>
               </SheetTitle>
             </SheetHeader>
           )}
@@ -137,7 +143,7 @@ export const CartDrawer: React.FC<React.PropsWithChildren> = ({ children }) => {
                       <div className="relative -top-1 mx-2 flex-1 border-b border-dashed border-b-neutral-200" />
                     </span>
 
-                    <span className="text-lg font-bold">{totalAmount} Zł</span>
+                    <span className="text-lg font-bold">{totalAmount} zł</span>
                   </div>
 
                   <Link href="/checkout">

@@ -1,4 +1,5 @@
 import { AdminButton } from "@/components/shared/admin/admin-button";
+import { GlobalCartDrawer } from "@/components/shared/global-cart-drawer";
 import { Header } from "@/components/shared/header";
 import { MobileCartButton } from "@/components/shared/mobile-cart-button";
 import { MobileStickyBar } from "@/components/shared/mobile-sticky-bar";
@@ -16,6 +17,7 @@ export default function HomeLayout({
       {children}
       <MobileStickyBar />
       <MobileCartButton />
+      <GlobalCartDrawer />
       <AdminButton />
       {modal}
     </main>

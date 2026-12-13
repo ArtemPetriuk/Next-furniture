@@ -780,7 +780,7 @@ The handler validates everything; if it returns "ERROR", fix the IDs or ask the 
         .filter(Boolean)
         .join(", ");
 
-      toast.success(`${label} dodano do koszyka 🛒`);
+      toast.success(`Dodano do koszyka: ${label} 🛒`);
 
       return {
         status: "SUCCESS",
