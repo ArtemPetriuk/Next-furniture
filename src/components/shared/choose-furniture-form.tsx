@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import dynamic from "next/dynamic";
 import Image, { getImageProps } from "next/image";
 import { canOptimizeImage } from "@/lib/image-src";
 import {
@@ -9,7 +10,7 @@ import {
   ProductColorImage,
   ProductItem,
 } from "@prisma/client";
-import { Check, PackageX } from "lucide-react";
+import { Check, Loader2, PackageX, Rotate3d } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PRODUCT_IMAGE_SIZES, ProductImage } from "./product-image";
 import { Title } from "./title";
@@ -21,6 +22,25 @@ import {
   isItemInStock,
   useFurnitureOptions,
 } from "../hooks/use-furniture-option";
+import {
+  getAddonFeature,
+  getProduct3dModel,
+  Model3dFeature,
+} from "./product-3d/registry";
+
+/** three.js завантажується лише тоді, коли покупець відкриває 3D. */
+const ProductViewer3D = dynamic(
+  () => import("./product-3d/product-viewer-3d"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full w-full items-center justify-center gap-2 bg-[#f3f0eb] text-sm text-gray-500">
+        <Loader2 size={18} className="animate-spin" />
+        Ładowanie modelu 3D…
+      </div>
+    ),
+  },
+);
 
 /** Від скількох штук показуємо попередження «Ostatnie N szt.». */
 const LOW_STOCK_THRESHOLD = 3;
@@ -112,6 +132,25 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
     colorImages,
   });
 
+  const model3d = getProduct3dModel(id);
+  const [show3d, setShow3d] = React.useState(false);
+  // Вибрані додатки, які 3D-модель показує з анімацією (шкіра, подушки…)
+  const features3d = additionally
+    .filter((a) => selectedAdditionally.has(a.id))
+    .map((a) => getAddonFeature(model3d, a.name))
+    .filter((f): f is Model3dFeature => !!f);
+  // Вибрали такий додаток → одразу показуємо 3D, щоб було видно анімацію
+  const handleAdditionally = (item: Additionally) => {
+    if (!selectedAdditionally.has(item.id) && getAddonFeature(model3d, item.name)) {
+      setShow3d(true);
+    }
+    toggleAdditionally(item.id);
+  };
+  const showPhoto = (url: string) => {
+    setShow3d(false);
+    selectImage(url);
+  };
+
   // Підвантажуємо фото кольорів і ракурсів заздалегідь, щоб перемикання було миттєвим.
   // Ті самі адреси й розміри, що й у ProductImage (інакше кеш не знадобиться),
   // і лише коли браузер вільний, щоб не відбирати канал у головного фото.
@@ -174,15 +213,29 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
       <div className="relative aspect-[4/5] w-full rounded-t-3xl bg-[#F5F5F7] sm:aspect-[4/3] md:aspect-auto md:w-[50%] md:rounded-l-3xl md:rounded-tr-none">
         {/* Рамка з відступом від країв панелі */}
         <div className="absolute inset-3 overflow-hidden rounded-2xl shadow-sm sm:inset-6 sm:rounded-3xl">
-          <ProductImage imageUrl={activeImage} id={id} alt={name} />
+          {show3d && model3d ? (
+            <ProductViewer3D
+              model={model3d}
+              color={selectedColor?.hex}
+              variant={currentItem ? getVariantLabel(currentItem) : undefined}
+              features={features3d}
+            />
+          ) : (
+            <ProductImage imageUrl={activeImage} id={id} alt={name} />
+          )}
 
-          {/* МІНІАТЮРИ поверх фото — лише якщо є більше одного фото */}
-          {gallery.length > 1 && (
+          {/* МІНІАТЮРИ поверх фото — якщо є що перемикати (кілька фото або 3D) */}
+          {(gallery.length > 1 || model3d) && (
             <>
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/45 to-transparent" />
+              <div
+                className={cn(
+                  "pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t to-transparent",
+                  show3d ? "from-black/15" : "from-black/45",
+                )}
+              />
               <div className="absolute inset-x-0 bottom-4 flex flex-wrap justify-center gap-3 px-4">
                 {gallery.map((url, index) => {
-                  const isActive = url === activeImage;
+                  const isActive = !show3d && url === activeImage;
 
                   return (
                     <button
@@ -190,7 +243,7 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
                       type="button"
                       aria-label={`Zdjęcie ${index + 1}`}
                       aria-pressed={isActive}
-                      onClick={() => selectImage(url)}
+                      onClick={() => showPhoto(url)}
                       className={cn(
                         // Біла рамка (ring-offset) є завжди; при виборі плавно з'являється фіолетове кільце.
                         "h-12 w-12 overflow-hidden rounded-lg bg-white shadow-md ring-2 ring-offset-2 ring-offset-white transition-[box-shadow,opacity,transform] duration-200 ease-out focus-visible:outline-none active:scale-95 sm:h-14 sm:w-14",
@@ -210,6 +263,25 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
                     </button>
                   );
                 })}
+
+                {/* 3D-модель — остання «мініатюра», у вибраному кольорі */}
+                {model3d && (
+                  <button
+                    type="button"
+                    aria-label="Model 3D"
+                    aria-pressed={show3d}
+                    onClick={() => setShow3d(true)}
+                    className={cn(
+                      "flex h-12 w-12 flex-col items-center justify-center gap-0.5 rounded-lg bg-white text-gray-700 shadow-md ring-2 ring-offset-2 ring-offset-white transition-[box-shadow,opacity,transform] duration-200 ease-out focus-visible:outline-none active:scale-95 sm:h-14 sm:w-14",
+                      show3d
+                        ? "text-violet-700 ring-violet-600"
+                        : "opacity-80 ring-transparent hover:opacity-100 focus-visible:opacity-100",
+                    )}
+                  >
+                    <Rotate3d size={20} />
+                    <span className="text-[10px] font-bold leading-none">3D</span>
+                  </button>
+                )}
               </div>
             </>
           )}
@@ -390,7 +462,7 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
                 </div>
 
                 {/* Фото вибраного кольору ще немає — чесно кажемо, що на фото інший */}
-                {photoColor && (
+                {photoColor && !show3d && (
                   <p
                     key={photoColor.id}
                     className="mt-2 text-xs text-gray-500 duration-300 animate-in fade-in"
@@ -419,7 +491,7 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
                         name={item.name}
                         price={item.price}
                         imageUrl={item.imageUrl}
-                        onClick={() => toggleAdditionally(item.id)}
+                        onClick={() => handleAdditionally(item)}
                         active={selectedAdditionally.has(item.id)}
                       />
                     ))}
