@@ -10,7 +10,7 @@ interface Props {
 
 export const RegisterForm: React.FC<Props> = ({ onClose }) => {
   const form = useForm({
-    mode: "onChange", // 👈 1. Змушуємо форму перевіряти дані "на льоту" (при кожному натисканні клавіші)
+    mode: "onChange", // перевірка під час введення
     defaultValues: {
       email: "",
       fullName: "",
@@ -57,7 +57,6 @@ export const RegisterForm: React.FC<Props> = ({ onClose }) => {
         </div>
       </div>
 
-      {/* 👇 2 & 3. Оновлений інпут для Email */}
       <div>
         <Input
           {...form.register("email", {

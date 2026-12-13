@@ -117,7 +117,7 @@ export const TopBar: React.FC<Props> = ({ categories, className }) => {
                 : "pointer-events-none w-0 translate-x-5 opacity-0",
             )}
           >
-            {/* 👇 ВИПРАВЛЕНА КНОПКА "УЛЮБЛЕНІ" */}
+            {/* Ulubione */}
             <Link
               href="/favorites"
               // Замінили тінь на акуратну рамку, зробили ідеальний квадрат (w-11 h-11)

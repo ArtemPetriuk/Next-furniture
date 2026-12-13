@@ -112,15 +112,14 @@ export default async function ProductPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(productJsonLd(product)) }}
       />
-      {/* 👇 ДОДАЛИ items-start ОСЬ ТУТ, ЩОБ БЛОКИ НЕ РОЗТЯГУВАЛИСЯ 👇 */}
+      {/* items-start: колонки не розтягуються на висоту одна одної */}
       <div className="flex w-full flex-col items-start gap-8 xl:flex-row">
-        {/* LЕВО: Товар */}
+        {/* Ліворуч: товар */}
         <div className="min-h-[500px] flex-1 overflow-hidden rounded-[30px] bg-white shadow-lg">
           <ProductFormClient product={{ ...product, reviews: undefined }} />
         </div>
 
-        {/* PRЕВО: Відгуки */}
-        {/* Додали h-fit на всякий випадок, хоча items-start вже робить свою роботу */}
+        {/* Праворуч: відгуки */}
         <div className="h-fit w-full flex-shrink-0 rounded-[30px] bg-white p-6 shadow-lg sm:p-8 xl:w-[350px] 2xl:w-[400px]">
           <div className="mb-8 flex flex-col justify-between gap-4 xl:flex-row xl:items-center">
             <h2 className="text-2xl font-bold text-gray-800">Opinie</h2>
@@ -143,7 +142,6 @@ export default async function ProductPage({
             </div>
           ) : null}
 
-          {/* 👇 ТЕПЕР ТУТ ПРОСТО ВИКЛИКАЄМО НАШ НОВИЙ КОМПОНЕНТ 👇 */}
           {product.reviews.length > 0 ? (
             <ReviewList reviews={reviews} />
           ) : (

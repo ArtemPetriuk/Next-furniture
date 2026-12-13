@@ -31,7 +31,7 @@ interface ReturnProps extends Filters {
   setCafeZones: (value: string) => void;
   setHotelZones: (value: string) => void;
 
-  // 🔥 НОВІ МЕТОДИ: Очищення списків
+  // Очищення списків
   clearRooms: () => void;
   clearOfficeZones: () => void;
   clearCafeZones: () => void;
@@ -87,7 +87,6 @@ export const useFilters = (): ReturnProps => {
       setCafeZones: toggleCafeZones,
       setHotelZones: toggleHotelZones,
 
-      // 🔥 Clear (Експортуємо нові функції)
       clearRooms,
       clearOfficeZones,
       clearCafeZones,

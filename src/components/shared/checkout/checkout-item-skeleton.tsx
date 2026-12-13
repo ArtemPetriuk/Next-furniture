@@ -9,7 +9,6 @@ export const CheckoutItemSkeleton: React.FC<Props> = ({ className }) => {
   return (
     <div
       className={cn(
-        // 👇 justify-end притискає все вправо
         "flex items-center justify-end border-b border-gray-100 p-6 last:border-0",
         className,
       )}

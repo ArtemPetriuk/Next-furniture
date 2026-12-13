@@ -12,7 +12,7 @@ interface Props {
   imageUrl: string;
   description?: string;
   className?: string;
-  // 👇 2. Dodajemy nowy prop, żebyśmy wiedzieli, czy serduszko ma być czerwone od razu
+  // Чи товар уже в улюблених (серце одразу заповнене)
   isFavorite?: boolean;
 }
 
@@ -31,14 +31,14 @@ export const ProductCard: React.FC<Props> = ({
       {/* 2. WEWNĘTRZNA KARTA */}
       <div
         className={cn(
-          // 👇 Dodano 'relative', aby pozycjonowanie serduszka działało poprawnie
+          // relative: від картки позиціонується кнопка-серце
           "relative h-full w-full rounded-2xl border border-gray-100 bg-white p-2.5 shadow-sm sm:rounded-3xl sm:p-4",
           "transition-all duration-300 ease-in-out",
           "transform-gpu will-change-transform",
           "group-hover:-translate-y-2 group-hover:border-violet-200 group-hover:shadow-xl",
         )}
       >
-        {/* 👇 3. NASZE SERDUSZKO! (Unosi się nad całą kartą) */}
+        {/* Серце над карткою */}
         <FavoriteButton
           productId={id}
           initialIsFavorite={isFavorite}

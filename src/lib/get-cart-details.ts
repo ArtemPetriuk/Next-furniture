@@ -31,7 +31,6 @@ export type CartStateItem = {
     hex: string;
   } | null;
 
-  // 👇 ГОЛОВНЕ ВИПРАВЛЕННЯ ТУТ
   productItem: {
     id: number;
     price: number;
@@ -93,7 +92,7 @@ export const getCartDetails = (data: any): ReturnProps => {
         }
       : null,
 
-    // 👇 ВАЖЛИВО: Передаємо структуру так, як її чекають компоненти
+    // Структура, яку чекають компоненти
     productItem: {
       id: item.productItem.id,
       price: item.productItem.price,

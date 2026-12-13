@@ -34,7 +34,7 @@ export function CheckoutClient({ userData }: Props) {
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutFormSchema),
-    defaultValues: userData, // 🔥 Дані підтягуються, але їх МОЖНА змінювати
+    defaultValues: userData, // дані з профілю, користувач може їх змінити
   });
   const [isMontage, setIsMontage] = React.useState(false);
   const deliveryMethod = form.watch("deliveryMethod");

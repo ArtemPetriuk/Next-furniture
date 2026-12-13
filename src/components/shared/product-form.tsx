@@ -22,9 +22,7 @@ export const ProductForm: React.FC<Props> = ({
 
   const firstItem = product.items[0];
 
-  // 🔥 ВИПРАВЛЕННЯ ТУТ:
-  // Ми перевіряємо, чи є items взагалі, а не чи є у них options.
-  // Тому що options тепер лежать у самому product.
+  // Форма меблів, якщо в товару є варіанти (опції лежать у самому product)
   const isFurnitureForm = Boolean(product.items.length > 0);
 
   const onSubmit = async (
@@ -55,12 +53,10 @@ export const ProductForm: React.FC<Props> = ({
 
       toast.success(product.name + " dodano do koszyka");
 
-      // 🔥 FIXED: Only call _onSubmit if provided (modal case)
-      // Do NOT have a fallback router.push - let the parent handle it
+      // Закриття модалки та навігацію вирішує батьківський компонент
       if (_onSubmit) {
         _onSubmit();
       }
-      // If no _onSubmit callback, just close the modal silently
     } catch (err) {
       toast.error("Nie udało się dodać produktu do koszyka");
       console.error(err);

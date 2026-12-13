@@ -6,7 +6,6 @@ import { MobileFilters } from "@/components/shared/mobile-filters";
 import { ProductsGroupList } from "@/components/shared/product-group-list";
 import { Suspense } from "react";
 import { findFurniture, GetSearchParams } from "@/lib/find-furniture";
-// 👇 1. Додаємо імпорти для бази та сесії
 import { getServerSession } from "next-auth/next";
 import prisma from "@prisma/prisma-client";
 import type { Metadata } from "next";
@@ -25,7 +24,7 @@ export default async function Home({
 }) {
   const filteredCategories = await findFurniture(searchParams);
 
-  // 👇 2. ЛОГІКА ДЛЯ УЛЮБЛЕНИХ ТОВАРІВ
+  // Улюблені товари користувача, щоб картки одразу показали заповнене серце
   const session = await getServerSession();
   // Використовуємо масив замість Set, бо масиви краще передаються в інші компоненти у Next.js
   let favoriteProductIds: number[] = [];
@@ -40,7 +39,6 @@ export default async function Home({
 
     favoriteProductIds = userFavorites.map((fav) => fav.productId);
   }
-  // 👆 КІНЕЦЬ НОВОЇ ЛОГІКИ
 
   return (
     <>
@@ -75,7 +73,6 @@ export default async function Home({
                   allHref={pageHref(`/category/${category.id}`, 1, {
                     sortBy: searchParams.sortBy,
                   })}
-                  // 👇 3. ПЕРЕДАЄМО МАСИВ З ID УЛЮБЛЕНИХ ТОВАРІВ
                   favoriteIds={favoriteProductIds}
                 />
               ))}

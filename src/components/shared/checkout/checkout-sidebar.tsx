@@ -2,7 +2,7 @@ import React from "react";
 import { ArrowRight, Truck, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { CheckoutSidebarSkeleton } from "./checkout-sidebar-skeleton"; // 👈 Імпорт
+import { CheckoutSidebarSkeleton } from "./checkout-sidebar-skeleton";
 import { MONTAGE_PRICE, formatPLN } from "@/lib/order-summary";
 import {
   DELIVERY_OPTIONS,
@@ -39,7 +39,6 @@ export const CheckoutSidebar: React.FC<Props> = ({
       ? delivery.freeFrom - totalAmount
       : 0;
 
-  // 👇 Якщо завантаження - повертаємо гарний скелетон
   if (loading) {
     return <CheckoutSidebarSkeleton className={className} />;
   }

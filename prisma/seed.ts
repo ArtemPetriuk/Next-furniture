@@ -1,6 +1,5 @@
 import { PrismaClient } from "@prisma/client";
 import { hashSync } from "bcrypt";
-// 🔥 Додаємо filterOptions в імпорт
 import {
   _additionally,
   products,
@@ -79,7 +78,7 @@ async function up() {
     data: _additionally,
   });
 
-  // 🔥 4. ФІЛЬТРИ (Тепер беремо з constants.ts)
+  // 4. Фільтри (з constants.ts)
   await prisma.filterOption.createMany({
     data: filterOptions,
   });
@@ -119,11 +118,10 @@ async function up() {
           imageUrl: product.imageUrl,
           categoryId: product.categoryId,
 
-          // 🔥 ДОДАЙ ЦЕЙ РЯДОК:
           // @ts-ignore (бо в типі products в constants.ts цього поля може ще не бути в типах TS)
           description: product.description || "Brak opisu",
 
-          // 🔥 ВИПРАВЛЕННЯ: Просто передаємо рядок, без JSON.parse
+          // options — рядок, передаємо як є
           options: product.options || undefined,
 
           additionally: {

@@ -39,18 +39,17 @@ export async function GET(req: NextRequest) {
       tokenCart = await prisma.cart.findFirst({ where: { token: cartToken } });
     }
 
-    // --- НОВА ЛОГІКА: ПРІОРИТЕТ АКАУНТУ (БЕЗ ЗЛИТТЯ) ---
+    // Пріоритет має кошик акаунта; гостьовий кошик з ним не зливається
     let currentCartId = null;
 
     if (userId && dbUserCart) {
       // Якщо юзер залогований і має свій кошик в базі
       currentCartId = dbUserCart.id;
-      cartToken = dbUserCart.token as string; // Беремо токен з акаунта (додали as string)
+      cartToken = dbUserCart.token as string; // токен кошика акаунта
 
       // Видаляємо гостьовий кошик, якщо він існує і він інший
-      // Видаляємо гостьовий кошик, якщо він існує і він інший
       if (tokenCart && tokenCart.id !== dbUserCart.id) {
-        // 🔥 ФІКС: Спочатку очищаємо кошик від товарів
+        // Спочатку видаляємо товари, бо на них посилається кошик
         await prisma.cartItem.deleteMany({ where: { cartId: tokenCart.id } });
         // Тепер безпечно видаляємо сам пустий кошик
         await prisma.cart.delete({ where: { id: tokenCart.id } });
@@ -146,7 +145,7 @@ export async function POST(req: NextRequest) {
       token = crypto.randomUUID();
     }
 
-    // 🎨 Колір: приймаємо лише той, що справді належить цьому товару
+    // Колір: приймаємо лише той, що справді належить цьому товару
     const colorId =
       data.colorId !== undefined &&
       data.colorId !== null &&
@@ -200,7 +199,7 @@ export async function POST(req: NextRequest) {
       return sameAdditionally && sameColor;
     });
 
-    // 📦 Склад: не даємо покласти в кошик більше, ніж є (сумарно по варіанту)
+    // Склад: не даємо покласти в кошик більше, ніж є (сумарно по варіанту)
     const productItem = await prisma.productItem.findUnique({
       where: { id: data.productItemId },
       select: { stock: true, product: { select: { name: true } } },

@@ -9,7 +9,6 @@ import { SearchInput } from "./search-input";
 import { CartButton } from "./cart-button";
 import { AuthModal } from "./modals/auth-modal";
 import { ProfileButton } from "./profile-button";
-// 👇 Додані імпорти для кнопки улюблених
 import { Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -66,7 +65,7 @@ export const Header: React.FC<Props> = ({
             onClose={() => setOpenAuthModal(false)}
           />
 
-          {/* 👇 НОВА КНОПКА "УЛЮБЛЕНІ" */}
+          {/* Ulubione */}
           <Link href="/favorites" aria-label="Ulubione">
             <Button
               variant="outline"
