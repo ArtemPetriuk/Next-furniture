@@ -50,8 +50,10 @@ export async function POST(req: Request) {
         if (session.payment_status === "unpaid") break;
 
         // force: гроші вже отримано, тож навіть скасоване замовлення відновлюємо
+        // onlyFrom: повтор події не повинен повернути доставлене замовлення в «Opłacone»
         const result = await changeOrderStatus(orderId, "SUCCEEDED", {
           force: true,
+          onlyFrom: ["PENDING", "CANCELLED"],
         });
         if (result?.from === "CANCELLED") {
           console.warn(

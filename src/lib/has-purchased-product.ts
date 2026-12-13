@@ -1,5 +1,6 @@
 import prisma from "@prisma/prisma-client";
 import { parseOrderItems } from "./order-summary";
+import { PAID_STATUSES } from "./order-status-ui";
 
 /** Хто з цих користувачів має оплачене замовлення з цим товаром. */
 export async function purchasersOf(
@@ -9,7 +10,7 @@ export async function purchasersOf(
   if (userIds.length === 0) return new Set();
 
   const paidOrders = await prisma.order.findMany({
-    where: { userId: { in: userIds }, status: "SUCCEEDED" },
+    where: { userId: { in: userIds }, status: { in: PAID_STATUSES } },
     select: { userId: true, items: true },
   });
 

@@ -231,6 +231,20 @@ export async function GET(req: NextRequest) {
     const orders = await prisma.order.findMany({
       where: { userId: Number(session.id) },
       orderBy: { createdAt: "desc" },
+      include: {
+        returns: {
+          select: {
+            id: true,
+            status: true,
+            amount: true,
+            deliveryRefund: true,
+            items: true,
+            adminNote: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: "asc" },
+        },
+      },
     });
 
     return NextResponse.json(orders);

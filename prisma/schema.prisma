@@ -174,8 +174,47 @@ model Order {
     address  String
     comment  String?
 
+    // Коли адмін позначив замовлення доставленим: звідси рахуються 14 днів на повернення
+    deliveredAt DateTime?
+    returns     ReturnRequest[]
+
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
+}
+
+// Повернення (odstąpienie od umowy): клієнт вибирає товари з доставленого
+// замовлення, адмін приймає, отримує меблі назад і повертає гроші через Stripe.
+model ReturnRequest {
+    id Int @id @default(autoincrement())
+
+    order   Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+    orderId Int
+
+    status ReturnStatus @default(REQUESTED)
+
+    // Знімок позицій: [{ lineIndex, productItemId, name, imageUrl, variant, unitPrice, quantity }]
+    items Json
+
+    itemsAmount    Int
+    // Доставку повертаємо лише тоді, коли повертається все замовлення
+    deliveryRefund Int @default(0)
+    amount         Int
+
+    reason    String
+    comment   String?
+    // Причина відмови для клієнта
+    adminNote String?
+
+    refundId    String?
+    refundError String?
+
+    receivedAt DateTime?
+    refundedAt DateTime?
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@index([orderId])
 }
 model VerificationCode {
     id Int @id @default(autoincrement())
@@ -234,7 +273,16 @@ model Color {
 enum OrderStatus {
     PENDING
     SUCCEEDED
+    DELIVERED
     CANCELLED
+}
+
+enum ReturnStatus {
+    REQUESTED
+    ACCEPTED
+    RECEIVED
+    REFUNDED
+    REJECTED
 }
 
 enum UserRole {

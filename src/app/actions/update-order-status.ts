@@ -24,6 +24,9 @@ export async function updateOrderStatus(
   }
 
   try {
+    const blockedByState = await checkTransition(id, status);
+    if (blockedByState) return { success: false, message: blockedByState };
+
     if (status === "CANCELLED") {
       const blocked = await closeStripeCheckout(id);
       if (blocked) return { success: false, message: blocked };
@@ -38,6 +41,7 @@ export async function updateOrderStatus(
     // Odświeżamy cache dla strony zamówień i stanów magazynowych
     revalidatePath("/admin/orders");
     revalidatePath("/admin/inventory");
+    revalidatePath("/admin/returns");
     return { success: true };
   } catch (error) {
     if (error instanceof OutOfStockError) {
@@ -82,4 +86,33 @@ async function closeStripeCheckout(orderId: number): Promise<string | null> {
     }
     throw error;
   }
+}
+
+/**
+ * Переходи, які зламали б повернення: «Dostarczone» лише для оплаченого
+ * замовлення, а замовлення зі зверненням про повернення лишається доставленим
+ * (інакше склад і гроші порахувались би двічі).
+ */
+async function checkTransition(
+  orderId: number,
+  to: OrderStatus,
+): Promise<string | null> {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: {
+      status: true,
+      _count: {
+        select: { returns: { where: { status: { not: "REJECTED" } } } },
+      },
+    },
+  });
+  if (!order || order.status === to) return null;
+
+  if (to === "DELIVERED" && order.status !== "SUCCEEDED") {
+    return "Dostarczone może być tylko opłacone zamówienie.";
+  }
+  if (order._count.returns > 0) {
+    return "Do zamówienia zgłoszono zwrot — obsłuż go w zakładce Zwroty.";
+  }
+  return null;
 }

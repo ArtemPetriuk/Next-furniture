@@ -19,6 +19,13 @@ export const ORDER_STATUS: Record<
     select:
       "border-green-200 bg-green-50 text-green-700 focus-visible:ring-green-200",
   },
+  DELIVERED: {
+    label: "Dostarczone",
+    badge: "bg-teal-50 text-teal-700",
+    dot: "bg-teal-500",
+    select:
+      "border-teal-200 bg-teal-50 text-teal-700 focus-visible:ring-teal-200",
+  },
   CANCELLED: {
     label: "Anulowane",
     badge: "bg-red-50 text-red-700",
@@ -28,6 +35,9 @@ export const ORDER_STATUS: Record<
 };
 
 export const ORDER_STATUSES = Object.keys(ORDER_STATUS) as OrderStatus[];
+
+/** Статуси, у яких гроші за замовлення вже отримано. */
+export const PAID_STATUSES: OrderStatus[] = ["SUCCEEDED", "DELIVERED"];
 
 export const parseOrderStatus = (value: unknown): OrderStatus | null =>
   ORDER_STATUSES.includes(value as OrderStatus) ? (value as OrderStatus) : null;
