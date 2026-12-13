@@ -71,7 +71,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
             as="h1"
             className="font-extrabold"
           />
-          <p className="mt-1 text-sm font-medium text-gray-400">
+          <p className="mt-1 text-sm font-medium text-gray-600">
             {totalPages > 1
               ? `${firstShown}–${lastShown} z ${pluralizeProducts(totalItems)}`
               : pluralizeProducts(totalItems)}
@@ -88,9 +88,13 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 lg:gap-8 xl:grid-cols-4">
-          {products.map((product) => (
+          {products.map((product, index) => (
             <ProductCard
               key={product.id}
+              // Перший ряд на телефоні: його фото — найбільший елемент екрана
+              priority={index < 2}
+              // Картки стоять одразу під h1 сторінки
+              titleAs="h2"
               id={product.id}
               name={product.name}
               imageUrl={product.imageUrl}

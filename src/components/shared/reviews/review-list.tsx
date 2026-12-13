@@ -55,7 +55,7 @@ export const ReviewList: React.FC<Props> = ({ reviews }) => {
                 <StarRating value={review.rating} disabled />
               </div>
             </div>
-            <span className="shrink-0 text-xs font-medium text-gray-400">
+            <span className="shrink-0 text-xs font-medium text-gray-500">
               {new Date(review.createdAt).toLocaleDateString("pl-PL")}
             </span>
           </div>

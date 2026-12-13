@@ -93,6 +93,7 @@ export default async function FavoritesPage() {
               price={favorite.product.items[0]?.price || 0}
               // На цій сторінці всі сердечка за замовчуванням червоні
               isFavorite={true}
+              titleAs="h2"
             />
           ))}
         </div>

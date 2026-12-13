@@ -118,7 +118,7 @@ export async function Footer({ className }: Props) {
       </Container>
 
       <div className="border-t bg-gray-50 pb-24 pt-6 lg:pb-6">
-        <Container className="flex flex-col items-center justify-between text-sm text-gray-400 md:flex-row">
+        <Container className="flex flex-col items-center justify-between text-sm text-gray-500 md:flex-row">
           <span>
             © {new Date().getFullYear()} {STORE.name}. Wszelkie prawa
             zastrzeżone.
