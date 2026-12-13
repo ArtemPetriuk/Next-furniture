@@ -167,6 +167,8 @@ export const products = [
     name: "Kanapa Oslo",
     imageUrl: "/images/osloTes.webp",
     categoryId: 1,
+    description:
+      "Prosta, wygodna kanapa w skandynawskim stylu z miękkimi poduchami. Wersja 2- lub 3-osobowa, tkanina w trzech kolorach.",
     _filterTags: ["salon", "pokoj", "recepcja"],
     options: JSON.stringify([
       { name: "2-osobowa", price: 1699 },
@@ -184,6 +186,8 @@ export const products = [
     name: "Kanapa narożna",
     imageUrl: "/images/naruznik2.jpg",
     categoryId: 1,
+    description:
+      "Duży narożnik do salonu dla całej rodziny. Do wyboru układ L z narożnikiem po lewej lub prawej stronie albo przestronny kształt U.",
     _filterTags: ["salon", "chillout", "open-space"],
     options: JSON.stringify([
       { name: "L-lewa", price: 2799 },
@@ -275,6 +279,8 @@ export const products = [
     name: "Stół kawowy Szklany",
     imageUrl: "/images/glass-table.webp",
     categoryId: 2,
+    description:
+      "Lekki stolik kawowy ze szklanym blatem i metalowymi nogami. Wersja okrągła, kwadratowa lub prostokątna.",
     _filterTags: ["salon", "lobby", "chillout", "gabinet", "vip"],
     options: JSON.stringify([
       { name: "Okrągły", price: 599 },
@@ -293,6 +299,8 @@ export const products = [
     name: "Stolik nocny",
     imageUrl: "/images/night-table.webp",
     categoryId: 2,
+    description:
+      "Kompaktowa szafka nocna na lampkę, książkę i telefon. Wersja z szufladą lub bez niej.",
     _filterTags: ["sypialnia", "pokoj", "dzieciecy", "hotel"],
     options: JSON.stringify([
       { name: "Z szufladą", price: 349 },
@@ -310,6 +318,8 @@ export const products = [
     name: "Stół rozkładany",
     imageUrl: "/images/folding-table.webp",
     categoryId: 2,
+    description:
+      "Stół do jadalni na co dzień i na rodzinne przyjęcia. Długość 120 lub 180 cm, biały albo dąb Craft.",
     _filterTags: ["salon", "kuchnia", "konferencyjna", "biuro"],
     options: JSON.stringify([
       { name: "Złożony 120 cm", price: 799 },
@@ -363,6 +373,8 @@ export const products = [
     name: "Szafa 3-drzwiowa",
     imageUrl: "/images/3-door-closet.jpg",
     categoryId: 3,
+    description:
+      "Pojemna szafa z trzema skrzydłami do sypialni lub przedpokoju. Wnętrze z półkami, z drążkiem na ubrania albo z lustrem na froncie.",
     _filterTags: ["sypialnia", "przedpokoj", "pokoj"],
     options: JSON.stringify([
       { name: "Z półkami", price: 1499 },
@@ -381,6 +393,8 @@ export const products = [
     name: "Szafa narożna",
     imageUrl: "/images/outszafa.webp",
     categoryId: 3,
+    description:
+      "Szafa, która wykorzystuje róg pokoju. Wersja lewa lub prawa, w kolorze białym albo czarnym.",
     _filterTags: ["sypialnia", "dzieciecy", "przedpokoj"],
     options: JSON.stringify([
       { name: "Lewa", price: 1299 },
@@ -397,6 +411,8 @@ export const products = [
     name: "Szafa przesuwna",
     imageUrl: "/images/sliding-closet.webp",
     categoryId: 3,
+    description:
+      "Szafa z drzwiami przesuwnymi, które nie zabierają miejsca przy otwieraniu. Szerokość 150 lub 200 cm.",
     _filterTags: ["sypialnia", "przedpokoj", "pokoj", "hotel"],
     options: JSON.stringify([
       { name: "Szerokość 150cm", price: 1999 },
@@ -414,6 +430,8 @@ export const products = [
     name: "Szafa z lustrem", // З першої бази
     imageUrl: "/images/mirror-closet.webp",
     categoryId: 3,
+    description:
+      "Szafa z lustrzanymi drzwiami, która optycznie powiększa wnętrze. Z jednym lub dwoma lustrami albo z pełnymi frontami.",
     _filterTags: ["przedpokoj", "sypialnia", "garderoba"],
     options: JSON.stringify([
       { name: "Lustro 1x", price: 1699 },
@@ -462,6 +480,8 @@ export const products = [
     name: "Łóżko małżeńskie",
     imageUrl: "/images/bed-maried2.jpg",
     categoryId: 4,
+    description:
+      "Tapicerowane łóżko z miękkim zagłówkiem do sypialni. Dostępne w rozmiarach 140x200, 160x200 i 180x200 cm.",
     _filterTags: ["sypialnia", "pokoj", "vip"],
     options: JSON.stringify([
       { name: "140x200", price: 1299 },
@@ -480,6 +500,8 @@ export const products = [
     name: "Łóżko pojedyncze", // З першої бази
     imageUrl: "/images/single-bed.webp",
     categoryId: 4,
+    description:
+      "Łóżko jednoosobowe do pokoju dziecięcego, młodzieżowego lub gościnnego. Szerokość 80, 90 lub 100 cm.",
     _filterTags: ["dzieciecy", "pokoj", "hotel"],
     options: JSON.stringify([
       { name: "80x200", price: 699 },
@@ -491,6 +513,8 @@ export const products = [
     name: "Łóżko z pojemnikiem", // З першої бази
     imageUrl: "/images/bed-with-a-container.webp",
     categoryId: 4,
+    description:
+      "Łóżko z podnoszonym stelażem i pojemnikiem na pościel pod materacem. Dostępne również w wersji bez pojemnika.",
     _filterTags: ["sypialnia", "dzieciecy"],
     options: JSON.stringify([
       { name: "Z pojemnikiem", price: 1599 },
@@ -520,6 +544,8 @@ export const products = [
     name: "Łóżko piętrowe",
     imageUrl: "/images/bunk-bed2.jpg",
     categoryId: 4,
+    description:
+      "Łóżko piętrowe z drabinką, które oszczędza miejsce w pokoju dziecięcym. Wersja 3-osobowa ma dodatkowe wysuwane spanie.",
     _filterTags: ["dzieciecy", "hostel"],
     options: JSON.stringify([
       { name: "2-osobowe", price: 1499 },
@@ -538,6 +564,8 @@ export const products = [
     name: "Krzesło biurowe",
     imageUrl: "/images/office-chaire.webp",
     categoryId: 5,
+    description:
+      "Krzesło obrotowe z oddychającym oparciem z siatki i regulacją wysokości siedziska. Wersja z podłokietnikami lub bez.",
     _filterTags: ["home-office", "gabinet", "open-space", "recepcja"],
     options: JSON.stringify([
       { name: "Z podłokietnikami", price: 399 },
@@ -554,6 +582,8 @@ export const products = [
     name: "Krzesło barowe", // З першої бази
     imageUrl: "/images/bar-chair.webp",
     categoryId: 5,
+    description:
+      "Hoker do wyspy kuchennej lub domowego baru. Wersja niska, wysoka albo obrotowa.",
     _filterTags: ["kuchnia", "bar", "restauracja"],
     options: JSON.stringify([
       { name: "Wysokie", price: 249 },
@@ -565,6 +595,8 @@ export const products = [
     name: "Fotel obrotowy", // З першої бази
     imageUrl: "/images/fotel-obert.webp",
     categoryId: 9,
+    description:
+      "Fotel obrotowy do biura i domowego gabinetu. Obicie z tkaniny, siatki lub skóry.",
     _filterTags: ["gabinet", "home-office", "konferencyjna"],
     options: JSON.stringify([
       { name: "Skórzany", price: 799 },
@@ -576,6 +608,8 @@ export const products = [
     name: "Krzesło do jadalni", // З першої бази
     imageUrl: "/images/dining-chair.webp",
     categoryId: 5,
+    description:
+      "Wygodne krzesło do jadalni i kuchni. Wybierz wersję drewnianą, metalową lub tapicerowaną, dopasowaną do stołu.",
     _filterTags: ["kuchnia", "salon", "restauracja", "sala-glowna"],
     options: JSON.stringify([
       { name: "Tapicerowane", price: 349 },
@@ -625,6 +659,8 @@ export const products = [
     name: "Regał książkowy",
     imageUrl: "/images/tableBook.webp",
     categoryId: 6,
+    description:
+      "Otwarty regał na książki, segregatory i dekoracje. 3 lub 5 półek, w kolorze białym albo dąb Sonoma.",
     _filterTags: ["salon", "gabinet", "home-office", "dzieciecy"],
     options: JSON.stringify([
       { name: "3 półki", price: 399 },
@@ -641,6 +677,8 @@ export const products = [
     name: "Regał na wino", // З першої бази
     imageUrl: "/images/vine-table.webp",
     categoryId: 6,
+    description:
+      "Stojak, w którym butelki leżą poziomo, tak jak powinny. Mieści 12 lub 24 butelki.",
     _filterTags: ["kuchnia", "salon", "bar", "restauracja"],
     options: JSON.stringify([
       { name: "12 butelek", price: 499 },
@@ -651,6 +689,8 @@ export const products = [
     name: "Regał wiszący", // З першої бази
     imageUrl: "/images/hanging-bookcase.webp",
     categoryId: 6,
+    description:
+      "Półka montowana na ścianie, która porządkuje przestrzeń bez zajmowania podłogi. Rozmiar mały, średni lub duży.",
     _filterTags: ["salon", "dzieciecy", "sypialnia", "home-office"],
     options: JSON.stringify([
       { name: "Mały", price: 199 },
@@ -662,6 +702,8 @@ export const products = [
     name: "Regał metalowy", // З першої бази
     imageUrl: "/images/metalrack.webp",
     categoryId: 6,
+    description:
+      "Solidny metalowy regał do garażu, piwnicy lub wnętrza w stylu industrialnym. Czarny, srebrny lub mobilny na kółkach.",
     _filterTags: ["przedpokoj", "biuro", "magazyn"],
     options: JSON.stringify([
       { name: "Czarny", price: 349 },
@@ -693,6 +735,8 @@ export const products = [
     name: "Ławka ogrodowa", // З першої бази
     imageUrl: "/images/garden-table.webp",
     categoryId: 7,
+    description:
+      "Ławka na taras, do ogrodu lub na balkon. Wersja 2- lub 3-osobowa oraz z oparciem.",
     _filterTags: ["taras", "ogrodek"],
     options: JSON.stringify([
       { name: "2-osobowa", price: 499 },
@@ -704,6 +748,8 @@ export const products = [
     name: "Krzesło ogrodowe", // З першої бази
     imageUrl: "/images/garden-chair.webp",
     categoryId: 7,
+    description:
+      "Lekkie krzesło na taras i do ogrodu. Wersja drewniana, składana lub plastikowa, łatwa do schowania po sezonie.",
     _filterTags: ["taras", "ogrodek", "bar"],
     options: JSON.stringify([
       { name: "Plastikowe", price: 99 },
@@ -715,6 +761,8 @@ export const products = [
     name: "Zestaw ogrodowy",
     imageUrl: "/images/garden-set.webp",
     categoryId: 7,
+    description:
+      "Komplet ze stołem i krzesłami na taras lub do ogrodu. Do wyboru 2 lub 4 krzesła, technorattan albo biały metal.",
     _filterTags: ["taras", "ogrodek"],
     options: JSON.stringify([
       { name: "2 krzesła + stół", price: 1299 },
@@ -731,6 +779,8 @@ export const products = [
     name: "Leżak ogrodowy", // З першої бази
     imageUrl: "/images/garden-lounger.webp",
     categoryId: 7,
+    description:
+      "Leżak do opalania i odpoczynku w ogrodzie lub nad basenem. Z poduszką, bez niej albo w wersji składanej.",
     _filterTags: ["taras", "ogrodek", "strefa-chillout"],
     options: JSON.stringify([
       { name: "Z poduszką", price: 399 },
