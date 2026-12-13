@@ -12,7 +12,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { SearchInput } from "./search-input";
 import { useSession } from "next-auth/react";
-import { Heart, Search } from "lucide-react";
+import { Heart, Search, X } from "lucide-react";
 
 interface Props {
   categories: Category[];
@@ -45,7 +45,7 @@ export const TopBar: React.FC<Props> = ({ categories, className }) => {
   return (
     <div
       className={cn(
-        "z-10 bg-white shadow-lg shadow-black/5 transition-all lg:sticky lg:top-0",
+        "relative z-10 bg-white shadow-lg shadow-black/5 transition-all lg:sticky lg:top-0",
         isScrolled ? "py-3 lg:py-5" : "py-3 lg:py-6",
         className,
       )}
@@ -85,23 +85,14 @@ export const TopBar: React.FC<Props> = ({ categories, className }) => {
             </Link>
           </div>
 
-          {/* Категорії гортаються вбік, якщо не влазять; на їхньому місці
-              розгортається пошук */}
-          {searchOpen && isScrolled ? (
-            <SearchInput
-              autoFocus
-              onClose={closeSearch}
-              className="hidden h-11 min-w-0 max-w-xl bg-gray-100 lg:flex"
-            />
-          ) : (
-            <Categories items={categories} className="flex-1" />
-          )}
+          {/* Категорії гортаються вбік, якщо не влазять */}
+          <Categories items={categories} className="flex-1" />
         </div>
 
         {/* ПРАВА ЧАСТИНА */}
         <div className="ml-auto flex flex-shrink-0 items-center gap-2 bg-white pl-3 lg:gap-4 lg:pl-5">
           {/* Пошук (лише в закріпленій панелі; згори сторінки є свій у хедері) */}
-          {isScrolled && !searchOpen && (
+          {isScrolled && (
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -149,6 +140,28 @@ export const TopBar: React.FC<Props> = ({ categories, className }) => {
           </div>
         </div>
       </div>
+
+      {/* Розгорнутий пошук — по центру панелі, поверх затемненої сторінки */}
+      {searchOpen && isScrolled && (
+        // Без transform: він обмежив би затемнення (fixed) розмірами цього блоку
+        <div className="pointer-events-none absolute inset-0 z-40 hidden items-center justify-center px-6 lg:flex">
+          <div className="pointer-events-auto flex w-full max-w-2xl items-center gap-2">
+            <SearchInput
+              autoFocus
+              onClose={closeSearch}
+              className="h-11 min-w-0 bg-gray-100"
+            />
+            <button
+              type="button"
+              onClick={closeSearch}
+              aria-label="Zamknij wyszukiwanie"
+              className="relative z-40 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-gray-500 shadow-md transition-colors hover:text-primary"
+            >
+              <X size={20} />
+            </button>
+          </div>
+        </div>
+      )}
 
       <AuthModal open={openAuthModal} onClose={() => setOpenAuthModal(false)} />
     </div>
