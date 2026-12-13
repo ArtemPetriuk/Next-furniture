@@ -76,6 +76,7 @@ const CATEGORIES = [
   { id: 3, name: "Szafy" },
   { id: 4, name: "Łóżka" },
   { id: 5, name: "Krzesła" },
+  { id: 9, name: "Fotele" },
   { id: 6, name: "Półki" },
   { id: 7, name: "Meble ogrodowe" },
   { id: 8, name: "Meble łazienkowe" },
@@ -89,7 +90,7 @@ const DESCRIPTION_LIMIT = 280;
 // Дозволені маршрути для navigateToPage
 const ALLOWED_PATHS: RegExp[] = [
   /^\/$/,
-  /^\/category\/[1-8]$/,
+  /^\/category\/[1-9]$/,
   /^\/product\/\d+$/,
   /^\/checkout$/,
   /^\/favorites$/,
@@ -277,7 +278,7 @@ SOURCE OF TRUTH — NEVER HALLUCINATE
 
 HOW TO SEARCH
 - Broad category request ("pokaż sofy", "jakie macie łóżka") → searchFurniture with categoryId (${CATEGORY_LIST}).
-- Specific request → searchFurniture with a short Polish word stem as query (e.g. "kanap", "sof", "stół", "łóż", "krzes", "szaf", "półk", "ogrod", "łazien") plus categoryId when obvious.
+- Specific request → searchFurniture with a short Polish word stem as query (e.g. "kanap", "sof", "stół", "łóż", "krzes", "fotel", "szaf", "półk", "ogrod", "łazien") plus categoryId when obvious.
 - "Najtańszy / cheapest" → sort "price_asc". "Najdroższy / most expensive" → sort "price_desc". Budget ("do 2000 zł") → maxPrice.
 - Pass ONLY the filters the user actually asked for. Do not send minPrice/maxPrice/onlyInStock/limit "just in case".
 - Never put color names, sizes or variant names into query — search by the product name / type, then pick the variant and color from the result.
@@ -456,7 +457,7 @@ Allowed paths ONLY:
       target = target.replace(/\/+$/, "") || "/";
 
       if (!ALLOWED_PATHS.some((re) => re.test(target))) {
-        return `ERROR: "${path}" is not an allowed path. Use one of: /, /category/1-8, /product/{productId}, /checkout, /favorites, /profile.`;
+        return `ERROR: "${path}" is not an allowed path. Use one of: /, /category/1-9, /product/{productId}, /checkout, /favorites, /profile.`;
       }
 
       router.push(target);

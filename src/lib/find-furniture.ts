@@ -2,6 +2,7 @@ import prisma from "../../prisma/prisma-client";
 import { Prisma } from "@prisma/client";
 import { HOME_PRODUCTS_PER_CATEGORY } from "./pagination";
 import { isPriceSort, sortByPrice } from "./product-price";
+import { sortCategories } from "./category-order";
 
 export interface GetSearchParams {
   sortBy?: string;
@@ -51,7 +52,6 @@ export const findFurniture = async (params: GetSearchParams) => {
   // 2. Робимо запит до бази даних (ТВІЙ КОД ФІЛЬТРАЦІЇ)
   const categories = await prisma.category.findMany({
     where: categoryIds.length > 0 ? { id: { in: categoryIds } } : undefined,
-    orderBy: { id: "asc" },
     include: {
       products: {
         orderBy: {
@@ -93,7 +93,7 @@ export const findFurniture = async (params: GetSearchParams) => {
   // головна показує лише перші товари категорії, решта — на /category/[id]
   const sortBy = params.sortBy;
 
-  return categories
+  return sortCategories(categories)
     .filter((category) => category.products.length > 0)
     .map((category) => {
       const products = isPriceSort(sortBy)

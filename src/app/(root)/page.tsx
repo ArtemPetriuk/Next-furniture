@@ -11,6 +11,7 @@ import prisma from "@prisma/prisma-client";
 import type { Metadata } from "next";
 import { pageHref } from "@/lib/pagination";
 import Link from "next/link";
+import { sortCategories } from "@/lib/category-order";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -26,10 +27,9 @@ export default async function Home({
   const [filteredCategories, furnitureTypes] = await Promise.all([
     findFurniture(searchParams),
     // Усі типи меблів для кнопок фільтра, навіть якщо зараз вони порожні
-    prisma.category.findMany({
-      select: { id: true, name: true },
-      orderBy: { id: "asc" },
-    }),
+    prisma.category
+      .findMany({ select: { id: true, name: true } })
+      .then(sortCategories),
   ]);
   const query = typeof searchParams.q === "string" ? searchParams.q.trim() : "";
 

@@ -5,6 +5,7 @@ import prisma from "@prisma/prisma-client";
 import { Phone, Mail, MapPin, CreditCard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { STORE } from "@/lib/store-info";
+import { sortCategories } from "@/lib/category-order";
 
 interface Props {
   className?: string;
@@ -13,7 +14,8 @@ interface Props {
 export async function Footer({ className }: Props) {
   // Футер не повинен валити сторінку, якщо база тимчасово недоступна
   const categories = await prisma.category
-    .findMany({ orderBy: { id: "asc" }, select: { id: true, name: true } })
+    .findMany({ select: { id: true, name: true } })
+    .then(sortCategories)
     .catch(() => []);
 
   return (
