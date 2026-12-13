@@ -129,10 +129,11 @@ export const useFurnitureOptions = ({
       ? selectedImage
       : gallery[0];
 
-  // Для вибраного кольору ще немає власного фото → показуємо основне, у кольорі mainColor.
+  // На фото не вибраний колір, а mainColor: для вибраного кольору ще немає фото,
+  // або відкрито ракурс (ракурси зняті лише в основному кольорі).
   const photoColor =
     selectedColor &&
-    !colorImageUrl &&
+    activeImage !== colorImageUrl &&
     mainColor &&
     mainColor.id !== selectedColor.id
       ? mainColor
