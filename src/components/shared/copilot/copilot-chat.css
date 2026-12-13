@@ -176,3 +176,9 @@
 .copilotKitButton {
   box-shadow: 0 10px 25px -5px rgba(124, 58, 237, 0.5);
 }
+
+/* Поки чат підключається, замість його кнопки показуємо спінер
+   (LauncherButton у CopilotChat.tsx), а вікно лишається закритим */
+.copilotKitConnecting .copilotKitButton {
+  visibility: hidden;
+}

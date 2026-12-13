@@ -7,20 +7,17 @@ import { create } from "zustand";
 interface AssistantState {
   /** Код чату вже треба підвантажити і змонтувати */
   mounted: boolean;
-  /** Відкрити вікно одразу після завантаження */
-  openOnMount: boolean;
-  /** Змонтувати чат; open — одразу відкрити вікно */
-  mount: (open: boolean) => void;
+  /** Лічильник прохань відкрити вікно; чат виконує їх, коли готовий */
+  openRequests: number;
+  /** Змонтувати чат (якщо ще ні) і відкрити вікно, щойно він буде готовий */
+  requestOpen: () => void;
 }
 
 export const useAssistantStore = create<AssistantState>((set) => ({
   mounted: false,
-  openOnMount: false,
-  mount: (open) =>
-    set((state) => ({
-      mounted: true,
-      openOnMount: state.openOnMount || open,
-    })),
+  openRequests: 0,
+  requestOpen: () =>
+    set((state) => ({ mounted: true, openRequests: state.openRequests + 1 })),
 }));
 
 /** Почати завантаження коду чату заздалегідь (браузер кешує модуль). */
