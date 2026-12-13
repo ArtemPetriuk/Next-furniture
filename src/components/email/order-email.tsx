@@ -16,6 +16,7 @@ import {
   deliveryRow,
 } from "@/lib/order-summary";
 import { PAYMENT_WINDOW_MINUTES } from "@/lib/order-status";
+import { deliveryFollowUp } from "@/lib/delivery";
 
 /**
  * Лист про замовлення у двох варіантах:
@@ -72,6 +73,10 @@ export const OrderEmail: React.FC<OrderEmailProps> = ({
   const copy = COPY[variant];
   const firstName = fullName.trim().split(/\s+/)[0] || "";
   const total = formatPLN(summary.total);
+  const followUp = deliveryFollowUp(
+    summary.delivery?.method,
+    summary.hasMontage,
+  );
   const date = createdAt.toLocaleDateString("pl-PL", {
     timeZone: "Europe/Warsaw",
     day: "numeric",
@@ -149,7 +154,7 @@ export const OrderEmail: React.FC<OrderEmailProps> = ({
       <SectionTitle>Twoje zamówienie</SectionTitle>
       <ItemsTable summary={summary} />
 
-      <SectionTitle>Adres dostawy</SectionTitle>
+      <SectionTitle>{followUp.addressTitle}</SectionTitle>
       <div
         style={{
           backgroundColor: C.soft,
@@ -170,7 +175,7 @@ export const OrderEmail: React.FC<OrderEmailProps> = ({
       {variant === "paid" && (
         <>
           <SectionTitle>Co dalej?</SectionTitle>
-          <NextSteps />
+          <NextSteps steps={followUp.nextSteps} />
           {getSiteUrl() && (
             <div style={{ marginTop: "28px", textAlign: "center" }}>
               <EmailButton
@@ -395,22 +400,12 @@ const TotalRow: React.FC<React.PropsWithChildren<{ label: string }>> = ({
   </tr>
 );
 
-const STEPS = [
-  ["Kompletujemy zamówienie", "Sprawdzamy i starannie pakujemy każdy mebel."],
-  [
-    "Ustalamy termin dostawy",
-    "Zadzwonimy, aby wybrać dogodny dla Ciebie dzień.",
-  ],
-  [
-    "Dostawa do domu",
-    "Wnosimy meble, a jeśli zamówiłeś montaż — skręcamy je na miejscu.",
-  ],
-] as const;
-
-const NextSteps = () => (
+const NextSteps: React.FC<{
+  steps: ReturnType<typeof deliveryFollowUp>["nextSteps"];
+}> = ({ steps }) => (
   <table role="presentation" width="100%" cellPadding={0} cellSpacing={0}>
     <tbody>
-      {STEPS.map(([title, text], i) => (
+      {steps.map(([title, text], i) => (
         <tr key={title}>
           <td style={{ width: "40px", padding: "8px 0", verticalAlign: "top" }}>
             <div
