@@ -12,6 +12,25 @@ import type { Metadata } from "next";
 import { pageHref } from "@/lib/pagination";
 import Link from "next/link";
 import { sortCategories } from "@/lib/category-order";
+import { HomeHero, type HeroProduct } from "@/components/shared/home-hero";
+import { StoreBenefits } from "@/components/shared/store-benefits";
+import { minPrice } from "@/lib/product-price";
+
+// Диван, який стоїть на фото банера (public/images/milano-detal.webp)
+const HERO_PRODUCT_NAME = "Kanapa Milano";
+
+async function findHeroProduct(): Promise<HeroProduct | null> {
+  const product = await prisma.product.findFirst({
+    where: { name: HERO_PRODUCT_NAME },
+    select: { id: true, name: true, items: { select: { price: true } } },
+  });
+  if (!product || product.items.length === 0) return null;
+  return {
+    id: product.id,
+    name: product.name,
+    priceFrom: minPrice(product.items),
+  };
+}
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -24,12 +43,16 @@ export default async function Home({
 }: {
   searchParams: GetSearchParams;
 }) {
-  const [filteredCategories, furnitureTypes] = await Promise.all([
+  // Банер лише на «чистій» головній: з пошуком чи фільтрами одразу результати
+  const showHero = Object.keys(searchParams).length === 0;
+
+  const [filteredCategories, furnitureTypes, heroProduct] = await Promise.all([
     findFurniture(searchParams),
     // Усі типи меблів для кнопок фільтра, навіть якщо зараз вони порожні
     prisma.category
       .findMany({ select: { id: true, name: true } })
       .then(sortCategories),
+    showHero ? findHeroProduct().catch(() => null) : null,
   ]);
   const query = typeof searchParams.q === "string" ? searchParams.q.trim() : "";
 
@@ -51,7 +74,16 @@ export default async function Home({
 
   return (
     <>
-      <Container className="mt-10">
+      {showHero && (
+        <Container className="mt-6 lg:mt-8">
+          <HomeHero product={heroProduct} />
+          <StoreBenefits className="mt-4" />
+        </Container>
+      )}
+
+      {/* Сюди веде кнопка «Przeglądaj meble» з банера */}
+      <Container className="mt-10 lg:mt-14">
+        <div id="katalog" className="scroll-mt-6" />
         <Title
           text={query ? `Wyniki dla „${query}”` : "Wszystkie meble"}
           size="lg"
