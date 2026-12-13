@@ -1,6 +1,7 @@
 import prisma from "@prisma/prisma-client";
 import { CATEGORY_PAGE_SIZE, totalPages } from "./pagination";
 import { isPriceSort, minPrice, sortByPrice } from "./product-price";
+import { with3dFirst } from "./product-order";
 
 export type CategoryPageProduct = {
   id: number;
@@ -26,9 +27,9 @@ const cardSelect = {
 
 /**
  * Одна сторінка товарів категорії.
- * «Najnowsze» — skip/take прямо в базі. Ціну «від» Prisma сортувати не вміє
- * (це мінімум по варіантах), тому для сортування за ціною беремо лише id і ціни
- * всіх товарів категорії, сортуємо їх і дочитуємо картки для потрібної сторінки.
+ * Ні ціну «від» (мінімум по варіантах), ні «спершу товари з 3D» Prisma сортувати
+ * не вміє, тому беремо лише id і ціни всіх товарів категорії, сортуємо їх тут
+ * і дочитуємо картки для потрібної сторінки. Товарів у категорії небагато.
  */
 export async function getCategoryPage(
   categoryId: number,
@@ -38,38 +39,22 @@ export async function getCategoryPage(
   const where = { categoryId };
   const skip = (page - 1) * CATEGORY_PAGE_SIZE;
 
-  let rows: (Omit<CategoryPageProduct, "price"> & { items: { price: number }[] })[];
-  let totalItems: number;
+  const priced = await prisma.product.findMany({
+    where,
+    orderBy: { id: "desc" },
+    select: { id: true, items: { select: { price: true } } },
+  });
+  const totalItems = priced.length;
 
-  if (isPriceSort(sortBy)) {
-    const priced = await prisma.product.findMany({
-      where,
-      orderBy: { id: "desc" },
-      select: { id: true, items: { select: { price: true } } },
-    });
-    totalItems = priced.length;
-
-    const pageIds = sortByPrice(priced, sortBy)
-      .slice(skip, skip + CATEGORY_PAGE_SIZE)
-      .map((p) => p.id);
-    const cards = await prisma.product.findMany({
-      where: { id: { in: pageIds } },
-      select: cardSelect,
-    });
-    const byId = new Map(cards.map((card) => [card.id, card]));
-    rows = pageIds.flatMap((id) => byId.get(id) ?? []);
-  } else {
-    [totalItems, rows] = await Promise.all([
-      prisma.product.count({ where }),
-      prisma.product.findMany({
-        where,
-        orderBy: { id: "desc" },
-        skip,
-        take: CATEGORY_PAGE_SIZE,
-        select: cardSelect,
-      }),
-    ]);
-  }
+  // Сортування за ціною вибрав покупець — його не чіпаємо; типово 3D-товари першими
+  const ordered = isPriceSort(sortBy) ? sortByPrice(priced, sortBy) : with3dFirst(priced);
+  const pageIds = ordered.slice(skip, skip + CATEGORY_PAGE_SIZE).map((p) => p.id);
+  const cards = await prisma.product.findMany({
+    where: { id: { in: pageIds } },
+    select: cardSelect,
+  });
+  const byId = new Map(cards.map((card) => [card.id, card]));
+  const rows = pageIds.flatMap((id) => byId.get(id) ?? []);
 
   return {
     products: rows.map(({ items, ...card }) => ({
