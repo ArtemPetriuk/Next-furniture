@@ -12,6 +12,9 @@ import { AuthModal } from "./modals/auth-modal";
 
 const SHOW_AFTER_SCROLL = 200;
 
+/** Сюди головна сторінка пускає рядок фільтрів (MobileCatalogBar) */
+export const MOBILE_BAR_SLOT_ID = "mobile-sticky-bar-slot";
+
 // Компактна панель для телефонів і планшетів: з'являється зверху, коли хедер
 // вже прокручено. Кошик живе в плаваючій кнопці знизу (MobileCartButton).
 export const MobileStickyBar: React.FC = () => {
@@ -61,6 +64,9 @@ export const MobileStickyBar: React.FC = () => {
             <ProfileButton onClickSignIn={() => setOpenAuthModal(true)} />
           </div>
         </div>
+
+        {/* На головній сюди потрапляє рядок фільтрів (MobileCatalogBar) */}
+        <div id={MOBILE_BAR_SLOT_ID} />
       </div>
 
       <AuthModal open={openAuthModal} onClose={() => setOpenAuthModal(false)} />

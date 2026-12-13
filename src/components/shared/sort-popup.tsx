@@ -4,7 +4,8 @@ import React from "react";
 import { cn } from "@/lib/utils";
 import { ArrowUpDown } from "lucide-react";
 import { useClickAway } from "react-use";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useUpdateSearch } from "../hooks/use-update-search";
 
 interface Props {
   className?: string;
@@ -12,15 +13,15 @@ interface Props {
   compact?: boolean;
 }
 
-const sortOptions = [
+export const sortOptions = [
   { name: "Najnowsze", value: "rating" },
   { name: "Od najtańszych", value: "price_asc" },
   { name: "Od najdroższych", value: "price_desc" },
 ];
 
 export const SortPopup: React.FC<Props> = ({ className, compact = false }) => {
-  const router = useRouter();
   const searchParams = useSearchParams();
+  const updateSearch = useUpdateSearch();
 
   const [open, setOpen] = React.useState(false);
   const ref = React.useRef(null);
@@ -31,13 +32,11 @@ export const SortPopup: React.FC<Props> = ({ className, compact = false }) => {
   useClickAway(ref, () => setOpen(false));
 
   const onSelectSort = (value: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-
-    params.set("sortBy", value);
-    // Інший порядок — інший вміст сторінок, тож починаємо з першої
-    params.delete("page");
-
-    router.push(`?${params.toString()}`, { scroll: false });
+    updateSearch((params) => {
+      params.set("sortBy", value);
+      // Інший порядок — інший вміст сторінок, тож починаємо з першої
+      params.delete("page");
+    });
 
     setOpen(false);
   };

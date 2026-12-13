@@ -1,48 +1,183 @@
 "use client";
 
 import React, { Suspense } from "react";
+import { createPortal } from "react-dom";
 import { SlidersHorizontal } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Filters } from "./filters";
+import { FurnitureType, FurnitureTypeChips } from "./furniture-type-chips";
+import { sortOptions } from "./sort-popup";
+import { useFilters } from "../hooks/use-filters";
+import { useUpdateSearch } from "../hooks/use-update-search";
+import { MOBILE_BAR_SLOT_ID } from "./mobile-sticky-bar";
+
+/** Сортування в шторці: на телефоні окремої кнопки для нього немає */
+const SortChips: React.FC = () => {
+  const searchParams = useSearchParams();
+  const updateSearch = useUpdateSearch();
+  const activeSort = searchParams.get("sortBy") || "rating";
+
+  const onSelect = (value: string) =>
+    updateSearch((params) => params.set("sortBy", value));
+
+  return (
+    <div className="mb-6">
+      <p className="mb-3 text-sm font-bold">Sortowanie</p>
+      <div className="flex flex-wrap gap-2">
+        {sortOptions.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={activeSort === option.value}
+            onClick={() => onSelect(option.value)}
+            className={cn(
+              "h-9 rounded-full border px-4 text-sm font-semibold transition-colors",
+              activeSort === option.value
+                ? "border-primary bg-primary/10 text-primary"
+                : "border-gray-200 bg-white text-gray-700",
+            )}
+          >
+            {option.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+interface MobileFiltersProps {
+  categories: FurnitureType[];
+  /** Скільки фільтрів увімкнено — показуємо на кнопці */
+  activeCount: number;
+}
 
 /**
- * Фільтри для телефона і планшета: кнопка відкриває шторку зліва з тими
- * самими фільтрами, що й бічна панель на десктопі (стан живе в URL,
- * тому обидва варіанти завжди синхронні).
+ * Кнопка «Filtry» для телефона й планшета: відкриває шторку з сортуванням
+ * і тими самими фільтрами, що й бічна панель на десктопі.
  */
-export const MobileFilters: React.FC<{ className?: string }> = ({
-  className,
+export const MobileFilters: React.FC<MobileFiltersProps> = ({
+  categories,
+  activeCount,
 }) => (
   <Sheet>
     <SheetTrigger asChild>
       <Button
         variant="outline"
         className={cn(
-          "h-11 gap-2 rounded-2xl border-gray-200 bg-white px-4 font-bold text-gray-800",
-          className,
+          "h-9 shrink-0 gap-2 rounded-full px-4 font-bold",
+          activeCount > 0
+            ? "border-primary bg-primary/10 text-primary hover:bg-primary/15"
+            : "border-gray-200 bg-white text-gray-800",
         )}
       >
-        <SlidersHorizontal size={18} />
+        <SlidersHorizontal size={16} />
         Filtry
+        {activeCount > 0 && (
+          <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1.5 text-xs text-white">
+            {activeCount}
+          </span>
+        )}
       </Button>
     </SheetTrigger>
 
     <SheetContent
       side="left"
-      className="w-[88vw] max-w-sm overflow-y-auto bg-white p-6 pt-12"
+      className="flex w-[88vw] max-w-sm flex-col gap-0 bg-white p-0"
     >
       {/* Заголовок для читачів екрана; видимий заголовок рендерить Filters */}
-      <SheetTitle className="sr-only">Filtrowanie</SheetTitle>
-      <Suspense>
-        <Filters />
-      </Suspense>
+      <SheetTitle className="sr-only">Filtry i sortowanie</SheetTitle>
+
+      <div className="flex-1 overflow-y-auto p-6 pt-12">
+        <Suspense>
+          <SortChips />
+          <Filters categories={categories} />
+        </Suspense>
+      </div>
+
+      <div className="border-t bg-white p-4">
+        <SheetClose asChild>
+          <Button className="h-12 w-full rounded-2xl text-base font-bold">
+            Pokaż produkty
+          </Button>
+        </SheetClose>
+      </div>
     </SheetContent>
   </Sheet>
 );
+
+/**
+ * Рядок «Filtry + типи меблів» для телефона й планшета. Стоїть над товарами,
+ * а при прокрутці його копія живе в закріпленій панелі зверху, тож фільтри
+ * завжди під рукою.
+ */
+export const MobileCatalogBar: React.FC<{
+  categories: FurnitureType[];
+  className?: string;
+}> = ({ categories, className }) => {
+  const filters = useFilters();
+  const searchParams = useSearchParams();
+  const inlineRef = React.useRef<HTMLDivElement>(null);
+  const [slot, setSlot] = React.useState<HTMLElement | null>(null);
+
+  React.useEffect(() => {
+    setSlot(document.getElementById(MOBILE_BAR_SLOT_ID));
+  }, []);
+
+  // Фільтр змінили з закріпленої панелі глибоко внизу: список став іншим
+  // (часто коротшим), тож повертаємо до його початку, а не лишаємо у футері
+  const search = searchParams.toString();
+  const prevSearch = React.useRef(search);
+  React.useEffect(() => {
+    if (search === prevSearch.current) return;
+    prevSearch.current = search;
+
+    const bar = inlineRef.current;
+    const stickyBar = slot?.parentElement;
+    if (!bar || !stickyBar || bar.offsetParent === null) return; // десктоп
+
+    const listTop =
+      bar.getBoundingClientRect().bottom +
+      window.scrollY +
+      16 -
+      stickyBar.offsetHeight;
+    if (window.scrollY > listTop) {
+      window.scrollTo({ top: listTop, behavior: "smooth" });
+    }
+  }, [search, slot]);
+
+  const bar = (
+    <div className="flex items-center gap-2">
+      <MobileFilters
+        categories={categories}
+        activeCount={filters.activeCount}
+      />
+      <FurnitureTypeChips
+        scroll
+        items={categories}
+        selected={filters.categories}
+        onToggle={(id) => filters.toggle("categories", id)}
+        onClear={() => filters.clear("categories")}
+        className="min-w-0 flex-1"
+      />
+    </div>
+  );
+
+  return (
+    <>
+      <div ref={inlineRef} className={cn("lg:hidden", className)}>
+        {bar}
+      </div>
+      {slot &&
+        createPortal(<div className="px-4 pb-2 sm:px-6">{bar}</div>, slot)}
+    </>
+  );
+};

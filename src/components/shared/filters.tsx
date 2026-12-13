@@ -1,42 +1,65 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { Search, X } from "lucide-react";
 import { Title } from "./title";
 import { RangeSlider } from "./range-slider";
 import { Input } from "../ui";
 import { CheckboxFiltersGroup } from "./checkbox-filters-group";
+import { FurnitureType, FurnitureTypeChips } from "./furniture-type-chips";
 import { cn } from "@/lib/utils";
-import { useFilters } from "../hooks/use-filters";
-import { useQueryFilters } from "../hooks/use-query-filters";
+import { PRICE_MAX, PRICE_MIN, useFilters } from "../hooks/use-filters";
 import { useDebounce } from "react-use";
 
 interface Props {
+  /** Усі типи меблів (категорії) для кнопок «Rodzaj mebli» */
+  categories: FurnitureType[];
   className?: string;
 }
 
-export const Filters: React.FC<Props> = ({ className }) => {
-  const [mainCategory, setMainCategory] = useState<"dom" | "commercial">("dom");
+export const Filters: React.FC<Props> = ({ categories, className }) => {
+  const filters = useFilters();
+
+  // Комерційні зони у URL — одразу відкриваємо відповідний розділ
+  const [mainCategory, setMainCategory] = useState<"dom" | "commercial">(() =>
+    filters.office_zones.size +
+      filters.cafe_zones.size +
+      filters.hotel_zones.size >
+    0
+      ? "commercial"
+      : "dom",
+  );
   const [commercialType, setCommercialType] = useState<
     "biuro" | "kawiarnia" | "hotel" | null
-  >(null);
+  >(() =>
+    filters.office_zones.size > 0
+      ? "biuro"
+      : filters.cafe_zones.size > 0
+        ? "kawiarnia"
+        : filters.hotel_zones.size > 0
+          ? "hotel"
+          : null,
+  );
 
-  const filters = useFilters();
-  useQueryFilters(filters);
-
-  // Локальні ціни
+  // Поля ціни й пошуку змінюються на кожну клавішу, а в URL ідуть із затримкою
   const [localPrices, setLocalPrices] = useState({
-    priceFrom: filters.prices.priceFrom ?? 0,
-    priceTo: filters.prices.priceTo ?? 5000,
+    priceFrom: filters.priceFrom,
+    priceTo: filters.priceTo,
   });
+  const [localQuery, setLocalQuery] = useState(filters.q);
+
+  // Фільтри скинули або змінили деінде — оновлюємо поля
+  useEffect(() => {
+    setLocalPrices({ priceFrom: filters.priceFrom, priceTo: filters.priceTo });
+  }, [filters.priceFrom, filters.priceTo]);
+  useEffect(() => setLocalQuery(filters.q), [filters.q]);
 
   useDebounce(
-    () => {
-      filters.setPrices("priceFrom", localPrices.priceFrom);
-      filters.setPrices("priceTo", localPrices.priceTo);
-    },
+    () => filters.setPrices(localPrices.priceFrom, localPrices.priceTo),
     500,
     [localPrices.priceFrom, localPrices.priceTo],
   );
+  useDebounce(() => filters.setQuery(localQuery), 400, [localQuery]);
 
   const updateLocalPrices = (prices: number[]) => {
     setLocalPrices({
@@ -79,7 +102,69 @@ export const Filters: React.FC<Props> = ({ className }) => {
 
   return (
     <div className={className}>
-      <Title text="Filtrowanie" size="sm" className="mb-5 font-bold" />
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <Title text="Filtrowanie" size="sm" className="font-bold" />
+        {filters.activeCount > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              filters.reset();
+              setMainCategory("dom");
+              setCommercialType(null);
+            }}
+            className="text-sm font-semibold text-primary hover:underline"
+          >
+            Wyczyść
+          </button>
+        )}
+      </div>
+
+      {/* --- ПОШУК --- */}
+      <div className="relative mb-6">
+        <Search
+          size={16}
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+        />
+        <Input
+          type="search"
+          enterKeyHint="search"
+          placeholder="Szukaj w katalogu..."
+          aria-label="Szukaj w katalogu"
+          value={localQuery}
+          onChange={(e) => setLocalQuery(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter — шукаємо одразу, без очікування
+            if (e.key === "Enter") filters.setQuery(localQuery);
+          }}
+          className="pl-9 pr-9 [&::-webkit-search-cancel-button]:hidden"
+        />
+        {localQuery && (
+          <button
+            type="button"
+            onClick={() => {
+              setLocalQuery("");
+              filters.setQuery("");
+            }}
+            aria-label="Wyczyść wyszukiwanie"
+            className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+          >
+            <X size={14} />
+          </button>
+        )}
+      </div>
+
+      {/* --- ТИП МЕБЛІВ --- */}
+      <div className="mb-6">
+        <p className="mb-3 text-sm font-bold">Rodzaj mebli</p>
+        <FurnitureTypeChips
+          items={categories}
+          selected={filters.categories}
+          onToggle={(id) => filters.toggle("categories", id)}
+          onClear={() => filters.clear("categories")}
+        />
+      </div>
+
+      <div className="my-6 border-t border-gray-100"></div>
 
       {/* --- ЦІНА --- */}
       <div className="mb-8">
@@ -88,8 +173,8 @@ export const Filters: React.FC<Props> = ({ className }) => {
           <Input
             type="number"
             placeholder="0"
-            min={0}
-            max={10000}
+            min={PRICE_MIN}
+            max={PRICE_MAX}
             step={100}
             value={String(localPrices.priceFrom)}
             onChange={(e) =>
@@ -102,9 +187,9 @@ export const Filters: React.FC<Props> = ({ className }) => {
           <Input
             type="number"
             min={100}
-            max={10000}
+            max={PRICE_MAX}
             step={100}
-            placeholder="10000"
+            placeholder={String(PRICE_MAX)}
             value={String(localPrices.priceTo)}
             onChange={(e) =>
               setLocalPrices({
@@ -116,8 +201,8 @@ export const Filters: React.FC<Props> = ({ className }) => {
         </div>
 
         <RangeSlider
-          min={0}
-          max={10000}
+          min={PRICE_MIN}
+          max={PRICE_MAX}
           step={100}
           value={[localPrices.priceFrom, localPrices.priceTo]}
           onValueChange={updateLocalPrices}
@@ -137,9 +222,7 @@ export const Filters: React.FC<Props> = ({ className }) => {
               setMainCategory("dom");
               setCommercialType(null);
               // Очищаємо всі комерційні фільтри при переході додому
-              filters.clearOfficeZones();
-              filters.clearCafeZones();
-              filters.clearHotelZones();
+              filters.clear("office_zones", "cafe_zones", "hotel_zones");
             }}
             className={cn(
               "flex w-full items-center justify-between rounded-xl border p-3 text-left text-sm font-medium transition-all",
@@ -159,7 +242,7 @@ export const Filters: React.FC<Props> = ({ className }) => {
             onClick={() => {
               setMainCategory("commercial");
               // Очищаємо домашні фільтри при переході в комерцію
-              filters.clearRooms();
+              filters.clear("rooms");
             }}
             className={cn(
               "flex w-full items-center justify-between rounded-xl border p-3 text-left text-sm font-medium transition-all",
@@ -188,7 +271,7 @@ export const Filters: React.FC<Props> = ({ className }) => {
             defaultItems={itemsDom}
             items={itemsDom}
             loading={false}
-            onClickCheckbox={filters.setRooms}
+            onClickCheckbox={(value) => filters.toggle("rooms", value)}
             selected={filters.rooms}
           />
         </div>
@@ -206,9 +289,7 @@ export const Filters: React.FC<Props> = ({ className }) => {
                 onClick={() => {
                   setCommercialType("biuro");
                   // Очищаємо інші категорії комерції
-                  filters.clearCafeZones();
-                  filters.clearHotelZones();
-                  filters.clearRooms(); // На всяк випадок
+                  filters.clear("cafe_zones", "hotel_zones", "rooms");
                 }}
                 className={cn(
                   "rounded-lg border px-4 py-2 text-left text-sm transition-colors",
@@ -228,7 +309,9 @@ export const Filters: React.FC<Props> = ({ className }) => {
                     defaultItems={itemsBiuro}
                     items={itemsBiuro}
                     loading={false}
-                    onClickCheckbox={filters.setOfficeZones}
+                    onClickCheckbox={(value) =>
+                      filters.toggle("office_zones", value)
+                    }
                     selected={filters.office_zones}
                   />
                 </div>
@@ -239,9 +322,7 @@ export const Filters: React.FC<Props> = ({ className }) => {
                 onClick={() => {
                   setCommercialType("kawiarnia");
                   // Очищаємо інші
-                  filters.clearOfficeZones();
-                  filters.clearHotelZones();
-                  filters.clearRooms();
+                  filters.clear("office_zones", "hotel_zones", "rooms");
                 }}
                 className={cn(
                   "rounded-lg border px-4 py-2 text-left text-sm transition-colors",
@@ -261,7 +342,9 @@ export const Filters: React.FC<Props> = ({ className }) => {
                     defaultItems={itemsKawiarnia}
                     items={itemsKawiarnia}
                     loading={false}
-                    onClickCheckbox={filters.setCafeZones}
+                    onClickCheckbox={(value) =>
+                      filters.toggle("cafe_zones", value)
+                    }
                     selected={filters.cafe_zones}
                   />
                 </div>
@@ -272,9 +355,7 @@ export const Filters: React.FC<Props> = ({ className }) => {
                 onClick={() => {
                   setCommercialType("hotel");
                   // Очищаємо інші
-                  filters.clearOfficeZones();
-                  filters.clearCafeZones();
-                  filters.clearRooms();
+                  filters.clear("office_zones", "cafe_zones", "rooms");
                 }}
                 className={cn(
                   "rounded-lg border px-4 py-2 text-left text-sm transition-colors",
@@ -294,7 +375,9 @@ export const Filters: React.FC<Props> = ({ className }) => {
                     defaultItems={itemsHotel}
                     items={itemsHotel}
                     loading={false}
-                    onClickCheckbox={filters.setHotelZones}
+                    onClickCheckbox={(value) =>
+                      filters.toggle("hotel_zones", value)
+                    }
                     selected={filters.hotel_zones}
                   />
                 </div>
