@@ -168,7 +168,10 @@ export const serializeJsonLd = (data: unknown) =>
 /* Категорія                                                            */
 /* ------------------------------------------------------------------ */
 
-export async function getCategoryMetadata(id: string): Promise<Metadata> {
+export async function getCategoryMetadata(
+  id: string,
+  page = 1,
+): Promise<Metadata> {
   const categoryId = parseRouteId(id);
   const category =
     categoryId === null
@@ -185,16 +188,18 @@ export async function getCategoryMetadata(id: string): Promise<Metadata> {
   const description = clip(
     `${category.name} w sklepie ${STORE.name}: ${pluralizeProducts(category._count.products)} w różnych wariantach i kolorach. Porównaj ceny, sprawdź opinie i zamów online.`,
   );
-  const url = `/category/${category.id}`;
+  // ?sortBy=… — та сама сторінка, тож canonical без нього;
+  // а ?page=2 — інші товари, тому кожна сторінка канонічна сама на себе
+  const url = page > 1 ? `/category/${category.id}?page=${page}` : `/category/${category.id}`;
+  const title = page > 1 ? `${category.name} – strona ${page}` : category.name;
 
   return {
-    title: category.name,
+    title,
     description,
-    // ?sortBy=… — та сама сторінка, тож canonical без параметрів
     alternates: { canonical: url },
     openGraph: {
       ...OPEN_GRAPH_DEFAULTS,
-      title: category.name,
+      title,
       description,
       url,
       images: [DEFAULT_OG_IMAGE],

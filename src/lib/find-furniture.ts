@@ -1,4 +1,6 @@
-import prisma from "../../prisma/prisma-client"; // 👇 Використовуємо наш налаштований клієнт
+import prisma from "../../prisma/prisma-client";
+import { HOME_PRODUCTS_PER_CATEGORY } from "./pagination";
+import { isPriceSort, sortByPrice } from "./product-price";
 
 export interface GetSearchParams {
   sortBy?: string;
@@ -61,27 +63,21 @@ export const findFurniture = async (params: GetSearchParams) => {
     },
   });
 
-  // 3. 👇 ДОДАВ: ЛОГІКА СОРТУВАННЯ (Price ASC / DESC)
+  // 3. Сортування за ціною «від» (найдешевший варіант), потім вітрина:
+  // головна показує лише перші товари категорії, решта — на /category/[id]
   const sortBy = params.sortBy;
 
-  if (sortBy) {
-    categories.forEach((category) => {
-      if (sortBy === "price_asc") {
-        category.products.sort((a, b) => {
-          const priceA = a.items[0]?.price || 0;
-          const priceB = b.items[0]?.price || 0;
-          return priceA - priceB;
-        });
-      } else if (sortBy === "price_desc") {
-        category.products.sort((a, b) => {
-          const priceA = a.items[0]?.price || 0;
-          const priceB = b.items[0]?.price || 0;
-          return priceB - priceA;
-        });
-      }
-    });
-  }
+  return categories
+    .filter((category) => category.products.length > 0)
+    .map((category) => {
+      const products = isPriceSort(sortBy)
+        ? sortByPrice(category.products, sortBy)
+        : category.products;
 
-  // 4. Прибираємо порожні категорії і повертаємо результат
-  return categories.filter((category) => category.products.length > 0);
+      return {
+        ...category,
+        totalProducts: products.length,
+        products: products.slice(0, HOME_PRODUCTS_PER_CATEGORY),
+      };
+    });
 };

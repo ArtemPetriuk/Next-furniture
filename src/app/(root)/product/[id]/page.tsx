@@ -174,6 +174,7 @@ export default async function ProductPage({
                 name={similar.name}
                 imageUrl={similar.imageUrl}
                 price={similar.price}
+                description={similar.description ?? undefined}
                 isFavorite={favoriteIds.has(similar.id)}
               />
             ))}
