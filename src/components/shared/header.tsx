@@ -44,7 +44,7 @@ export const Header: React.FC<Props> = ({
               <p className="whitespace-nowrap text-base font-black uppercase md:text-lg">
                 Next Furniture
               </p>
-              <p className="hidden text-sm leading-3 text-gray-400 sm:block">
+              <p className="hidden text-sm leading-3 text-gray-600 sm:block">
                 wygodniej się nie da
               </p>
             </div>
@@ -66,15 +66,17 @@ export const Header: React.FC<Props> = ({
           />
 
           {/* Ulubione */}
-          <Link href="/favorites" aria-label="Ulubione">
-            <Button
-              variant="outline"
-              className="flex items-center gap-2 rounded-xl border-gray-200 px-3 transition-all hover:border-red-200 hover:bg-red-50 hover:text-red-500 sm:px-4"
-            >
+          {/* Посилання у вигляді кнопки (asChild), а не кнопка всередині посилання */}
+          <Button
+            asChild
+            variant="outline"
+            className="flex items-center gap-2 rounded-xl border-gray-200 px-3 transition-all hover:border-red-200 hover:bg-red-50 hover:text-red-500 sm:px-4"
+          >
+            <Link href="/favorites" aria-label="Ulubione">
               <Heart size={16} />
               <span className="hidden font-bold sm:inline">Ulubione</span>
-            </Button>
-          </Link>
+            </Link>
+          </Button>
 
           <ProfileButton onClickSignIn={() => setOpenAuthModal(true)} />
 

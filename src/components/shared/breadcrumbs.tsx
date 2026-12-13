@@ -17,7 +17,7 @@ interface Props {
 export const Breadcrumbs: React.FC<Props> = ({ items, className }) => {
   return (
     <nav aria-label="Ścieżka nawigacji" className={className}>
-      <ol className="flex min-w-0 items-center gap-1.5 text-sm text-gray-500">
+      <ol className="flex min-w-0 items-center gap-1.5 text-sm text-gray-600">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
           return (

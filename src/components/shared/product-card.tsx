@@ -1,5 +1,7 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { canOptimizeImage } from "@/lib/image-src";
 import { Title } from "./title";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -14,6 +16,10 @@ interface Props {
   className?: string;
   // Чи товар уже в улюблених (серце одразу заповнене)
   isFavorite?: boolean;
+  /** Картка у першому екрані: фото вантажиться одразу, без lazy */
+  priority?: boolean;
+  /** Рівень заголовка назви: на один нижче за заголовок над списком */
+  titleAs?: "h2" | "h3";
 }
 
 export const ProductCard: React.FC<Props> = ({
@@ -24,6 +30,8 @@ export const ProductCard: React.FC<Props> = ({
   description,
   className,
   isFavorite = false, // Domyślnie szare
+  priority = false,
+  titleAs = "h3",
 }) => {
   return (
     // 1. ZEWNĘTRZNY KONTENER
@@ -53,10 +61,15 @@ export const ProductCard: React.FC<Props> = ({
         >
           {/* Blok zdjęcia */}
           <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-[#F5F5F7] sm:aspect-auto sm:h-[260px] sm:rounded-2xl">
-            <img
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            {/* alt порожній: назва товару вже є текстом у цьому ж посиланні */}
+            <Image
+              className="object-cover transition-transform duration-300 group-hover:scale-105"
               src={imageUrl}
-              alt={name}
+              alt=""
+              fill
+              sizes="(min-width: 1280px) 360px, (min-width: 1024px) 40vw, (min-width: 768px) 33vw, 50vw"
+              priority={priority}
+              unoptimized={!canOptimizeImage(imageUrl)}
             />
           </div>
 
@@ -64,10 +77,11 @@ export const ProductCard: React.FC<Props> = ({
             <Title
               text={name}
               size="xs"
+              as={titleAs}
               className="mb-1 line-clamp-2 font-bold leading-tight text-gray-900 sm:text-[22px] sm:leading-normal"
             />
 
-            <p className="hidden h-[2.5em] text-sm leading-tight text-gray-400 sm:line-clamp-2">
+            <p className="hidden h-[2.5em] text-sm leading-tight text-gray-500 sm:line-clamp-2">
               {description || "Komfort i styl na co dzień."}
             </p>
           </div>

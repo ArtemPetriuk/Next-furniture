@@ -124,6 +124,7 @@ export const TopBar: React.FC<Props> = ({ categories, className }) => {
             {/* Ulubione */}
             <Link
               href="/favorites"
+              aria-label="Ulubione"
               // Замінили тінь на акуратну рамку, зробили ідеальний квадрат (w-11 h-11)
               className="flex h-11 w-11 items-center justify-center rounded-2xl border border-gray-200 bg-white text-red-500 transition-all hover:border-gray-300 hover:bg-gray-50 active:scale-95"
             >

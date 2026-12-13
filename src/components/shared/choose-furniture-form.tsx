@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import Image, { getImageProps } from "next/image";
+import { canOptimizeImage } from "@/lib/image-src";
 import {
   Additionally,
   Color,
@@ -9,7 +11,7 @@ import {
 } from "@prisma/client";
 import { Check, PackageX } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ProductImage } from "./product-image";
+import { PRODUCT_IMAGE_SIZES, ProductImage } from "./product-image";
 import { Title } from "./title";
 import { Button } from "../ui";
 import { Additionallys } from "./additionally";
@@ -111,15 +113,35 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
   });
 
   // Підвантажуємо фото кольорів і ракурсів заздалегідь, щоб перемикання було миттєвим.
+  // Ті самі адреси й розміри, що й у ProductImage (інакше кеш не знадобиться),
+  // і лише коли браузер вільний, щоб не відбирати канал у головного фото.
   React.useEffect(() => {
     const urls = [
       ...(images ?? []),
       ...(colorImages ?? []).map((ci) => ci.imageUrl),
     ];
-    urls.forEach((url) => {
-      const img = new window.Image();
-      img.src = url;
-    });
+    const preload = () => {
+      urls.forEach((url) => {
+        const { props } = getImageProps({
+          src: url,
+          alt: "",
+          fill: true,
+          sizes: PRODUCT_IMAGE_SIZES,
+          unoptimized: !canOptimizeImage(url),
+        });
+        const img = new window.Image();
+        if (props.sizes) img.sizes = props.sizes;
+        if (props.srcSet) img.srcset = props.srcSet;
+        img.src = props.src;
+      });
+    };
+
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(preload, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(preload, 1500);
+    return () => clearTimeout(id);
   }, [images, colorImages]);
 
   const canSubmit = !loading && !isOutOfStock && totalPrice > 0;
@@ -177,9 +199,12 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
                           : "opacity-80 ring-transparent hover:opacity-100 focus-visible:opacity-100",
                       )}
                     >
-                      <img
+                      <Image
                         src={url}
                         alt=""
+                        width={56}
+                        height={56}
+                        unoptimized={!canOptimizeImage(url)}
                         className="h-full w-full object-cover"
                       />
                     </button>
@@ -221,7 +246,7 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
             {/* ВАРІАНТИ */}
             {items.length > 0 && (
               <div>
-                <h3 className={sectionTitleClass}>Wybierz wariant:</h3>
+                <h2 className={sectionTitleClass}>Wybierz wariant:</h2>
                 <div className="flex flex-col gap-2.5">
                   {items.map((item) => {
                     const inStock = isItemInStock(item);
@@ -313,7 +338,7 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
             {/* КОЛЬОРИ */}
             {colors.length > 0 && (
               <div>
-                <h3 className={sectionTitleClass}>
+                <h2 className={sectionTitleClass}>
                   Kolor:
                   {selectedColor && (
                     <span
@@ -323,7 +348,7 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
                       {selectedColor.name}
                     </span>
                   )}
-                </h3>
+                </h2>
                 <div className="flex flex-wrap items-center gap-3 p-1">
                   {orderedColors.map((color) => {
                     const isSelected = selectedColor?.id === color.id;
@@ -379,7 +404,7 @@ export const ChooseFurnitureForm: React.FC<Props> = ({
             {/* ДОДАТКИ */}
             {additionally.length > 0 && (
               <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
-                <h3 className={sectionTitleClass}>Dodatki:</h3>
+                <h2 className={sectionTitleClass}>Dodatki:</h2>
                 <div
                   className={cn(
                     "w-full",

@@ -103,7 +103,7 @@ export const Filters: React.FC<Props> = ({ categories, className }) => {
   return (
     <div className={className}>
       <div className="mb-5 flex items-center justify-between gap-3">
-        <Title text="Filtrowanie" size="sm" className="font-bold" />
+        <Title text="Filtrowanie" size="sm" as="h2" className="font-bold" />
         {filters.activeCount > 0 && (
           <button
             type="button"
@@ -213,7 +213,7 @@ export const Filters: React.FC<Props> = ({ categories, className }) => {
 
       {/* --- КАТЕГОРІЇ ГОЛОВНІ --- */}
       <div className="mb-6">
-        <Title text="Kategoria główna" size="xs" className="mb-3 font-bold" />
+        <Title text="Kategoria główna" size="xs" as="h3" className="mb-3 font-bold" />
 
         <div className="flex flex-col gap-2">
           {/* Do domu */}

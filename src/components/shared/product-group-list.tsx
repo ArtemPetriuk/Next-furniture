@@ -48,7 +48,7 @@ export const ProductsGroupList: React.FC<Props> = ({
 
   return (
     <div className={className} id={title} ref={intersectionRef}>
-      <Title text={title} size="md" className="mb-5 font-extrabold" />
+      <Title text={title} size="md" as="h2" className="mb-5 font-extrabold" />
 
       <div className={cn(
           "grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 xl:gap-[50px]",
@@ -87,7 +87,7 @@ export const ProductsGroupList: React.FC<Props> = ({
             />
           </div>
 
-          <span className="mt-1 text-sm font-medium text-gray-400">
+          <span className="mt-1 text-sm font-medium text-gray-500">
             {title}: {pluralizeProducts(totalCount)}
           </span>
         </Link>

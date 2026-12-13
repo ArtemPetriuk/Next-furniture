@@ -1,9 +1,14 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { canOptimizeImage } from "@/lib/image-src";
 import { Maximize2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+/** Фото займає половину панелі на планшеті й ширше, на телефоні — всю ширину */
+export const PRODUCT_IMAGE_SIZES = "(min-width: 768px) 50vw, 100vw";
 
 interface Props {
   className?: string;
@@ -40,12 +45,17 @@ export const ProductImage: React.FC<Props> = ({
               key → плавна зміна фото при виборі кольору/ракурсу. */}
           <span
             key={imageUrl}
-            className="block h-full w-full duration-300 animate-in fade-in"
+            className="relative block h-full w-full duration-300 animate-in fade-in"
           >
-            <img
+            {/* Головне фото сторінки товару (LCP), тому priority */}
+            <Image
               src={imageUrl}
               alt={alt}
-              className="h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.06]"
+              fill
+              priority
+              sizes={PRODUCT_IMAGE_SIZES}
+              unoptimized={!canOptimizeImage(imageUrl)}
+              className="object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.06]"
             />
           </span>
 
