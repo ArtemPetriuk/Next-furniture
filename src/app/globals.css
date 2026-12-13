@@ -180,4 +180,17 @@ body {
   .legal-content code {
     @apply rounded-md bg-gray-100 px-1.5 py-0.5 text-[13px] text-gray-800;
   }
+  /* Сторінки розділу «Pomoc» (info-page.tsx) */
+  .info-content a:not([class]) {
+    @apply font-medium text-violet-600 underline-offset-2 hover:underline;
+  }
+  .info-content strong {
+    @apply font-semibold text-gray-800;
+  }
+  .info-content ul:not([class]) {
+    @apply list-disc space-y-2 pl-5;
+  }
+  .info-content ul:not([class]) li {
+    @apply pl-1 marker:text-violet-400;
+  }
 }

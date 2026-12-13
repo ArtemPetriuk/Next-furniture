@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 const processors = [
   ["Stripe", "obsługa płatności (karta, BLIK, Link, Klarna)"],
-  ["Google", "logowanie kontem Google, mapa w stopce strony"],
+  ["Google", "logowanie kontem Google"],
   ["OpenAI", "odpowiedzi asystenta zakupowego w czacie"],
   ["Vercel", "hosting strony"],
   ["Neon", "baza danych"],
@@ -193,9 +193,8 @@ const sections: LegalSection[] = [
           </table>
         </div>
         <p>
-          Mapa Google w stopce strony może zapisywać własne pliki cookies
-          Google. Cookies można w każdej chwili usunąć w ustawieniach
-          przeglądarki. Bez nich nie zadziała logowanie i koszyk.
+          Cookies można w każdej chwili usunąć w ustawieniach przeglądarki. Bez
+          nich nie zadziała logowanie i koszyk.
         </p>
       </>
     ),

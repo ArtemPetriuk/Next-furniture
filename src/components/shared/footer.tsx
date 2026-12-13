@@ -2,10 +2,11 @@ import React from "react";
 import { Container } from "./container";
 import Link from "next/link";
 import prisma from "@prisma/prisma-client";
-import { Phone, Mail, MapPin, CreditCard } from "lucide-react";
+import { Phone, Mail, MapPin, CreditCard, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { STORE } from "@/lib/store-info";
 import { sortCategories } from "@/lib/category-order";
+import { HELP_PAGES } from "@/lib/help-pages";
 
 interface Props {
   className?: string;
@@ -21,9 +22,9 @@ export async function Footer({ className }: Props) {
   return (
     <footer className={cn("mt-auto border-t bg-white", className)}>
       <Container className="py-10">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
           {/* 1. Логотип та опис */}
-          <div className="flex flex-col gap-4">
+          <div className="col-span-2 flex flex-col gap-4 md:col-span-1">
             <div className="flex items-center gap-2">
               <h2 className="text-2xl font-black uppercase">Next Furniture</h2>
             </div>
@@ -50,8 +51,25 @@ export async function Footer({ className }: Props) {
             </ul>
           </div>
 
-          {/* 3. Контакти */}
+          {/* 3. Допомога */}
           <div>
+            <h3 className="mb-4 text-lg font-bold">Pomoc</h3>
+            <ul className="flex flex-col gap-2 text-sm text-gray-500">
+              {HELP_PAGES.map((page) => (
+                <li key={page.href}>
+                  <Link
+                    href={page.href}
+                    className="transition hover:text-primary"
+                  >
+                    {page.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* 4. Контакти */}
+          <div className="col-span-2 md:col-span-1">
             <h3 className="mb-4 text-lg font-bold">Kontakt</h3>
             <ul className="flex flex-col gap-3 text-sm text-gray-500">
               <li>
@@ -80,24 +98,21 @@ export async function Footer({ className }: Props) {
                   {STORE.city}
                 </span>
               </li>
+              <li className="flex items-start gap-3">
+                <Clock size={18} className="mt-0.5" />
+                <span>
+                  {STORE.hours.map(({ days, time }) => (
+                    <span key={days} className="block">
+                      {days}: {time}
+                    </span>
+                  ))}
+                </span>
+              </li>
               <li className="mt-2 flex items-center gap-3">
                 <CreditCard size={18} />
                 <span>Karta / BLIK / Klarna</span>
               </li>
             </ul>
-          </div>
-
-          {/* 4. Google Maps */}
-          <div className="h-full min-h-[200px] w-full overflow-hidden rounded-lg border bg-gray-100">
-            <iframe
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2443.435728560049!2d21.0062323!3d52.2355556!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x471ecc669a869f01%3A0x72f0be2a88ead3fc!2sWarszawa%2C%20Polska!5e0!3m2!1spl!2sua!4v1700000000000!5m2!1spl!2sua"
-              width="100%"
-              height="100%"
-              style={{ border: 0, minHeight: "200px" }}
-              allowFullScreen={true}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
           </div>
         </div>
       </Container>

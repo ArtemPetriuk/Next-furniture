@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import prisma from "@prisma/prisma-client";
 import { absoluteUrl } from "@/lib/seo";
+import { HELP_PAGES } from "@/lib/help-pages";
 
 // Перебудовується раз на годину: новий товар з'явиться без нового деплою
 export const revalidate = 3600;
@@ -43,7 +44,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.7,
     })),
-    { url: absoluteUrl("/regulamin"), changeFrequency: "yearly", priority: 0.2 },
+    ...HELP_PAGES.map((page) => ({
+      url: absoluteUrl(page.href),
+      changeFrequency: "monthly" as const,
+      priority: 0.4,
+    })),
+    {
+      url: absoluteUrl("/regulamin"),
+      changeFrequency: "yearly",
+      priority: 0.2,
+    },
     {
       url: absoluteUrl("/polityka-prywatnosci"),
       changeFrequency: "yearly",
