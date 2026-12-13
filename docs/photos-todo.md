@@ -1,14 +1,13 @@
 # Фото для кольорів і ракурсів
 
-Усі файли кладіть у `public/images/`. Скажіть мені, які з'явилися: я стисну їх у WebP і пропишу в базу.
+Готові промпти для Gemini: [photos-prompts.md](photos-prompts.md). Результати кладіть у `photos-inbox/` (назви будь-які).
 
-**Готово повністю:** Kanapa Milano, Kanapa narożna, Kanapa Oslo, Fotel Gamingowy PRO.
+**Готово повністю:** Kanapa Milano, Kanapa narożna, Kanapa Oslo, Fotel Gamingowy PRO, Pufa tapicerowana ze schowkiem.
 
-Нижче лише ті фото, яких ще немає: 38 фото кольорів і ракурси для 39 товарів.
+Нижче лише ті фото, яких ще немає: 37 фото кольорів і ракурси для 38 товарів.
 
 | id | Товар | На основному фото | Потрібні фото кольорів | Ракурси |
 |---|---|---|---|---|
-| 2 | Pufa tapicerowana ze schowkiem | Beżowe bouclé | Butelkowa zieleń → `pufa-butelkowa-zielen.webp` | `pufa-bok.webp`<br>`pufa-detal.webp` |
 | 3 | Kanapa skórzana | Koniakowy | Czarna skóra → `narozna-czarna-skora.webp`<br>Ciemny brąz → `narozna-ciemny-braz.webp` | `narozna-bok.webp`<br>`narozna-detal.webp` |
 | 4 | Szafa 3-drzwiowa | Biały mat | Dąb Artisan → `3-door-closet-dab-artisan.webp`<br>Grafit → `3-door-closet-grafit.webp` | `3-door-closet-bok.webp`<br>`3-door-closet-detal.webp` |
 | 5 | Stół jadalniany Drewno | Ciemny orzech | Dąb naturalny → `table-dining-dab-naturalny.webp`<br>Bielone drewno → `table-dining-bielone-drewno.webp` | `table-dining-bok.webp`<br>`table-dining-detal.webp` |

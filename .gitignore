@@ -44,3 +44,6 @@ repomix-output.xml
 /test-results/
 /playwright-report/
 /blob-report/
+
+# photos from Gemini waiting to be processed
+/photos-inbox/
