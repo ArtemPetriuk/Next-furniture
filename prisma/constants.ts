@@ -7,6 +7,7 @@ export const categories = [
   { name: "Półki" },
   { name: "Meble ogrodowe" },
   { name: "Meble łazienkowe" },
+  { name: "Fotele" },
 ];
 
 export const _additionally = [
@@ -532,7 +533,7 @@ export const products = [
     ],
   },
 
-  // Стільці та Крісла (Категорія 5)
+  // Стільці (Категорія 5), крісла — у Fotele (Категорія 9)
   {
     name: "Krzesło biurowe",
     imageUrl: "/images/office-chaire.webp",
@@ -563,7 +564,7 @@ export const products = [
   {
     name: "Fotel obrotowy", // З першої бази
     imageUrl: "/images/fotel-obert.webp",
-    categoryId: 5,
+    categoryId: 9,
     _filterTags: ["gabinet", "home-office", "konferencyjna"],
     options: JSON.stringify([
       { name: "Skórzany", price: 799 },
@@ -585,7 +586,7 @@ export const products = [
   {
     name: "Fotel uszak",
     imageUrl: "/images/fotel-uszak.webp",
-    categoryId: 5,
+    categoryId: 9,
     description: "Klasyczny fotel do czytania i wypoczynku.",
     _filterTags: ["salon", "sypialnia", "chillout", "vip"],
     options: JSON.stringify([
@@ -603,7 +604,7 @@ export const products = [
   {
     name: "Fotel Gamingowy PRO",
     imageUrl: "/images/gaming-chair.webp",
-    categoryId: 5,
+    categoryId: 9,
     description: "Ergonomiczny fotel dla graczy z poduszką lędźwiową.",
     _filterTags: ["dzieciecy", "home-office", "gabinet"],
     options: JSON.stringify([
