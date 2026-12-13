@@ -107,6 +107,7 @@ export const CheckoutCart: React.FC<Props> = ({
                         onClickCountButton(item.id, item.quantity, "minus")
                       }
                       disabled={item.quantity <= 1}
+                      aria-label="Zmniejsz ilość"
                       className="p-1 transition-colors hover:text-primary disabled:text-gray-300"
                     >
                       <Minus size={14} />
@@ -120,6 +121,7 @@ export const CheckoutCart: React.FC<Props> = ({
                         onClickCountButton(item.id, item.quantity, "plus")
                       }
                       disabled={item.quantity >= item.maxQuantity}
+                      aria-label="Zwiększ ilość"
                       title={
                         item.quantity >= item.maxQuantity
                           ? "Maksymalna dostępna ilość"
@@ -137,6 +139,7 @@ export const CheckoutCart: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => removeCartItem(item.id)}
+                      aria-label={`Usuń z koszyka: ${item.name}`}
                       className="hidden text-gray-300 transition-colors hover:text-red-500 sm:block"
                     >
                       <X size={20} />
@@ -148,6 +151,7 @@ export const CheckoutCart: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => removeCartItem(item.id)}
+                aria-label={`Usuń z koszyka: ${item.name}`}
                 className="absolute right-4 top-4 text-gray-400 transition-colors hover:text-red-500 sm:hidden"
               >
                 <X size={20} />

@@ -69,11 +69,14 @@ export const CartDrawerItem: React.FC<Props> = ({
 
           <div className="flex items-center gap-3">
             <CartItem.Price value={totalPrice} />
-            <Trash2Icon
+            <button
+              type="button"
               onClick={onClickRemove}
-              className="cursor-pointer text-gray-400 hover:text-gray-600"
-              size={16}
-            />
+              aria-label={`Usuń z koszyka: ${name}`}
+              className="rounded text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <Trash2Icon size={16} aria-hidden />
+            </button>
           </div>
         </div>
       </div>
