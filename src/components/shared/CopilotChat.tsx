@@ -962,7 +962,27 @@ The handler validates everything; if it returns "ERROR", fix the IDs or ask the 
   return null;
 }
 
-export function CopilotChat() {
+/** Курсор у поле вводу відкритого чату, щоб можна було одразу писати.
+ *  Не експортується: імпорт з цього файлу затягнув би весь CopilotKit
+ *  у перший бандл (див. copilot/chat-launcher.tsx). */
+const focusChatInput = () => {
+  setTimeout(() => {
+    document
+      .querySelector<HTMLTextAreaElement>(".copilotKitInput textarea")
+      ?.focus();
+  }, 150);
+};
+
+interface CopilotChatProps {
+  /** Відкрити вікно одразу (чат підвантажили натисканням на кнопку) */
+  defaultOpen?: boolean;
+}
+
+export function CopilotChat({ defaultOpen = false }: CopilotChatProps) {
+  React.useEffect(() => {
+    if (defaultOpen) focusChatInput();
+  }, [defaultOpen]);
+
   return (
     <CopilotKit
       runtimeUrl="/api/copilotkit"
@@ -980,6 +1000,7 @@ export function CopilotChat() {
         }}
         instructions={INSTRUCTIONS}
         suggestions={SUGGESTIONS}
+        defaultOpen={defaultOpen}
       />
     </CopilotKit>
   );
