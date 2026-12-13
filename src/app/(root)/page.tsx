@@ -15,6 +15,10 @@ import { sortCategories } from "@/lib/category-order";
 import { HomeHero, type HeroProduct } from "@/components/shared/home-hero";
 import { StoreBenefits } from "@/components/shared/store-benefits";
 import { minPrice } from "@/lib/product-price";
+import { AssistantBanner, PhotoBanner } from "@/components/shared/home-banners";
+import { TopRatedProducts } from "@/components/shared/top-rated-products";
+import { findTopRatedProducts, type TopRatedProduct } from "@/lib/top-rated";
+import React from "react";
 
 // Диван, який стоїть на фото банера (public/images/milano-detal.webp)
 const HERO_PRODUCT_NAME = "Kanapa Milano";
@@ -32,6 +36,54 @@ async function findHeroProduct(): Promise<HeroProduct | null> {
   };
 }
 
+const TOP_RATED_LIMIT = 6;
+
+/**
+ * Що показати між секціями каталогу на «чистій» головній: ключ — id
+ * категорії, ПІСЛЯ якої стоїть вставка. Фото-банери ведуть у наступну секцію.
+ */
+function catalogInsert(
+  afterCategoryId: number,
+  topRated: TopRatedProduct[],
+  favoriteIds: number[],
+): React.ReactNode {
+  switch (afterCategoryId) {
+    case 1: // Sofy
+      return <TopRatedProducts products={topRated} favoriteIds={favoriteIds} />;
+    case 3: // Szafy → Łóżka
+      return (
+        <PhotoBanner
+          eyebrow="Sypialnia"
+          title="Sypialnia, w której chce się zostać dłużej"
+          text="Łóżka kontynentalne, małżeńskie, z pojemnikiem i piętrowe: w kilku rozmiarach i kolorach."
+          href="/category/4"
+          cta="Zobacz łóżka"
+          image="/images/bed-kontynentalne.webp"
+          imageAlt="Jasna sypialnia z tapicerowanym łóżkiem i okrągłym lustrem"
+        />
+      );
+    case 9: // Fotele
+      return <AssistantBanner />;
+    case 6: // Półki → Meble ogrodowe
+      return (
+        <PhotoBanner
+          reverse
+          eyebrow="Ogród i taras"
+          title="Letnie wieczory zaczynają się na tarasie"
+          text="Zestawy, leżaki, ławki i skrzynie na poduszki: wszystko, czego potrzeba w ogrodzie i na balkonie."
+          href="/category/7"
+          cta="Zobacz meble ogrodowe"
+          image="/images/garden-set.webp"
+          // У правому нижньому куті фото — водяний знак генератора
+          imageClassName="origin-top-left scale-110"
+          imageAlt="Białe metalowe krzesła i stolik w ogrodzie pod girlandą świateł"
+        />
+      );
+    default:
+      return null;
+  }
+}
+
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
@@ -46,14 +98,17 @@ export default async function Home({
   // Банер лише на «чистій» головній: з пошуком чи фільтрами одразу результати
   const showHero = Object.keys(searchParams).length === 0;
 
-  const [filteredCategories, furnitureTypes, heroProduct] = await Promise.all([
-    findFurniture(searchParams),
-    // Усі типи меблів для кнопок фільтра, навіть якщо зараз вони порожні
-    prisma.category
-      .findMany({ select: { id: true, name: true } })
-      .then(sortCategories),
-    showHero ? findHeroProduct().catch(() => null) : null,
-  ]);
+  const [filteredCategories, furnitureTypes, heroProduct, topRated] =
+    await Promise.all([
+      findFurniture(searchParams),
+      // Усі типи меблів для кнопок фільтра, навіть якщо зараз вони порожні
+      prisma.category
+        .findMany({ select: { id: true, name: true } })
+        .then(sortCategories),
+      showHero ? findHeroProduct().catch(() => null) : null,
+      // Добірка — частина вітрини, тож лише разом із банером
+      showHero ? findTopRatedProducts(TOP_RATED_LIMIT).catch(() => []) : [],
+    ]);
   const query = typeof searchParams.q === "string" ? searchParams.q.trim() : "";
 
   // Улюблені товари користувача, щоб картки одразу показали заповнене серце
@@ -114,17 +169,20 @@ export default async function Home({
           <div className="min-w-0 flex-1">
             <div className="flex flex-col gap-16">
               {filteredCategories.map((category) => (
-                <ProductsGroupList
-                  key={category.id}
-                  title={category.name}
-                  categoryId={category.id}
-                  items={category.products}
-                  totalCount={category.totalProducts}
-                  allHref={pageHref(`/category/${category.id}`, 1, {
-                    sortBy: searchParams.sortBy,
-                  })}
-                  favoriteIds={favoriteProductIds}
-                />
+                <React.Fragment key={category.id}>
+                  <ProductsGroupList
+                    title={category.name}
+                    categoryId={category.id}
+                    items={category.products}
+                    totalCount={category.totalProducts}
+                    allHref={pageHref(`/category/${category.id}`, 1, {
+                      sortBy: searchParams.sortBy,
+                    })}
+                    favoriteIds={favoriteProductIds}
+                  />
+                  {showHero &&
+                    catalogInsert(category.id, topRated, favoriteProductIds)}
+                </React.Fragment>
               ))}
 
               {filteredCategories.length === 0 && (

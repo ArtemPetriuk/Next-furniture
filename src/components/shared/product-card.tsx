@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { canOptimizeImage } from "@/lib/image-src";
 import { Title } from "./title";
-import { Plus } from "lucide-react";
+import { Plus, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FavoriteButton } from "./favorite-button";
 
@@ -20,7 +20,15 @@ interface Props {
   priority?: boolean;
   /** Рівень заголовка назви: на один нижче за заголовок над списком */
   titleAs?: "h2" | "h3";
+  /** Середня оцінка з відгуків (показується лише там, де її передали) */
+  rating?: { average: number; count: number };
 }
+
+const formatRating = (value: number) =>
+  value.toLocaleString("pl-PL", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 
 export const ProductCard: React.FC<Props> = ({
   id,
@@ -32,6 +40,7 @@ export const ProductCard: React.FC<Props> = ({
   isFavorite = false, // Domyślnie szare
   priority = false,
   titleAs = "h3",
+  rating,
 }) => {
   return (
     // 1. ZEWNĘTRZNY KONTENER
@@ -81,6 +90,24 @@ export const ProductCard: React.FC<Props> = ({
               className="mb-1 line-clamp-2 font-bold leading-tight text-gray-900 sm:text-[22px] sm:leading-normal"
             />
 
+            {rating && (
+              <p className="mb-1 flex items-center gap-1 text-sm text-gray-600">
+                <span className="sr-only">
+                  Średnia ocena {formatRating(rating.average)} z 5, liczba
+                  opinii: {rating.count}
+                </span>
+                <Star
+                  size={16}
+                  aria-hidden="true"
+                  className="fill-amber-400 text-amber-400"
+                />
+                <b aria-hidden="true" className="text-gray-900">
+                  {formatRating(rating.average)}
+                </b>
+                <span aria-hidden="true">({rating.count})</span>
+              </p>
+            )}
+
             <p className="hidden h-[2.5em] text-sm leading-tight text-gray-500 sm:line-clamp-2">
               {description || "Komfort i styl na co dzień."}
             </p>
@@ -98,7 +125,7 @@ export const ProductCard: React.FC<Props> = ({
             scroll={false}
             aria-label={`Dodaj do koszyka: ${name}`}
             className={cn(
-              "relative z-10 inline-flex h-9 w-9 shrink-0 items-center justify-center whitespace-nowrap rounded-xl p-0 text-sm font-bold transition-colors duration-300 active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:h-10 sm:w-auto sm:px-4",
+              "relative z-10 inline-flex h-9 w-9 shrink-0 items-center justify-center whitespace-nowrap rounded-xl p-0 text-sm font-bold transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:translate-y-[1px] sm:h-10 sm:w-auto sm:px-4",
               "bg-violet-50 text-violet-600",
               "hover:bg-violet-600 hover:text-white group-hover:bg-violet-600 group-hover:text-white",
             )}
