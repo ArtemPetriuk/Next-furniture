@@ -1,29 +1,52 @@
 import prisma from "../../../../../prisma/prisma-client";
 import { NextResponse } from "next/server";
 import { hash } from "bcryptjs";
+import { validateNewPassword } from "@/lib/password-change";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const FULL_NAME_MAX_LENGTH = 100;
 
 export async function POST(req: Request) {
   try {
-    const data = await req.json();
+    const data = await req.json().catch(() => ({}));
+    const email = typeof data.email === "string" ? data.email.trim() : "";
+    const fullName =
+      typeof data.fullName === "string" ? data.fullName.trim() : "";
 
-    // 1. Перевіряємо, чи всі поля заповнені
-    if (!data.email || !data.password || !data.fullName) {
+    // 1. Перевіряємо поля: форму можна обійти, тож правила повторюємо тут
+    if (!email || !fullName || !data.password) {
       return NextResponse.json(
-        { message: "proszę wypełnić wszystkie pola" },
+        { message: "Proszę wypełnić wszystkie pola" },
         { status: 400 },
       );
     }
+    if (!EMAIL_RE.test(email) || email.length > 254) {
+      return NextResponse.json(
+        { message: "Wprowadź poprawny adres e-mail" },
+        { status: 400 },
+      );
+    }
+    if (fullName.length > FULL_NAME_MAX_LENGTH) {
+      return NextResponse.json(
+        { message: `Imię może mieć maksymalnie ${FULL_NAME_MAX_LENGTH} znaków` },
+        { status: 400 },
+      );
+    }
+    const passwordError = validateNewPassword(data.password);
+    if (passwordError) {
+      return NextResponse.json({ message: passwordError }, { status: 400 });
+    }
 
-    // 2. Перевіряємо, чи немає вже такого користувача в базі
+    // 2. Чи немає вже такого користувача (без урахування регістру, щоб
+    //    Jan@… і jan@… не стали двома різними акаунтами)
     const user = await prisma.user.findFirst({
-      where: {
-        email: data.email,
-      },
+      where: { email: { equals: email, mode: "insensitive" } },
+      select: { id: true },
     });
 
     if (user) {
       return NextResponse.json(
-        { message: "Korzystownik z taką pocztą już istnieje" },
+        { message: "Użytkownik z tym adresem e-mail już istnieje" },
         { status: 400 },
       );
     }
@@ -34,8 +57,8 @@ export async function POST(req: Request) {
     // 4. Створюємо користувача
     await prisma.user.create({
       data: {
-        fullName: data.fullName,
-        email: data.email,
+        fullName,
+        email,
         password: hashedPassword,
         role: "USER",
         provider: "credentials",
