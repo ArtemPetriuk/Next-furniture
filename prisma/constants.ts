@@ -240,7 +240,8 @@ export const products = [
   {
     name: "Pufa tapicerowana ze schowkiem",
     imageUrl: "/images/pufa.webp",
-    categoryId: 1,
+    // Пуфа — сидіння, а не диван: разом із кріслами
+    categoryId: 9,
     description: "Wygodne siedzisko z ukrytym pojemnikiem na drobiazgi.",
     _filterTags: ["salon", "sypialnia", "przedpokoj"],
     options: JSON.stringify([
