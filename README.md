@@ -138,6 +138,7 @@ npm run dev               # http://localhost:3000
 | `OPENAI_API_KEY` | asystent AI |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | wysyłka e-maili przez Gmail (hasło aplikacji Google) |
 | `RESEND_API_KEY` | opcjonalnie: zapasowa wysyłka przez Resend (tylko do testów) |
+| `SEED_ADMIN_PASSWORD` | hasło konta administratora tworzonego przez `prisma:seed`; puste = losowe, wypisane w konsoli |
 
 ### Płatności testowe
 

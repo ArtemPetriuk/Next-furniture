@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { hashSync } from "bcrypt";
+import { randomBytes } from "crypto";
 import {
   _additionally,
   products,
@@ -8,6 +9,16 @@ import {
 } from "./constants";
 
 const prisma = new PrismaClient();
+
+// Пароль адміністратора не зберігаємо в репозиторії: беремо з SEED_ADMIN_PASSWORD
+// (у .env), а якщо його немає — генеруємо випадковий і показуємо в консолі.
+const getAdminPassword = () => {
+  const fromEnv = process.env.SEED_ADMIN_PASSWORD?.trim();
+  if (fromEnv) return fromEnv;
+  const generated = randomBytes(12).toString("base64url");
+  console.log(`SEED_ADMIN_PASSWORD не задано, пароль admin@test.gmail: ${generated}`);
+  return generated;
+};
 
 interface CategoryAdditionallyMap {
   [key: number]: number[];
@@ -61,7 +72,7 @@ async function up() {
       {
         fullName: "Admin Admin",
         email: "admin@test.gmail",
-        password: hashSync("111111", 10),
+        password: hashSync(getAdminPassword(), 10),
         verified: new Date(),
         role: "ADMIN",
       },
