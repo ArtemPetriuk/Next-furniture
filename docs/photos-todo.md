@@ -2,13 +2,12 @@
 
 Готові промпти для Gemini: [photos-prompts.md](photos-prompts.md). Результати кладіть у `photos-inbox/` (назви будь-які).
 
-**Готово повністю:** Kanapa Milano, Kanapa narożna, Kanapa Oslo, Fotel Gamingowy PRO, Pufa tapicerowana ze schowkiem.
+**Готово повністю:** Kanapa Milano, Kanapa narożna, Kanapa Oslo, Fotel Gamingowy PRO, Pufa tapicerowana ze schowkiem, Kanapa skórzana, Sofa modułowa.
 
-Нижче лише ті фото, яких ще немає: 37 фото кольорів і ракурси для 38 товарів.
+Нижче лише ті фото, яких ще немає: 34 фото кольорів і ракурси для 36 товарів.
 
 | id | Товар | На основному фото | Потрібні фото кольорів | Ракурси |
 |---|---|---|---|---|
-| 3 | Kanapa skórzana | Koniakowy | Czarna skóra → `narozna-czarna-skora.webp`<br>Ciemny brąz → `narozna-ciemny-braz.webp` | `narozna-bok.webp`<br>`narozna-detal.webp` |
 | 4 | Szafa 3-drzwiowa | Biały mat | Dąb Artisan → `3-door-closet-dab-artisan.webp`<br>Grafit → `3-door-closet-grafit.webp` | `3-door-closet-bok.webp`<br>`3-door-closet-detal.webp` |
 | 5 | Stół jadalniany Drewno | Ciemny orzech | Dąb naturalny → `table-dining-dab-naturalny.webp`<br>Bielone drewno → `table-dining-bielone-drewno.webp` | `table-dining-bok.webp`<br>`table-dining-detal.webp` |
 | 6 | Biurko komputerowe | Czarny Karbon | Biały → `desk-bialy.webp` | `desk-bok.webp`<br>`desk-detal.webp` |
@@ -33,7 +32,6 @@
 | 27 | Krzesło ogrodowe | — | — | `garden-chair-bok.webp`<br>`garden-chair-detal.webp` |
 | 28 | Zestaw ogrodowy | Biały metal | Czarny technorattan → `garden-set-czarny-technorattan.webp` | `garden-set-bok.webp`<br>`garden-set-detal.webp` |
 | 29 | Skrzynia ogrodowa na poduszki | Naturalny rattan | Antracyt → `skrzynia-antracyt.webp` | `skrzynia-bok.webp`<br>`skrzynia-detal.webp` |
-| 30 | Sofa modułowa | Beżowy | Antracyt → `sofa-modulowa-antracyt.webp` | `sofa-modulowa-bok.webp`<br>`sofa-modulowa-detal.webp` |
 | 31 | Leżak ogrodowy | — | — | `garden-lounger-bok.webp`<br>`garden-lounger-detal.webp` |
 | 32 | Stół rozkładany | Dąb Craft | Biały → `folding-table-bialy.webp` | `folding-table-bok.webp`<br>`folding-table-detal.webp` |
 | 33 | Słupek łazienkowy | Jasny dąb | Biały połysk → `slupek-lazienka-bialy-polysk.webp` | `slupek-lazienka-bok.webp`<br>`slupek-lazienka-detal.webp` |
