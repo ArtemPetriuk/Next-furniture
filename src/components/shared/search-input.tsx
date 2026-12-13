@@ -2,11 +2,12 @@
 
 import React from "react";
 import { cn } from "@/lib/utils";
-import { Search } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { useClickAway, useDebounce } from "react-use";
 import { Api } from "./services/api-client";
 import { Product } from "@prisma/client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 interface Props {
   className?: string;
@@ -26,6 +27,7 @@ export const SearchInput: React.FC<Props> = ({
   const [searchQuery, setSearchQuery] = React.useState("");
   const [focused, setFocused] = React.useState(false);
   const [products, setProducts] = React.useState<Product[]>([]);
+  const router = useRouter();
 
   const ref = React.useRef(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -70,6 +72,15 @@ export const SearchInput: React.FC<Props> = ({
     close();
   };
 
+  // Усі збіги — у каталозі на головній (?q=), разом з фільтрами
+  const trimmedQuery = searchQuery.trim();
+  const resultsHref = `/?q=${encodeURIComponent(trimmedQuery)}`;
+  const showAllResults = () => {
+    if (!trimmedQuery) return;
+    router.push(resultsHref);
+    onClickItem();
+  };
+
   return (
     <>
       {focused && !removeScrollListener && (
@@ -94,12 +105,14 @@ export const SearchInput: React.FC<Props> = ({
             ref={inputRef}
             className="h-full w-full cursor-pointer rounded-2xl bg-gray-50 pl-11 pr-4 text-base text-black outline-none transition-all duration-300 ease-in-out placeholder:text-gray-400 hover:cursor-text hover:bg-indigo-50/50 focus:bg-white focus:shadow-md focus:ring-2 focus:ring-primary/20"
             type="text"
+            enterKeyHint="search"
             placeholder="Szukaj..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onFocus={() => setFocused(true)}
             onKeyDown={(e) => {
               if (e.key === "Escape") close();
+              if (e.key === "Enter") showAllResults();
             }}
             aria-label="Szukaj produktów"
           />
@@ -128,6 +141,14 @@ export const SearchInput: React.FC<Props> = ({
                   <span>{product.name}</span>
                 </Link>
               ))}
+              <Link
+                href={resultsHref}
+                onClick={onClickItem}
+                className="mx-2 mt-1 flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-bold text-primary transition-colors hover:bg-primary/10"
+              >
+                Pokaż wszystkie wyniki
+                <ArrowRight size={16} />
+              </Link>
             </div>
           ) : (
             <div className="px-4 py-4 text-center text-sm text-gray-500">

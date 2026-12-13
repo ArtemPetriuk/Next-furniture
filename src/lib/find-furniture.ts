@@ -1,9 +1,14 @@
 import prisma from "../../prisma/prisma-client";
+import { Prisma } from "@prisma/client";
 import { HOME_PRODUCTS_PER_CATEGORY } from "./pagination";
 import { isPriceSort, sortByPrice } from "./product-price";
 
 export interface GetSearchParams {
   sortBy?: string;
+  /** Типи меблів: id категорій через кому */
+  categories?: string;
+  /** Пошук за назвою / описом */
+  q?: string;
   rooms?: string;
   office_zones?: string;
   cafe_zones?: string;
@@ -25,14 +30,35 @@ export const findFurniture = async (params: GetSearchParams) => {
   const minPrice = Number(params.priceFrom) || 0;
   const maxPrice = Number(params.priceTo) || 100000;
 
+  const categoryIds = (params.categories?.split(",") || [])
+    .map(Number)
+    .filter(Number.isInteger);
+
+  // Кожне слово запиту має знайтися в назві, описі або назві категорії
+  const words = (typeof params.q === "string" ? params.q : "")
+    .trim()
+    .split(/\s+/)
+    .filter((word) => word.length > 0)
+    .slice(0, 6);
+  const textFilter: Prisma.ProductWhereInput[] = words.map((word) => ({
+    OR: [
+      { name: { contains: word, mode: "insensitive" } },
+      { description: { contains: word, mode: "insensitive" } },
+      { category: { name: { contains: word, mode: "insensitive" } } },
+    ],
+  }));
+
   // 2. Робимо запит до бази даних (ТВІЙ КОД ФІЛЬТРАЦІЇ)
   const categories = await prisma.category.findMany({
+    where: categoryIds.length > 0 ? { id: { in: categoryIds } } : undefined,
+    orderBy: { id: "asc" },
     include: {
       products: {
         orderBy: {
           id: "desc", // Сортування за замовчуванням (нові зверху)
         },
         where: {
+          AND: textFilter,
           // Фільтр по ціні
           items: {
             some: {
