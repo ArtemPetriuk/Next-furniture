@@ -26,12 +26,12 @@ export const HomeHero: React.FC<Props> = ({ product, className }) => {
     >
       {/* Текст: на телефоні над фото, від lg — поверх світлої стіни на фото */}
       <div className="relative z-10 max-w-[560px] lg:absolute lg:left-12 lg:top-12 xl:left-16 xl:top-14">
-        <h2
+        <h1
           id="hero-title"
           className="text-[40px] font-black leading-[1.05] tracking-tight text-gray-900 [text-wrap:balance] sm:text-5xl xl:text-6xl"
         >
           Meble do Twojego domu
-        </h2>
+        </h1>
         <p className="mt-4 max-w-[440px] text-lg leading-relaxed text-gray-600">
           Sofy, łóżka, stoły i szafy w kilku rozmiarach i kolorach. Dowieziemy
           je i złożymy u Ciebie.

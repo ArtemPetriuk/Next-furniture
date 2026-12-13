@@ -12,12 +12,15 @@ interface Props {
   onSubmit?: VoidFunction;
   /** Показати умови доставки й повернення під кнопкою */
   showPurchaseTerms?: boolean;
+  /** Тег назви товару (h1 на сторінці товару) */
+  titleAs?: "h1" | "h3";
 }
 
 export const ProductForm: React.FC<Props> = ({
   product,
   onSubmit: _onSubmit,
   showPurchaseTerms,
+  titleAs,
 }) => {
   const addCartItem = useCartStore((s) => s.addCartItem);
   const loading = useCartStore((s) => s.loading);
@@ -81,6 +84,7 @@ export const ProductForm: React.FC<Props> = ({
         images={product.images}
         colorImages={product.colorImages}
         showPurchaseTerms={showPurchaseTerms}
+        titleAs={titleAs}
       />
     );
   }

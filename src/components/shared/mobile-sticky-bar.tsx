@@ -38,10 +38,10 @@ export const MobileStickyBar: React.FC = () => {
         )}
       >
         <div className="flex items-center gap-2 px-4 py-2 sm:gap-3 sm:px-6">
-          <Link href="/" aria-label="Strona główna" className="shrink-0">
+          <Link href="/" aria-label="Next Furniture – strona główna" className="shrink-0">
             <Image
               src="/images/logo1.png"
-              alt="Logo"
+              alt=""
               width={40}
               height={40}
               className="h-10 w-10 object-contain"

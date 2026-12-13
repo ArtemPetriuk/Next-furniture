@@ -34,16 +34,16 @@ export const Header: React.FC<Props> = ({
           <div className="flex items-center space-x-0">
             <Image
               src="/images/logo1.png"
-              alt="Logo"
+              alt=""
               width={65}
               height={65}
               priority
               className="inline-block h-11 w-11 md:h-[65px] md:w-[65px]"
             />
             <div className="inline-block">
-              <h1 className="whitespace-nowrap text-base font-black uppercase md:text-lg">
+              <p className="whitespace-nowrap text-base font-black uppercase md:text-lg">
                 Next Furniture
-              </h1>
+              </p>
               <p className="hidden text-sm leading-3 text-gray-400 sm:block">
                 wygodniej się nie da
               </p>

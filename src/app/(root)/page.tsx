@@ -87,6 +87,7 @@ export default async function Home({
         <Title
           text={query ? `Wyniki dla „${query}”` : "Wszystkie meble"}
           size="lg"
+          as={showHero ? "h2" : "h1"}
           className="break-words font-extrabold"
         />
       </Container>
