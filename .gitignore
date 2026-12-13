@@ -39,3 +39,8 @@ next-env.d.ts
 # claude code
 .claude/
 repomix-output.xml
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
