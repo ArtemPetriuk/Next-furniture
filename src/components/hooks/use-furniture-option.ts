@@ -39,7 +39,7 @@ interface ReturnProps {
   selectImage: (imageUrl: string) => void;
   /** Кольори для відображення: колір основного фото — першим. */
   orderedColors: Color[];
-  /** Якщо для вибраного кольору ще немає фото — колір, який зараз на фото. */
+  /** Колір, який зараз на фото, якщо це не вибраний колір (немає фото чи ракурсу в ньому). */
   photoColor?: Color;
 }
 
@@ -118,11 +118,20 @@ export const useFurnitureOptions = ({
   }, []);
 
   // Фото вибраного кольору; якщо його немає — основне фото товару.
-  const colorImageUrl = selectedColor
-    ? colorImages.find((ci) => ci.colorId === selectedColor.id)?.imageUrl
+  const colorImage = selectedColor
+    ? colorImages.find((ci) => ci.colorId === selectedColor.id)
     : undefined;
+  const colorImageUrl = colorImage?.imageUrl;
+  // Ракурси саме в цьому кольорі, якщо вони є; інакше — ракурси основного кольору.
+  const colorAngles = colorImage?.images ?? [];
+  const colorPhotos = colorImageUrl ? [colorImageUrl, ...colorAngles] : [];
   const gallery = Array.from(
-    new Set([colorImageUrl ?? imageUrl, ...images].filter(Boolean)),
+    new Set(
+      [
+        colorImageUrl ?? imageUrl,
+        ...(colorAngles.length > 0 ? colorAngles : images),
+      ].filter(Boolean),
+    ),
   );
   const activeImage =
     selectedImage && gallery.includes(selectedImage)
@@ -130,10 +139,10 @@ export const useFurnitureOptions = ({
       : gallery[0];
 
   // На фото не вибраний колір, а mainColor: для вибраного кольору ще немає фото,
-  // або відкрито ракурс (ракурси зняті лише в основному кольорі).
+  // або відкрито ракурс, знятий лише в основному кольорі.
   const photoColor =
     selectedColor &&
-    activeImage !== colorImageUrl &&
+    !colorPhotos.includes(activeImage) &&
     mainColor &&
     mainColor.id !== selectedColor.id
       ? mainColor
