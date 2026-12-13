@@ -5,6 +5,7 @@ import { useSession, signOut } from "next-auth/react";
 import { CircleUser, User, LogOut } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   HoverCard,
   HoverCardContent,
@@ -14,11 +15,14 @@ import {
 interface Props {
   onClickSignIn?: () => void;
   className?: string;
+  /** Лише іконка, без підпису й імені — для закріпленої панелі */
+  compact?: boolean;
 }
 
 export const ProfileButton: React.FC<Props> = ({
   className,
   onClickSignIn,
+  compact = false,
 }) => {
   const { data: session } = useSession();
   const [isOpen, setIsOpen] = useState(false);
@@ -41,10 +45,16 @@ export const ProfileButton: React.FC<Props> = ({
         onClick={onClickSignIn}
         variant="outline"
         aria-label="Zaloguj się"
-        className="flex items-center gap-1 px-3 sm:px-4"
+        className={cn(
+          "flex items-center gap-1",
+          compact ? "h-11 w-11 p-0" : "px-3 sm:px-4",
+          className,
+        )}
       >
         <User size={16} />
-        <span className="hidden sm:inline">zaloguj się</span>
+        <span className={cn("hidden", !compact && "sm:inline")}>
+          zaloguj się
+        </span>
       </Button>
     );
   }
@@ -60,11 +70,20 @@ export const ProfileButton: React.FC<Props> = ({
         <Button
           variant="secondary"
           aria-label="Mój profil"
-          className="flex items-center gap-2 px-3 sm:px-4"
+          className={cn(
+            "flex items-center gap-2",
+            compact ? "h-11 w-11 p-0" : "px-3 sm:px-4",
+            className,
+          )}
           onClick={() => setIsOpen(!isOpen)}
         >
           <CircleUser size={18} />
-          <span className="hidden max-w-[160px] truncate sm:inline">
+          <span
+            className={cn(
+              "hidden max-w-[160px] truncate",
+              !compact && "sm:inline",
+            )}
+          >
             {session.user?.name || "Profil"}
           </span>
         </Button>

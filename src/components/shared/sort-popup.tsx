@@ -8,6 +8,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 interface Props {
   className?: string;
+  /** Без підпису «Sortowanie:» — для закріпленої панелі */
+  compact?: boolean;
 }
 
 const sortOptions = [
@@ -16,7 +18,7 @@ const sortOptions = [
   { name: "Od najdroższych", value: "price_desc" },
 ];
 
-export const SortPopup: React.FC<Props> = ({ className }) => {
+export const SortPopup: React.FC<Props> = ({ className, compact = false }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -48,7 +50,9 @@ export const SortPopup: React.FC<Props> = ({ className }) => {
         className="inline-flex h-11 cursor-pointer items-center gap-1 whitespace-nowrap rounded-2xl bg-gray-50 px-3 transition-colors hover:bg-gray-100 sm:h-[52px] sm:px-5"
       >
         <ArrowUpDown size={16} />
-        <span className="hidden font-bold sm:inline">Sortowanie:</span>
+        <span className={cn("hidden font-bold", !compact && "sm:inline")}>
+          Sortowanie:
+        </span>
         <span className="font-bold text-primary">{activeLabel}</span>
       </div>
 

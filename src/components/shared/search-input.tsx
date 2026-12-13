@@ -6,15 +6,22 @@ import { Search } from "lucide-react";
 import { useClickAway, useDebounce } from "react-use";
 import { Api } from "./services/api-client";
 import { Product } from "@prisma/client";
+import Link from "next/link";
 
 interface Props {
   className?: string;
   removeScrollListener?: boolean;
+  /** Одразу поставити курсор у поле (розгорнутий пошук у панелі) */
+  autoFocus?: boolean;
+  /** Пошук закрили: клік поза ним, Escape або прокрутка */
+  onClose?: () => void;
 }
 
 export const SearchInput: React.FC<Props> = ({
   className,
   removeScrollListener = false,
+  autoFocus = false,
+  onClose,
 }) => {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [focused, setFocused] = React.useState(false);
@@ -23,21 +30,26 @@ export const SearchInput: React.FC<Props> = ({
   const ref = React.useRef(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
 
-  useClickAway(ref, () => {
+  const close = React.useCallback(() => {
     setFocused(false);
+    inputRef.current?.blur();
+    onClose?.();
+  }, [onClose]);
+
+  useClickAway(ref, () => {
+    if (focused || autoFocus) close();
   });
+
+  React.useEffect(() => {
+    if (autoFocus) inputRef.current?.focus();
+  }, [autoFocus]);
 
   React.useEffect(() => {
     if (removeScrollListener) return;
 
-    const handleScroll = () => {
-      setFocused(false);
-      inputRef.current?.blur();
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [removeScrollListener]);
+    window.addEventListener("scroll", close);
+    return () => window.removeEventListener("scroll", close);
+  }, [removeScrollListener, close]);
 
   useDebounce(
     async () => {
@@ -53,9 +65,9 @@ export const SearchInput: React.FC<Props> = ({
   );
 
   const onClickItem = () => {
-    setFocused(false);
     setSearchQuery("");
     setProducts([]);
+    close();
   };
 
   return (
@@ -86,6 +98,10 @@ export const SearchInput: React.FC<Props> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onFocus={() => setFocused(true)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") close();
+            }}
+            aria-label="Szukaj produktów"
           />
         </div>
 
@@ -98,9 +114,7 @@ export const SearchInput: React.FC<Props> = ({
           {products.length > 0 ? (
             <div className="flex flex-col py-2">
               {products.map((product) => (
-                // 👇 ТУТ ЗМІНИЛИ: Використовуємо звичайний <a> замість <Link>
-                // Це ігнорує модальне вікно і відкриває нормальну сторінку
-                <a
+                <Link
                   onClick={onClickItem}
                   key={product.id}
                   className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 transition-colors hover:bg-primary/10"
@@ -112,7 +126,7 @@ export const SearchInput: React.FC<Props> = ({
                     alt={product.name}
                   />
                   <span>{product.name}</span>
-                </a>
+                </Link>
               ))}
             </div>
           ) : (
