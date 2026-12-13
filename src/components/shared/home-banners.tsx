@@ -15,8 +15,6 @@ interface PhotoBannerProps {
   imageAlt: string;
   /** Фото зліва, а текст справа (щоб банери на сторінці чергувалися) */
   reverse?: boolean;
-  /** Додаткове кадрування фото, напр. щоб сховати водяний знак у куті */
-  imageClassName?: string;
   className?: string;
 }
 
@@ -30,7 +28,6 @@ export const PhotoBanner: React.FC<PhotoBannerProps> = ({
   image,
   imageAlt,
   reverse = false,
-  imageClassName,
   className,
 }) => (
   <section
@@ -64,13 +61,13 @@ export const PhotoBanner: React.FC<PhotoBannerProps> = ({
       </Link>
     </div>
 
-    <div className="relative min-h-[220px] overflow-hidden sm:min-h-[260px] md:min-h-[300px]">
+    <div className="relative min-h-[220px] sm:min-h-[260px] md:min-h-[300px]">
       <Image
         src={image}
         alt={imageAlt}
         fill
         sizes="(min-width: 1280px) 460px, (min-width: 768px) 45vw, 100vw"
-        className={cn("object-cover", imageClassName)}
+        className="object-cover"
       />
     </div>
   </section>
