@@ -9,9 +9,15 @@ import { StarRating } from "@/components/shared/reviews/star-rating";
 import { authOptions } from "../../../../lib/auth-options";
 import { ReviewList } from "@/components/shared/reviews/review-list";
 import { purchasersOf } from "@/lib/has-purchased-product";
-import { getProductMetadata, productJsonLd, serializeJsonLd } from "@/lib/seo";
+import {
+  breadcrumbJsonLd,
+  getProductMetadata,
+  productJsonLd,
+  serializeJsonLd,
+} from "@/lib/seo";
 import { getSimilarProducts } from "@/lib/similar-products";
 import { ProductCard } from "@/components/shared/product-card";
+import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 
 export const generateMetadata = ({ params }: { params: { id: string } }) =>
   getProductMetadata(params.id);
@@ -33,6 +39,7 @@ export default async function ProductPage({
   const product = await prisma.product.findFirst({
     where: { id: productId },
     include: {
+      category: { select: { id: true, name: true } },
       additionally: true,
       colors: true,
       colorImages: true,
@@ -106,11 +113,33 @@ export default async function ProductPage({
         product.reviews.length
       : 0;
 
+  const breadcrumbs = [
+    { name: "Strona główna", href: "/" },
+    {
+      name: product.category.name,
+      href: `/category/${product.category.id}`,
+    },
+    { name: product.name, href: `/product/${product.id}` },
+  ];
+
   return (
     <Container className="mb-20 mt-6 max-w-[1488px]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(productJsonLd(product)) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(breadcrumbJsonLd(breadcrumbs)),
+        }}
+      />
+      <Breadcrumbs
+        items={breadcrumbs.map(({ name, href }, index) =>
+          // Остання сторінка — без посилання
+          index === breadcrumbs.length - 1 ? { name } : { name, href },
+        )}
+        className="mb-5"
       />
       {/* items-start: колонки не розтягуються на висоту одна одної */}
       <div className="flex w-full flex-col items-start gap-8 xl:flex-row">

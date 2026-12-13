@@ -67,7 +67,7 @@ export const ProductCard: React.FC<Props> = ({
               className="mb-1 line-clamp-2 font-bold leading-tight text-gray-900 sm:text-[22px] sm:leading-normal"
             />
 
-            <p className="hidden h-[40px] text-sm leading-tight text-gray-400 sm:line-clamp-2">
+            <p className="hidden h-[2.5em] text-sm leading-tight text-gray-400 sm:line-clamp-2">
               {description || "Komfort i styl na co dzień."}
             </p>
           </div>
