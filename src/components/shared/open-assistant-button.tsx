@@ -13,34 +13,16 @@ interface Props {
 }
 
 /**
- * Відкриває вікно AI-асистента. Якщо код чату ще не завантажено, просимо
- * ChatLauncher змонтувати його вже відкритим. Інакше натискаємо власну
- * кнопку CopilotPopup (клас "open" у неї, коли чат відкритий): ззовні
- * він керувати собою не дає.
+ * Відкриває вікно AI-асистента. Саме відкриття робить чат (CopilotChat),
+ * коли він завантажений і підключений: повідомлення, написане раніше, загубилося б.
  */
 export const OpenAssistantButton: React.FC<Props> = ({ className }) => {
-  const mount = useAssistantStore((s) => s.mount);
-
-  const openChat = () => {
-    const button =
-      document.querySelector<HTMLButtonElement>(".copilotKitButton");
-    if (!button) {
-      mount(true);
-      return;
-    }
-    if (!button.classList.contains("open")) button.click();
-    // Курсор одразу в поле вводу, щоб можна було писати
-    setTimeout(() => {
-      document
-        .querySelector<HTMLTextAreaElement>(".copilotKitInput textarea")
-        ?.focus();
-    }, 150);
-  };
+  const requestOpen = useAssistantStore((s) => s.requestOpen);
 
   return (
     <button
       type="button"
-      onClick={openChat}
+      onClick={requestOpen}
       onPointerEnter={preloadAssistant}
       onFocus={preloadAssistant}
       className={cn(

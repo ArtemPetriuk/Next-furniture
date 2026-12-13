@@ -4,9 +4,12 @@ import React from "react";
 import {
   CopilotKit,
   useCopilotAction,
+  useCopilotChat,
   useCopilotReadable,
 } from "@copilotkit/react-core";
 import { CopilotPopup } from "@copilotkit/react-ui";
+import { LauncherButton } from "./copilot/launcher-button";
+import { useAssistantStore } from "./copilot/assistant-store";
 import { usePathname, useRouter } from "next/navigation";
 import "@copilotkit/react-ui/styles.css";
 import "./copilot/copilot-chat.css";
@@ -973,25 +976,54 @@ const focusChatInput = () => {
   }, 150);
 };
 
-interface CopilotChatProps {
-  /** Відкрити вікно одразу (чат підвантажили натисканням на кнопку) */
-  defaultOpen?: boolean;
-}
+/** Скільки агент має бути вільним, щоб вважати підключення завершеним:
+ *  CopilotKit підключає його двічі (наш хук і вікно), і між ними буває пауза */
+const READY_SETTLE_MS = 300;
+/** Якщо сервер довго не відповідає, пускаємо у вікно все одно */
+const READY_FALLBACK_MS = 10_000;
 
-export function CopilotChat({ defaultOpen = false }: CopilotChatProps) {
+/**
+ * Вікно змонтоване одразу, але закрите й сховане за спінером, доки агент
+ * не підключиться. Поки CopilotKit підключається, повідомлення, надіслане
+ * у вікно, губиться (агент перезаписує розмову даними з сервера), тому
+ * всі прохання відкрити чат (кнопки, assistant-store) виконуються лише тепер.
+ */
+function ChatWindow() {
+  const { isAvailable, isLoading } = useCopilotChat();
+  const openRequests = useAssistantStore((s) => s.openRequests);
+  const requestOpen = useAssistantStore((s) => s.requestOpen);
+
+  // Один раз готовий — назавжди: агент працює (isLoading) і під час відповіді,
+  // а вікно тоді не повинно ховатися.
+  const [ready, setReady] = React.useState(false);
   React.useEffect(() => {
-    if (defaultOpen) focusChatInput();
-  }, [defaultOpen]);
+    if (ready || !isAvailable || isLoading) return;
+    const timer = setTimeout(() => setReady(true), READY_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [ready, isAvailable, isLoading]);
+  React.useEffect(() => {
+    const timer = setTimeout(() => setReady(true), READY_FALLBACK_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Відкриваємо вікно на кожне нове прохання, коли чат готовий.
+  // CopilotPopup не дає керувати собою ззовні, тож натискаємо його кнопку.
+  const handledRequests = React.useRef(0);
+  React.useEffect(() => {
+    if (!ready || openRequests === handledRequests.current) return;
+    handledRequests.current = openRequests;
+    const button = document.querySelector<HTMLButtonElement>(
+      ".copilotKitPopup .copilotKitButton",
+    );
+    if (button && !button.classList.contains("open")) button.click();
+    focusChatInput();
+  }, [ready, openRequests]);
 
   return (
-    <CopilotKit
-      runtimeUrl="/api/copilotkit"
-      // Ховаємо dev-банери ("1.59.5 → 1.91.0", AG-UI inspector) — вони не для клієнтів
-      showDevConsole={false}
-      enableInspector={false}
-    >
-      <FurnitureBotActions />
+    <>
       <CopilotPopup
+        // Поки чат не готовий, його кнопку заступає спінер (copilot-chat.css)
+        className={ready ? undefined : "copilotKitConnecting"}
         labels={{
           title: "Next Furniture AI",
           initial:
@@ -1000,8 +1032,22 @@ export function CopilotChat({ defaultOpen = false }: CopilotChatProps) {
         }}
         instructions={INSTRUCTIONS}
         suggestions={SUGGESTIONS}
-        defaultOpen={defaultOpen}
       />
+      {!ready && <LauncherButton loading onClick={requestOpen} />}
+    </>
+  );
+}
+
+export function CopilotChat() {
+  return (
+    <CopilotKit
+      runtimeUrl="/api/copilotkit"
+      // Ховаємо dev-банери ("1.59.5 → 1.91.0", AG-UI inspector) — вони не для клієнтів
+      showDevConsole={false}
+      enableInspector={false}
+    >
+      <FurnitureBotActions />
+      <ChatWindow />
     </CopilotKit>
   );
 }
