@@ -371,6 +371,9 @@ const renderFurnitureSet = ({
 };
 
 // Швидкі підказки під полем вводу (статичні — без зайвих запитів до моделі)
+/** Слова, які підходять до всього каталогу й нічого не звужують */
+const GENERIC_QUERY = /^(mebel|mebl(e|i|ach|ami)|produkt(y|ów|u)?|furniture)$/i;
+
 const SUGGESTIONS = [
   { title: "🏠 Salon do 6000 zł", message: "Urządź mi salon do 6000 zł" },
   { title: "🛋️ Najtańsze sofy", message: "Pokaż najtańsze sofy" },
@@ -519,7 +522,7 @@ Allowed paths ONLY:
   useCopilotAction({
     name: "searchFurniture",
     description: `Searches the furniture catalog and returns full product data: variants (variantId, name, price, stock), colors (colorId), extras (extraId), price range and availability.
-Use a short Polish word stem as query (e.g. "kanap", "stół", "łóż") and/or categoryId. Provide at least one of them.
+Use a short Polish word stem as query (e.g. "kanap", "stół", "łóż") and/or categoryId. Without both it searches the whole catalog, but then sort "price_asc"/"price_desc" or a price limit is required.
 Use sort "price_asc" for the cheapest, "price_desc" for the most expensive, maxPrice/minPrice for budgets.`,
     parameters: [
       {
@@ -567,23 +570,35 @@ Use sort "price_asc" for the cheapest, "price_desc" for the most expensive, maxP
         required: false,
       },
     ],
-    handler: async ({ query, categoryId, sort, minPrice, maxPrice, onlyInStock, limit }) => {
+    handler: async ({ query, categoryId: rawCategoryId, sort, minPrice, maxPrice, onlyInStock, limit }) => {
+      // Модель любить заповнювати необов'язкові поля «про всяк випадок»
+      // (categoryId=0, minPrice=0, limit=1 …) — відкидаємо значення, що лише
+      // звужують пошук.
+      const categoryId =
+        rawCategoryId && rawCategoryId > 0 ? rawCategoryId : undefined;
+      const cleanMin = minPrice && minPrice > 0 ? minPrice : undefined;
+      const cleanMax = maxPrice && maxPrice > 0 ? maxPrice : undefined;
+      const cleanLimit = limit ? Math.min(Math.max(limit, 3), 30) : undefined;
+
       let cleanQuery = String(query ?? "").trim();
-      if (cleanQuery && categoryId && isCategoryWord(cleanQuery, categoryId)) {
+      if (
+        GENERIC_QUERY.test(cleanQuery) ||
+        (cleanQuery && categoryId && isCategoryWord(cleanQuery, categoryId))
+      ) {
         cleanQuery = "";
       }
 
-      if (!cleanQuery && !categoryId) {
-        return `ERROR: Provide a query or a categoryId. Categories: ${CATEGORY_LIST}. If the user's request is too vague, ask which category they are interested in.`;
+      // «Щось недороге»: увесь каталог, але лише коли є за чим добирати
+      const byPrice =
+        sort === "price_asc" ||
+        sort === "price_desc" ||
+        cleanMin !== undefined ||
+        cleanMax !== undefined;
+      if (!cleanQuery && !categoryId && !byPrice) {
+        return `ERROR: Provide a query, a categoryId, a price sort or a price limit. Categories: ${CATEGORY_LIST}. If the user's request is too vague, ask which category they are interested in.`;
       }
 
       try {
-        // Модель любить заповнювати необов'язкові поля «про всяк випадок»
-        // (minPrice=0, limit=1 …) — відкидаємо значення, що лише звужують пошук.
-        const cleanMin = minPrice && minPrice > 0 ? minPrice : undefined;
-        const cleanMax = maxPrice && maxPrice > 0 ? maxPrice : undefined;
-        const cleanLimit = limit ? Math.min(Math.max(limit, 3), 30) : undefined;
-
         const products = await fetchProducts({
           query: cleanQuery,
           categoryId,
@@ -600,7 +615,7 @@ Use sort "price_asc" for the cheapest, "price_desc" for the most expensive, maxP
             products: [],
             hint: cleanQuery
               ? `Nothing matched "${cleanQuery}". Retry with a shorter stem or only a categoryId (${CATEGORY_LIST}), or relax price filters.`
-              : "This category has no products matching the filters. Relax the filters or offer another category.",
+              : "No products match the filters. Relax the filters or offer another category.",
           };
         }
 

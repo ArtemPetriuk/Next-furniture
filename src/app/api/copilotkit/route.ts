@@ -5,6 +5,7 @@ import {
 import { BuiltInAgent } from "@copilotkit/runtime/v2";
 import { NextRequest, NextResponse } from "next/server";
 import { ASSISTANT_INSTRUCTIONS } from "@/lib/assistant-instructions";
+import { withLanguageReminder } from "@/lib/assistant-language";
 import { MAX_BODY_CHARS, limitRunInput } from "@/lib/assistant-limits";
 import {
   FAILURE_REPLY,
@@ -105,7 +106,7 @@ export async function POST(req: NextRequest) {
     const input =
       text.length <= MAX_BODY_CHARS ? limitRunInput(payload.body) : null;
     if (!input) return botReply(payload.body, TOO_LONG_REPLY);
-    body = JSON.stringify({ ...payload, body: input });
+    body = JSON.stringify({ ...payload, body: withLanguageReminder(input) });
   }
 
   const headers = new Headers(req.headers);
