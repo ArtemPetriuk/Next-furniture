@@ -58,8 +58,8 @@ function catalogInsert(
           text="Łóżka kontynentalne, małżeńskie, z pojemnikiem i piętrowe: w kilku rozmiarach i kolorach."
           href="/category/4"
           cta="Zobacz łóżka"
-          image="/images/bed-kontynentalne.webp"
-          imageAlt="Jasna sypialnia z tapicerowanym łóżkiem i okrągłym lustrem"
+          image="/images/banner-sypialnia.webp"
+          imageAlt="Jasna sypialnia o poranku z tapicerowanym łóżkiem i lnianą pościelą"
         />
       );
     case 9: // Fotele
@@ -73,8 +73,8 @@ function catalogInsert(
           text="Zestawy, leżaki, ławki i skrzynie na poduszki: wszystko, czego potrzeba w ogrodzie i na balkonie."
           href="/category/7"
           cta="Zobacz meble ogrodowe"
-          image="/images/garden-set.webp"
-          imageAlt="Białe metalowe krzesła i stolik w ogrodzie pod girlandą świateł"
+          image="/images/banner-taras.webp"
+          imageAlt="Rattanowa sofa i fotele na drewnianym tarasie o zachodzie słońca"
         />
       );
     default:
