@@ -2,7 +2,7 @@ import React from "react";
 import * as THREE from "three";
 import { ThreeEvent, useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
-import { approach, smooth, spring } from "./anim";
+import { approach, smooth, spring, useChangedAt } from "./anim";
 import { fabricBump, mirrorSheen, oakGrain, roomEnv } from "./textures";
 
 /**
@@ -679,13 +679,7 @@ export const WardrobeModel: React.FC<Props> = ({
   const doorState = React.useRef([0, 1, 2].map(() => ({ x: 0, v: 0 })));
   const angles = React.useRef([0, 0, 0]);
   const [hovered, setHovered] = React.useState<number | null>(null);
-  // Коли востаннє відчинили/зачинили (до першої зміни — «давно», без затримок)
-  const openSince = React.useRef(-1e9);
-  const prevOpen = React.useRef(open);
-  React.useEffect(() => {
-    if (prevOpen.current !== open) openSince.current = performance.now();
-    prevOpen.current = open;
-  }, [open]);
+  const openSince = useChangedAt(open);
   React.useEffect(() => {
     document.body.style.cursor = hovered !== null ? "pointer" : "";
     return () => void (document.body.style.cursor = "");
@@ -695,8 +689,7 @@ export const WardrobeModel: React.FC<Props> = ({
   const hangerState = React.useRef(
     Array.from({ length: HANGERS }, () => ({ x: 0, arrivedAt: -1 })),
   );
-  const hangersSince = React.useRef(0);
-  React.useEffect(() => void (hangersSince.current = performance.now()), [hangers]);
+  const hangersSince = useChangedAt(hangers, false);
 
   const ledLevel = React.useRef(0);
   const ledLights = React.useRef<(THREE.PointLight | null)[]>([]);

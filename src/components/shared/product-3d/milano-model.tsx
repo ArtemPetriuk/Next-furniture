@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import { useStaticMaterials, useUpholstery } from "./materials";
 import { useLeatherSweep } from "./leather-sweep";
-import { smooth, spring } from "./anim";
+import { smooth, spring, useChangedAt } from "./anim";
 
 /**
  * Kanapa Milano: кутовий диван з шезлонгом ліворуч, горіховий цоколь.
@@ -142,8 +142,7 @@ export const MilanoModel: React.FC<Props> = ({
   ] as const;
   const pillowRefs = React.useRef<(THREE.Group | null)[]>([]);
   const pillowState = React.useRef(extraPillows.map(() => ({ x: 0, v: 0 })));
-  const pillowsSince = React.useRef(0);
-  React.useEffect(() => void (pillowsSince.current = performance.now()), [pillows]);
+  const pillowsSince = useChangedAt(pillows, false);
 
   // --- Розкладний механізм: спальне місце висувається з-під сидіння і піднімається ---
   const bedRef = React.useRef<THREE.Group>(null);
