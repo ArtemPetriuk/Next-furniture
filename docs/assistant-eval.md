@@ -81,6 +81,7 @@ Dwie nieudane odpowiedzi nowej wersji:
 - Po ręcznej kontroli poprawiono dwa miejsca w ocenie. W C7 skrypt nie rozpoznał nazwy zapisanej cyrylicą (wersja „przed” zyskała 1 punkt). W F4 pierwotne kryterium oczekiwało odpowiedzi „nie wiem”, choć regulamin mówi, że sklep dostarcza tylko w Polsce. Przy pierwotnym kryterium F4 wersja „po” miałaby 55/60.
 - W F4 asystent odpowiedział zgodnie z regulaminem, ale w badanej wersji nie było tej informacji w jego instrukcjach, więc ją odgadł. Po badaniu dodano ją do FAQ, z którego korzysta asystent.
 - Kryteria C1, C5 i B3 są surowe: wymagają ceny w tekście lub wyraźnej informacji o braku dostępu do zamówień. Przy łagodniejszej ocenie tych trzech pytań wynik to 43/60 przed i 59/60 po, więc główny wniosek się nie zmienia.
+- Po badaniu asystent dostał narzędzie, które pokazuje zalogowanemu klientowi jego zamówienia i zwroty. Pytanie B3 w skrypcie sprawdza odtąd, czy asystent prosi gościa o zalogowanie. Wynik w tabeli dotyczy wersji bez tego narzędzia.
 
 ## Jak powtórzyć badanie
 

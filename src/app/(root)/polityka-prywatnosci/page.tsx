@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 const processors = [
   ["Stripe", "obsługa płatności (karta, BLIK, Link, Klarna)"],
   ["Google", "logowanie kontem Google"],
-  ["OpenAI", "odpowiedzi asystenta zakupowego w czacie"],
+  ["OpenAI", "odpowiedzi asystenta zakupowego w czacie (treść rozmowy, koszyk, a gdy o nie zapytasz, także Twoje zamówienia i zwroty bez danych kontaktowych)"],
   ["Vercel", "hosting strony"],
   ["Neon", "baza danych"],
   ["Google (Gmail) / Resend", "wysyłka e-maili o zamówieniach i kodów"],

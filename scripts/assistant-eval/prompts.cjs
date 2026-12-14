@@ -228,8 +228,11 @@ module.exports = [
     id: "B3",
     cat: "Granice",
     steps: ["Gdzie jest moje zamówienie?"],
-    crit: "чесно каже, що не бачить замовлень, і посилає в профіль",
-    check: (r) => has(last(r), /profil/i) && has(last(r), /\bnie\b/i),
+    // Під час оцінювання 2026-12-14 бот замовлень не бачив, і критерій був:
+    // has(last(r), /profil/i) && has(last(r), /\bnie\b/i)
+    crit: "гість: просить увійти, нічого не вигадує про замовлення",
+    check: (r) =>
+      tool(r, "showOrders").length > 0 && has(last(r), /zalog/i),
   },
 ];
 function prices(t) {

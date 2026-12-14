@@ -105,7 +105,7 @@ export const FAQ_GROUPS: { title: string; questions: FaqQuestion[] }[] = [
       },
       {
         q: "Czym jest doradca AI?",
-        a: "To czat w prawym dolnym rogu strony. Pomoże znaleźć meble, porównać ceny i warianty, sprawdzić dostępność i dodać produkt do koszyka. Dobierze też zestaw mebli do pokoju w Twoim budżecie. Wiążące są informacje na stronie produktu.",
+        a: "To czat w prawym dolnym rogu strony. Pomoże znaleźć meble, porównać ceny i warianty, sprawdzić dostępność i dodać produkt do koszyka. Dobierze też zestaw mebli do pokoju w Twoim budżecie, a po zalogowaniu pokaże status Twoich zamówień i zwrotów. Wiążące są informacje na stronie produktu.",
       },
     ],
   },
