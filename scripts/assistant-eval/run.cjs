@@ -223,7 +223,10 @@ const parse = (x) => {
           .getByRole("button", { name: "Otwórz czat z doradcą AI" })
           .click();
         const box = page.locator(".copilotKitInput textarea");
-        await box.waitFor({ state: "visible", timeout: 40000 });
+        // Закрите вікно лише прозоре, і для Playwright поле в ньому вже "видиме"
+        await page
+          .locator(".copilotKitWindow.open")
+          .waitFor({ timeout: 40000 });
         await sleep(700);
         for (const step of q.steps) {
           const from = runs.length,
