@@ -12,6 +12,10 @@
 }
 
 /* ---------- Вікно ---------- */
+/* Відкритий чат — над липкими панелями й пошуком сайту (z-40), але під діалогами (z-50) */
+.copilotKitPopup:has(.copilotKitWindow.open) {
+  z-index: 45;
+}
 @media (min-width: 640px) {
   .copilotKitPopup .copilotKitWindow {
     width: 27rem;
