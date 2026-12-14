@@ -29,6 +29,26 @@ import {
   ProductListCard,
   ProductListSkeleton,
 } from "./copilot/chat-cards";
+import { FurnitureSetCard } from "./copilot/furniture-set-card";
+import {
+  activeLines,
+  setTotal,
+  useFurnitureSetStore,
+  type ChatSet,
+} from "./copilot/furniture-set-store";
+import type {
+  FurnitureSet,
+  SetRequest,
+  SetRequestItem,
+} from "@/lib/furniture-set";
+import {
+  FURNITURE_TYPES,
+  ROOM_FURNITURE,
+  ROOM_IDS,
+  SET_CHANGES,
+  type FurnitureType,
+  type Room,
+} from "@/lib/furniture-types";
 
 // ============================================================
 // Типи: те, що віддає /api/products/search?details=1
@@ -244,11 +264,110 @@ const toCartLines = (items: CartStateItem[]) =>
     };
   });
 
+const ROOM_FURNITURE_LIST = ROOM_IDS.map(
+  (room) => `${room} = ${ROOM_FURNITURE[room].join(", ")}`,
+).join("; ");
+
+const toPieces = (quantity: unknown) =>
+  Math.max(1, Math.floor(Number(quantity) || 1));
+
+/**
+ * Просить сервер підібрати комплект, показує картку і повертає моделі опис.
+ * previous — комплект, який змінюємо: кольори, вибрані в ньому, зберігаються.
+ */
+async function showFurnitureSet(request: SetRequest, previous?: ChatSet) {
+  try {
+    const response = await fetch("/api/furniture-set", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+    });
+    if (response.status === 400) {
+      const { message } = await response.json();
+      return `ERROR: Wrong parameters: ${message}. Fix them and call the tool again.`;
+    }
+    if (!response.ok) throw new Error(`Set failed: ${response.status}`);
+
+    const result = (await response.json()) as FurnitureSet;
+    const missing = result.missing.map((m) => ({
+      furniture: m.label,
+      reason:
+        m.cheapest === null
+          ? "out of stock"
+          : `does not fit the budget, costs from ${formatPLN(m.cheapest)}`,
+    }));
+    if (result.lines.length === 0) {
+      return {
+        setId: null,
+        missing,
+        hint: "Nothing fits this budget. Tell the user the lowest prices and ask about a higher budget.",
+      };
+    }
+
+    const { id } = useFurnitureSetStore.getState().create({
+      room: request.room,
+      budget: request.budget,
+      missing: result.missing,
+      lines: result.lines.map((line) => ({
+        ...line,
+        colorId:
+          previous?.lines.find((old) => old.variantId === line.variantId)
+            ?.colorId ?? line.colorId,
+        removed: false,
+        addedQuantity: 0,
+      })),
+    });
+
+    return {
+      REPLY_RULE:
+        "A CARD WITH THE WHOLE SET (photos, prices, total, color choice, 'add everything' button) IS ALREADY DISPLAYED above your reply. " +
+        "Do NOT list the products or prices again. Reply with max 2 short sentences: one thing that makes the set good, what did not fit or could not be changed (if anything), then ask whether to change something.",
+      setId: id,
+      budget: formatPLN(request.budget),
+      total: formatPLN(result.total),
+      unspentBudget: formatPLN(request.budget - result.total),
+      // Різницю теж рахуємо тут: модель у відніманні помиляється
+      comparedToPreviousSet: previous && describeDifference(result.total - setTotal(previous)),
+      products: result.lines.map((l) => ({
+        type: l.type,
+        name: l.name,
+        variant: l.variant,
+        quantity: l.quantity,
+        price: formatPLN(l.unitPrice * l.quantity),
+      })),
+      missing,
+      couldNotChange: result.unchanged.length
+        ? `${result.unchanged.join(", ")}: nothing in the shop matches the request within the budget, the previous product stays`
+        : undefined,
+    };
+  } catch (error) {
+    console.error("[Copilot] showFurnitureSet", error);
+    return "ERROR: Could not put the set together right now. Apologize and offer to search for single products.";
+  }
+}
+
+const describeDifference = (difference: number) =>
+  difference === 0
+    ? "same total"
+    : `${formatPLN(Math.abs(difference))} ${difference < 0 ? "cheaper" : "more expensive"}`;
+
+const renderFurnitureSet = ({
+  status,
+  result,
+}: {
+  status: string;
+  result?: unknown;
+}) => {
+  if (status !== "complete") return <ProductListSkeleton rows={4} />;
+  const data = parseResult<{ setId?: string | null }>(result);
+  return data?.setId ? <FurnitureSetCard setId={data.setId} /> : <></>;
+};
+
 // Швидкі підказки під полем вводу (статичні — без зайвих запитів до моделі)
 const SUGGESTIONS = [
+  { title: "🏠 Salon do 6000 zł", message: "Urządź mi salon do 6000 zł" },
   { title: "🛋️ Najtańsze sofy", message: "Pokaż najtańsze sofy" },
   { title: "🍽️ Stoły do 1500 zł", message: "Pokaż stoły do 1500 zł" },
-  { title: "🛏️ Łóżka", message: "Pokaż łóżka" },
   { title: "🛒 Mój koszyk", message: "Co mam w koszyku?" },
 ];
 
@@ -751,6 +870,144 @@ The handler validates everything; if it returns "ERROR", fix the IDs or ask the 
         />
       );
     },
+  });
+
+  // ==========================================
+  // 4a. КОМПЛЕКТ ПІД БЮДЖЕТ
+  // ==========================================
+  useCopilotAction({
+    name: "buildFurnitureSet",
+    description: `Puts together a NEW set of furniture for a room within a budget and shows it as a card with the total and an "add everything" button.
+YOU decide which furniture types the set needs and their order of importance; the shop picks the best in-stock products, variants and colors and does the maths.
+Use it for "urządź salon do 6000 zł", "skompletuj sypialnię", "biurko i krzesło do 1000 zł", or for the same set with another budget or tone.`,
+    parameters: [
+      { name: "budget", type: "number", description: "Total budget in zł, as stated by the user.", required: true },
+      {
+        name: "items",
+        type: "object[]",
+        description:
+          "1-8 furniture types, MOST IMPORTANT FIRST: if the budget is too small, the last ones are dropped. Each type once. " +
+          `Unless the user names the furniture, pick 3-5 types ONLY from the list for the room: ${ROOM_FURNITURE_LIST}.`,
+        required: true,
+        attributes: [
+          { name: "type", type: "string", enum: FURNITURE_TYPES, description: "Furniture type.", required: true },
+          { name: "quantity", type: "number", description: "Pieces, default 1 (e.g. 4 dining chairs).", required: false },
+        ],
+      },
+      { name: "room", type: "string", enum: ROOM_IDS, description: "Room the set is for, if known.", required: false },
+      {
+        name: "tone",
+        type: "string",
+        enum: ["any", "light", "dark"],
+        description: "'any' unless the user explicitly asked for light or dark furniture.",
+        required: false,
+      },
+      {
+        name: "cheapest",
+        type: "boolean",
+        description: "true ONLY if the user wants it as cheap as possible.",
+        required: false,
+      },
+    ],
+    handler: async ({ budget, items, room, tone, cheapest }) => {
+      // Той самий тип двічі — це кількість, а не два рядки
+      const quantities = new Map<FurnitureType, number>();
+      for (const item of items ?? []) {
+        const type = item.type as FurnitureType;
+        quantities.set(type, (quantities.get(type) ?? 0) + toPieces(item.quantity));
+      }
+      return showFurnitureSet({
+        budget,
+        items: Array.from(quantities, ([type, quantity]) => ({ type, quantity })),
+        // Модель інколи шле порожній рядок замість пропущеного поля
+        room: (room as Room) || undefined,
+        tone: tone === "light" || tone === "dark" ? tone : undefined,
+        cheapest,
+      });
+    },
+    render: renderFurnitureSet,
+  });
+
+  useCopilotAction({
+    name: "changeFurnitureSet",
+    description: `Changes some furniture in a set that is already shown and displays the new card. Everything not listed in "changes" stays exactly the same (product, variant and color).
+Use it for "tańszy fotel", "inna sofa", "bez regału", "dodaj jeszcze komodę".`,
+    parameters: [
+      { name: "setId", type: "string", description: "setId of the set to change (the latest one by default).", required: true },
+      {
+        name: "changes",
+        type: "object[]",
+        description: "Only the furniture types the user wants changed.",
+        required: true,
+        attributes: [
+          { name: "type", type: "string", enum: FURNITURE_TYPES, description: "Furniture type.", required: true },
+          {
+            name: "action",
+            type: "string",
+            enum: [...SET_CHANGES, "remove", "add"],
+            description:
+              "cheaper = lower price; better = bigger or higher class; different = another product; remove = take it out; add = a type the set does not have yet, or another number of pieces.",
+            required: true,
+          },
+          { name: "quantity", type: "number", description: "Only for 'add': how many pieces in total, default 1.", required: false },
+        ],
+      },
+      { name: "budget", type: "number", description: "OMIT unless the user changed the budget.", required: false },
+    ],
+    handler: async ({ setId, changes, budget }) => {
+      const previous = useFurnitureSetStore.getState().sets[setId];
+      if (!previous) return `ERROR: There is no set "${setId}". Use buildFurnitureSet.`;
+
+      const actions = new Map(
+        (changes ?? []).map((c) => [c.type as FurnitureType, c]),
+      );
+      const items: SetRequestItem[] = [];
+      for (const line of previous.lines) {
+        const wanted = actions.get(line.type);
+        actions.delete(line.type);
+        if (wanted?.action === "remove" || (line.removed && !wanted)) continue;
+        items.push({
+          type: line.type,
+          quantity: wanted?.action === "add" ? toPieces(wanted.quantity) : line.quantity,
+          currentVariantId: line.variantId,
+          change: SET_CHANGES.find((change) => change === wanted?.action),
+        });
+      }
+      // Решта — типи, яких у комплекті ще немає
+      actions.forEach(({ action, quantity }, type) => {
+        if (action !== "remove") items.push({ type, quantity: toPieces(quantity) });
+      });
+      if (items.length === 0) return "ERROR: The set would be empty. Ask the user what they want instead.";
+
+      return showFurnitureSet(
+        { budget: budget || previous.budget, items, room: previous.room },
+        previous,
+      );
+    },
+    render: renderFurnitureSet,
+  });
+
+  useCopilotAction({
+    name: "addSetToCart",
+    description:
+      "Adds a whole set shown in the chat to the cart, exactly as the user sees it in the card (including colors they changed and products they removed there). Use it when the user agrees to take the set. No need to ask about variants or colors.",
+    parameters: [
+      { name: "setId", type: "string", description: "setId of the latest set.", required: true },
+    ],
+    handler: async ({ setId }) => {
+      const result = await useFurnitureSetStore.getState().addToCart(setId);
+      if (!result.ok) return `ERROR: "${result.error}". Explain this to the user.`;
+      const added = useFurnitureSetStore.getState().sets[setId];
+      return {
+        status: "SUCCESS",
+        added: activeLines(added).map((l) => `${l.quantity} × ${l.name}`),
+        setTotal: formatPLN(setTotal(added)),
+        cartTotal: formatPLN(useCartStore.getState().totalAmount || 0),
+        next: "Reply with ONE short sentence and offer to go to checkout.",
+      };
+    },
+    render: ({ status }) =>
+      status === "complete" ? <></> : <ActionPill text="Dodaję zestaw do koszyka…" />,
   });
 
   // ==========================================

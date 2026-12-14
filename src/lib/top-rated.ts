@@ -6,6 +6,16 @@ export type RatingStats = { productId: number; average: number; count: number };
 const PRIOR_WEIGHT = 3;
 
 /**
+ * Зважена оцінка: що менше в товару відгуків, то ближче вона до середньої
+ * по магазину.
+ */
+export const weightedRating = (
+  { average, count }: { average: number; count: number },
+  storeAverage: number,
+) =>
+  (PRIOR_WEIGHT * storeAverage + average * count) / (PRIOR_WEIGHT + count);
+
+/**
  * Найкращі товари за відгуками. Звичайне середнє поставило б товар з однією
  * «п'ятіркою» вище за товар із десятьма оцінками по 4,9, тож рахуємо
  * зважене середнє: до оцінок товару додаємо PRIOR_WEIGHT середніх оцінок
@@ -20,13 +30,9 @@ export function rankByRating(
   const storeAverage =
     stats.reduce((sum, s) => sum + s.average * s.count, 0) / totalCount;
 
-  const score = (s: RatingStats) =>
-    (PRIOR_WEIGHT * storeAverage + s.average * s.count) /
-    (PRIOR_WEIGHT + s.count);
-
   return stats
     .filter((s) => s.count >= minReviews)
-    .map((s) => ({ s, score: score(s) }))
+    .map((s) => ({ s, score: weightedRating(s, storeAverage) }))
     .sort(
       (a, b) =>
         b.score - a.score ||

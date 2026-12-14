@@ -45,6 +45,7 @@ Czat (CopilotKit + OpenAI GPT-4o) pomaga w zakupach poleceniami w języku natura
 - wyszukać meble według kategorii, ceny i dostępności;
 - pokazać szczegóły produktu, warianty i kolory;
 - dodać produkt do koszyka, zmienić ilość, usunąć pozycję i pokazać koszyk;
+- skompletować meble do pokoju w podanym budżecie i dodać cały zestaw do koszyka;
 - dodać produkt do ulubionych;
 - przejść na wybraną stronę sklepu.
 

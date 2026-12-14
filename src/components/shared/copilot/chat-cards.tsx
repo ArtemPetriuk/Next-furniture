@@ -106,7 +106,7 @@ export const ColorDots: React.FC<{
 };
 
 // Фото фіксованого розміру: місце зарезервоване ще до завантаження → нічого не стрибає
-const Thumb: React.FC<{ src?: string; alt: string; className?: string }> = ({
+export const Thumb: React.FC<{ src?: string; alt: string; className?: string }> = ({
   src,
   alt,
   className,
@@ -119,7 +119,7 @@ const Thumb: React.FC<{ src?: string; alt: string; className?: string }> = ({
   </div>
 );
 
-const CardShell: React.FC<React.PropsWithChildren<{ className?: string }>> = ({
+export const CardShell: React.FC<React.PropsWithChildren<{ className?: string }>> = ({
   children,
   className,
 }) => (
