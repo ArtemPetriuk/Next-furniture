@@ -168,7 +168,9 @@ export default async function Home({
 
         <div className="flex gap-10 xl:gap-[80px]">
           {/* Ліва частина - Фільтри (від lg) */}
-          <div className="sticky top-14 hidden h-fit w-[250px] flex-shrink-0 lg:block">
+          {/* Панель вища за екран, тож прокручується сама; стоїть нижче
+              закріпленої верхньої панелі (~100px), а не під нею */}
+          <div className="sticky top-[120px] -ml-2 hidden max-h-[calc(100vh-140px)] w-[266px] flex-shrink-0 overflow-y-auto overscroll-contain px-2 pb-4 [scrollbar-width:thin] lg:block">
             <Suspense>
               <Filters categories={furnitureTypes} />
             </Suspense>
