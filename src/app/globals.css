@@ -112,6 +112,16 @@ body {
   }
 }
 
+/* iPhone та iPad самі наближають сторінку, коли в полі шрифт менший за 16px,
+   і назад не віддаляють. !important — щоб перебити text-sm і стилі CopilotKit */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 #nprogress .bar {
   @apply bg-primary !important;
 }

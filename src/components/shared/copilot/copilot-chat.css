@@ -16,6 +16,13 @@
 .copilotKitPopup:has(.copilotKitWindow.open) {
   z-index: 45;
 }
+/* На телефоні чат на весь екран: гортати можна, наближати пальцями — ні.
+   CopilotKit блокує жести поза повідомленнями, і віддалити назад не вийшло б */
+@media (max-width: 639px) {
+  .copilotKitPopup .copilotKitWindow {
+    touch-action: pan-x pan-y;
+  }
+}
 @media (min-width: 640px) {
   .copilotKitPopup .copilotKitWindow {
     width: 27rem;
