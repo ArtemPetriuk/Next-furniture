@@ -29,6 +29,7 @@ import {
   ProductListCard,
   ProductListSkeleton,
 } from "./copilot/chat-cards";
+import { OrdersCard } from "./copilot/orders-card";
 import { FurnitureSetCard } from "./copilot/furniture-set-card";
 import {
   activeLines,
@@ -36,6 +37,12 @@ import {
   useFurnitureSetStore,
   type ChatSet,
 } from "./copilot/furniture-set-store";
+import {
+  selectOrders,
+  toAiOrder,
+  type AssistantOrder,
+} from "@/lib/assistant-orders";
+import { STORE } from "@/lib/store-info";
 import type {
   FurnitureSet,
   SetRequest,
@@ -369,6 +376,7 @@ const SUGGESTIONS = [
   { title: "🛋️ Najtańsze sofy", message: "Pokaż najtańsze sofy" },
   { title: "🍽️ Stoły do 1500 zł", message: "Pokaż stoły do 1500 zł" },
   { title: "🛒 Mój koszyk", message: "Co mam w koszyku?" },
+  { title: "📦 Moje zamówienie", message: "Gdzie jest moje zamówienie?" },
 ];
 
 // ============================================================
@@ -391,6 +399,9 @@ function FurnitureBotActions() {
   const rememberProducts = React.useCallback((products: AiProduct[]) => {
     products.forEach((p) => seenProducts.current.set(p.productId, p));
   }, []);
+
+  // Замовлення для картки showOrders (orderId → дані з /api/orders)
+  const seenOrders = React.useRef(new Map<number, AssistantOrder>());
 
   // Гарантуємо, що бот бачить кошик навіть на сторінках без хедера
   React.useEffect(() => {
@@ -1032,6 +1043,75 @@ Use it for "tańszy fotel", "inna sofa", "bez regału", "dodaj jeszcze komodę".
       const data = parseResult<{ total: string; lines: ReturnType<typeof toCartLines> }>(result);
       if (!data?.lines) return <></>;
       return <CartSummaryCard lines={data.lines} total={data.total} />;
+    },
+  });
+
+  // ==========================================
+  // 4c. ЗАМОВЛЕННЯ Й ПОВЕРНЕННЯ
+  // Чиї це замовлення, вирішує сервер за сесією: модель може попросити лише
+  // номер, і чужий номер просто не знайдеться.
+  // ==========================================
+  useCopilotAction({
+    name: "showOrders",
+    description:
+      "Shows the logged-in user's OWN orders and returns as a card: status, products, total, return status. Use for 'gdzie jest moje zamówienie?', 'co z moim zwrotem?', 'co ostatnio kupiłem?', 'czy mogę jeszcze zwrócić…?'. Call it every time the user asks, the status may have changed.",
+    parameters: [
+      {
+        name: "orderId",
+        type: "number",
+        description: "OMIT unless the user gave an order number (e.g. '#25').",
+        required: false,
+      },
+      {
+        name: "onlyReturns",
+        type: "boolean",
+        description:
+          "true ONLY if the user asks about a return (zwrot) they have already requested.",
+        required: false,
+      },
+    ],
+    handler: async ({ orderId, onlyReturns }) => {
+      const contact = `${STORE.email}, ${STORE.phone}`;
+      try {
+        const response = await fetch("/api/orders", { cache: "no-store" });
+        if (response.status === 401) {
+          return `NOT_LOGGED_IN: Orders are visible only after logging in. Ask the user to log in with the "Zaloguj się" button at the top of the page and ask again. An order placed without an account is not visible here: for that one they should contact the shop with the order number (${contact}).`;
+        }
+        if (!response.ok) throw new Error(`Orders failed: ${response.status}`);
+
+        const orders = (await response.json()) as AssistantOrder[];
+        if (orders.length === 0) {
+          return `NO_ORDERS: This account has no orders. If the user ordered without an account, they should contact the shop with the order number (${contact}).`;
+        }
+
+        const { shown, hidden } = selectOrders(orders, { orderId, onlyReturns });
+        if (shown.length === 0) {
+          return onlyReturns
+            ? "NOT_FOUND: The user has no such return. A return is requested in the profile, at the delivered order ('Zwróć produkty')."
+            : `NOT_FOUND: There is no order #${orderId} on this account. Ask the user to check the number; an order placed without an account is handled by the shop (${contact}).`;
+        }
+
+        shown.forEach((order) => seenOrders.current.set(order.id, order));
+        return {
+          REPLY_RULE:
+            "A CARD WITH THESE ORDERS (number, status, products, total, returns) IS ALREADY DISPLAYED above your reply. " +
+            "Reply with max 2 short sentences in the user's language: what the status means and what happens next. " +
+            "Talk about the newest order unless the user asked about another one. Never promise a delivery date that is not here.",
+          orders: shown.map((order) => toAiOrder(order)),
+          olderOrdersInProfile: hidden || undefined,
+        };
+      } catch (error) {
+        console.error("[Copilot] showOrders", error);
+        return "ERROR: Could not load the orders right now. Apologize and offer to open the profile (/profile).";
+      }
+    },
+    render: ({ status, result }) => {
+      if (status !== "complete") return <ActionPill text="Sprawdzam zamówienia…" />;
+      const data = parseResult<{ orders?: { orderId: number }[] }>(result);
+      const orders = (data?.orders ?? [])
+        .map((o) => seenOrders.current.get(o.orderId))
+        .filter((o): o is AssistantOrder => Boolean(o));
+      return orders.length ? <OrdersCard orders={orders} /> : <></>;
     },
   });
 

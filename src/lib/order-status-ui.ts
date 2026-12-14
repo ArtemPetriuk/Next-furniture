@@ -1,6 +1,6 @@
 import type { OrderStatus } from "@prisma/client";
 
-/** Назви й кольори статусів замовлення — одні й ті самі в усій адмінці. */
+/** Назви й кольори статусів замовлення — одні й ті самі в адмінці й у чаті. */
 export const ORDER_STATUS: Record<
   OrderStatus,
   { label: string; badge: string; dot: string; select: string }

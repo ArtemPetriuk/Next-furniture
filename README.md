@@ -46,8 +46,11 @@ Czat (CopilotKit + OpenAI GPT-4o) pomaga w zakupach poleceniami w języku natura
 - pokazać szczegóły produktu, warianty i kolory;
 - dodać produkt do koszyka, zmienić ilość, usunąć pozycję i pokazać koszyk;
 - skompletować meble do pokoju w podanym budżecie i dodać cały zestaw do koszyka;
+- pokazać zalogowanemu klientowi status jego zamówień i zwrotów;
 - dodać produkt do ulubionych;
 - przejść na wybraną stronę sklepu.
+
+Gdy model jest niedostępny, bot przeprasza i podaje kontakt do sklepu.
 
 ### Panel administratora
 

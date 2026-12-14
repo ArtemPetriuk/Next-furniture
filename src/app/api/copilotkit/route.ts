@@ -1,4 +1,3 @@
-import { randomUUID } from "crypto";
 import {
   CopilotRuntime,
   copilotRuntimeNextJSAppRouterEndpoint,
@@ -7,6 +6,11 @@ import { BuiltInAgent } from "@copilotkit/runtime/v2";
 import { NextRequest, NextResponse } from "next/server";
 import { ASSISTANT_INSTRUCTIONS } from "@/lib/assistant-instructions";
 import { MAX_BODY_CHARS, limitRunInput } from "@/lib/assistant-limits";
+import {
+  FAILURE_REPLY,
+  botReply,
+  withFailureReply,
+} from "@/lib/assistant-reply";
 import { createRateLimiter } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -58,37 +62,6 @@ const clientIp = (req: NextRequest) =>
 const badRequest = (message: string) =>
   NextResponse.json({ message }, { status: 400 });
 
-/**
- * Відмова у вигляді звичайної репліки бота (потік подій AG-UI). На код 429
- * чат нічого не показує, і покупець не зрозумів би, чому бот мовчить.
- */
-function botReply(
-  input: { threadId?: unknown; runId?: unknown } | undefined,
-  text: string,
-) {
-  const run = {
-    threadId: String(input?.threadId ?? randomUUID()),
-    runId: String(input?.runId ?? randomUUID()),
-  };
-  const messageId = randomUUID();
-  const events = [
-    { type: "RUN_STARTED", ...run },
-    { type: "TEXT_MESSAGE_START", messageId, role: "assistant" },
-    { type: "TEXT_MESSAGE_CONTENT", messageId, delta: text },
-    { type: "TEXT_MESSAGE_END", messageId },
-    { type: "RUN_FINISHED", ...run },
-  ];
-  return new Response(
-    events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(""),
-    {
-      headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
-      },
-    },
-  );
-}
-
 const waitText = (ms: number) => {
   const minutes = Math.ceil(ms / 60_000);
   return minutes <= 1 ? "za minutę" : `za ${minutes} min`;
@@ -116,7 +89,8 @@ export async function POST(req: NextRequest) {
   }
 
   let body = text;
-  if (!FREE_METHODS.has(payload?.method)) {
+  const usesModel = !FREE_METHODS.has(payload?.method);
+  if (usesModel) {
     const rate = checkRate(clientIp(req));
     if (!rate.ok) {
       return botReply(
@@ -137,13 +111,32 @@ export async function POST(req: NextRequest) {
   const headers = new Headers(req.headers);
   headers.delete("content-length");
 
+  const request = new Request(req.url, {
+    method: "POST",
+    headers,
+    body,
+    signal: req.signal,
+  });
+
   cachedHandler ??= createHandler(apiKey);
-  return cachedHandler(
-    new Request(req.url, {
-      method: "POST",
-      headers,
-      body,
-      signal: req.signal,
-    }),
-  );
+  if (!usesModel) return cachedHandler(request);
+
+  // OpenAI недоступний, закінчились кошти тощо: причина — у логах сервера,
+  // а покупець бачить вибачення й контакт магазину
+  const logFailure = (reason: string) =>
+    console.error("[COPILOTKIT] Assistant run failed:", reason);
+  try {
+    const response = await cachedHandler(request);
+    if (!response.ok || !response.body) {
+      logFailure(`${response.status} ${await response.text()}`);
+      return botReply(payload.body, FAILURE_REPLY);
+    }
+    return new Response(
+      withFailureReply(response.body, payload.body, logFailure),
+      { status: response.status, headers: response.headers },
+    );
+  } catch (error) {
+    logFailure(error instanceof Error ? error.message : String(error));
+    return botReply(payload.body, FAILURE_REPLY);
+  }
 }
