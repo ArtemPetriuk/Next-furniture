@@ -2,11 +2,11 @@
 
 Готові промпти для Gemini: [photos-prompts.md](photos-prompts.md). Результати кладіть у `photos-inbox/` (назви будь-які).
 
-**Готово повністю:** Kanapa Milano, Kanapa narożna, Kanapa Oslo, Fotel Gamingowy PRO, Pufa tapicerowana ze schowkiem, Kanapa skórzana, Sofa modułowa.
+**Готово повністю:** Kanapa Milano, Kanapa narożna, Kanapa Oslo, Fotel Gamingowy PRO, Pufa tapicerowana ze schowkiem, Kanapa skórzana, Sofa modułowa, Łóżko kontynentalne premium, Łóżko małżeńskie, Łóżko z pojemnikiem, Łóżko pojedyncze, Łóżko piętrowe.
 
 **Переробити:** у Sofa modułowa (антрацит) і Kanapa narożna (чорний) фото «bok» має той самий ракурс, що й перше фото кольору. Потрібен справжній ракурс ~45°: `sofa-modulowa-antracyt-bok.webp`, `naruznik2-czarny-bok.webp`.
 
-Нижче лише ті фото, яких ще немає: 34 фото кольорів і ракурси для 36 товарів.
+Нижче лише ті фото, яких ще немає: 29 фото кольорів і ракурси для 31 товару.
 
 | id | Товар | На основному фото | Потрібні фото кольорів | Ракурси |
 |---|---|---|---|---|
@@ -15,14 +15,11 @@
 | 6 | Biurko komputerowe | Czarny Karbon | Biały → `desk-bialy.webp` | `desk-bok.webp`<br>`desk-detal.webp` |
 | 7 | Komoda z szufladami | Dąb | Biały → `komoda-bialy.webp`<br>Czarny → `komoda-czarny.webp` | `komoda-bok.webp`<br>`komoda-detal.webp` |
 | 9 | Stół kawowy Szklany | Złote nogi | Czarne nogi → `glass-table-czarne-nogi.webp`<br>Srebrne nogi → `glass-table-srebrne-nogi.webp` | `glass-table-bok.webp`<br>`glass-table-detal.webp` |
-| 10 | Łóżko kontynentalne premium | Beżowy len | Butelkowa zieleń (Welur) → `bed-kontynentalne-butelkowa-zielen.webp`<br>Czarny welur → `bed-kontynentalne-czarny-welur.webp` | `bed-kontynentalne-bok.webp`<br>`bed-kontynentalne-detal.webp` |
-| 11 | Łóżko małżeńskie | Beżowy | Jasny szary → `bed-maried2-jasny-szary.webp`<br>Ciemny szary → `bed-maried2-ciemny-szary.webp` | `bed-maried2-bok.webp`<br>`bed-maried2-detal.webp` |
 | 12 | Krzesło biurowe | Czarna siatka | Szara siatka → `office-chaire-szara-siatka.webp` | `office-chaire-bok.webp`<br>`office-chaire-detal.webp` |
 | 13 | Krzesło do jadalni | — | — | `dining-chair-bok.webp`<br>`dining-chair-detal.webp` |
 | 15 | Szafa przesuwna | Biały połysk | Dąb Sonoma → `sliding-closet-dab-sonoma.webp`<br>Czarny mat → `sliding-closet-czarny-mat.webp` | `sliding-closet-bok.webp`<br>`sliding-closet-detal.webp` |
 | 16 | Fotel uszak | Beżowy | Żółty → `fotel-uszak-zolty.webp`<br>Granatowy → `fotel-uszak-granatowy.webp` | `fotel-uszak-bok.webp`<br>`fotel-uszak-detal.webp` |
 | 17 | Stolik nocny | Ciemny orzech | Biały mat → `night-table-bialy-mat.webp`<br>Dąb Sonoma → `night-table-dab-sonoma.webp` | `night-table-bok.webp`<br>`night-table-detal.webp` |
-| 18 | Łóżko z pojemnikом | — | — | `bed-with-a-container-bok.webp`<br>`bed-with-a-container-detal.webp` |
 | 19 | Krzesło barowe | — | — | `bar-chair-bok.webp`<br>`bar-chair-detal.webp` |
 | 20 | Regał książkowy | Dąb Sonoma | Biały → `tableBook-bialy.webp` | `tableBook-bok.webp`<br>`tableBook-detal.webp` |
 | 21 | Fotel obrotowy | — | — | `fotel-obert-bok.webp`<br>`fotel-obert-detal.webp` |
@@ -39,10 +36,8 @@
 | 33 | Słupek łazienkowy | Jasny dąb | Biały połysk → `slupek-lazienka-bialy-polysk.webp` | `slupek-lazienka-bok.webp`<br>`slupek-lazienka-detal.webp` |
 | 34 | Szafka pod umywalkę | Dąb naturalny | Biały połysk → `szafka-umywalka-bialy-polysk.webp`<br>Czarny mat → `szafka-umywalka-czarny-mat.webp` | `szafka-umywalka-bok.webp`<br>`szafka-umywalka-detal.webp` |
 | 35 | Szafa z lustrem | — | — | `mirror-closet-bok.webp`<br>`mirror-closet-detal.webp` |
-| 36 | Łóżko pojedyncze | — | — | `single-bed-bok.webp`<br>`single-bed-detal.webp` |
 | 37 | Bambusowy regał do łazienki | Naturalny bambus | — | `regal-bambus-bok.webp`<br>`regal-bambus-detal.webp` |
 | 38 | Szafka lustrzana LED | Srebrne aluminium | Czarna rama → `szafka-lustro-czarna-rama.webp` | `szafka-lustro-bok.webp`<br>`szafka-lustro-detal.webp` |
-| 39 | Łóżko piętrowe | Sosna | Biały mat → `bunk-bed2-bialy-mat.webp` | `bunk-bed2-bok.webp`<br>`bunk-bed2-detal.webp` |
 | 40 | Toaletka kosmetyczna z lustrem | Dąb naturalny | Biały mat → `toaletka-bialy-mat.webp` | `toaletka-bok.webp`<br>`toaletka-detal.webp` |
 | 41 | Szafka na buty z siedziskiem | Dąb + Czarna ekoskóra | Biały + Szary welur → `buty-bialy-szary-welur.webp` | `buty-bok.webp`<br>`buty-detal.webp` |
 | 43 | Szafa narożna | Biała | Czarna → `outszafa-czarna.webp` | `outszafa-bok.webp`<br>`outszafa-detal.webp` |
