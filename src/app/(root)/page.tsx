@@ -149,10 +149,14 @@ export default async function Home({
       <TopBar categories={filteredCategories} className="hidden lg:block" />
 
       <Container className="mt-6 pb-14 lg:mt-10">
-        {/* Телефон і планшет: кнопка фільтрів і типи меблів; при прокрутці
+        {/* Телефон і планшет: кнопка фільтрів і категорії; при прокрутці
             цей рядок їде в закріплену панель зверху */}
         <Suspense>
-          <MobileCatalogBar categories={furnitureTypes} className="mb-8" />
+          <MobileCatalogBar
+            categories={furnitureTypes}
+            sections={filteredCategories.map(({ id, name }) => ({ id, name }))}
+            className="mb-8"
+          />
         </Suspense>
 
         <div className="flex gap-10 xl:gap-[80px]">

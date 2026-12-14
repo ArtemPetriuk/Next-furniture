@@ -14,9 +14,11 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Filters } from "./filters";
-import { FurnitureType, FurnitureTypeChips } from "./furniture-type-chips";
+import { CategoryScrollTabs } from "./category-scroll-tabs";
+import type { FurnitureType } from "./furniture-type-chips";
 import { sortOptions } from "./sort-popup";
 import { useFilters } from "../hooks/use-filters";
+import { useSectionScroll } from "../hooks/use-section-scroll";
 import { useUpdateSearch } from "../hooks/use-update-search";
 import { MOBILE_BAR_SLOT_ID } from "./mobile-sticky-bar";
 
@@ -115,14 +117,17 @@ export const MobileFilters: React.FC<MobileFiltersProps> = ({
 );
 
 /**
- * Рядок «Filtry + типи меблів» для телефона й планшета. Стоїть над товарами,
- * а при прокрутці його копія живе в закріпленій панелі зверху, тож фільтри
- * завжди під рукою.
+ * Рядок «Filtry + категорії» для телефона й планшета. Стоїть над товарами,
+ * а при прокрутці його копія живе в закріпленій панелі зверху. Категорії лише
+ * прокручують до своєї секції; фільтр за типом меблів — у шторці «Filtry».
  */
 export const MobileCatalogBar: React.FC<{
+  /** Усі типи меблів — для фільтрів у шторці */
   categories: FurnitureType[];
+  /** Категорії, секції яких зараз є на сторінці */
+  sections: FurnitureType[];
   className?: string;
-}> = ({ categories, className }) => {
+}> = ({ categories, sections, className }) => {
   const filters = useFilters();
   const searchParams = useSearchParams();
   const inlineRef = React.useRef<HTMLDivElement>(null);
@@ -131,6 +136,12 @@ export const MobileCatalogBar: React.FC<{
   React.useEffect(() => {
     setSlot(document.getElementById(MOBILE_BAR_SLOT_ID));
   }, []);
+
+  const { activeId, scrollToSection } = useSectionScroll(
+    sections,
+    slot?.parentElement ?? null,
+    () => Boolean(inlineRef.current?.offsetParent),
+  );
 
   // Фільтр змінили з закріпленої панелі глибоко внизу: список став іншим
   // (часто коротшим), тож повертаємо до його початку, а не лишаємо у футері
@@ -160,14 +171,14 @@ export const MobileCatalogBar: React.FC<{
         categories={categories}
         activeCount={filters.activeCount}
       />
-      <FurnitureTypeChips
-        scroll
-        items={categories}
-        selected={filters.categories}
-        onToggle={(id) => filters.toggle("categories", id)}
-        onClear={() => filters.clear("categories")}
-        className="min-w-0 flex-1"
-      />
+      {sections.length > 0 && (
+        <CategoryScrollTabs
+          items={sections}
+          activeId={activeId}
+          onSelect={scrollToSection}
+          className="min-w-0 flex-1"
+        />
+      )}
     </div>
   );
 
