@@ -1,89 +1,149 @@
+import { randomUUID } from "crypto";
 import {
   CopilotRuntime,
-  OpenAIAdapter,
   copilotRuntimeNextJSAppRouterEndpoint,
 } from "@copilotkit/runtime";
-import OpenAI from "openai";
+import { BuiltInAgent } from "@copilotkit/runtime/v2";
 import { NextRequest, NextResponse } from "next/server";
+import { ASSISTANT_INSTRUCTIONS } from "@/lib/assistant-instructions";
+import { MAX_BODY_CHARS, limitRunInput } from "@/lib/assistant-limits";
+import { createRateLimiter } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-// Клієнт і обробник створюємо ліниво — під час першого запиту, а не під час
-// імпорту модуля. Інакше `next build` (Vercel) падає на етапі
-// "Collecting page data", якщо OPENAI_API_KEY не задано в середовищі збірки.
-type Handler = (req: NextRequest) => Promise<Response>;
+const MODEL = "openai/gpt-4o";
+/** Відповіді короткі (картки показують решту); запас — на таблицю порівняння */
+const MAX_OUTPUT_TOKENS = 1000;
+
+/**
+ * Рахуємо запуски моделі, а не повідомлення: одне питання — це зазвичай
+ * 2–3 запуски (пошук → відповідь), тож 30 за хвилину — близько 10 питань.
+ */
+const checkRate = createRateLimiter([
+  { limit: 30, windowMs: 60_000 },
+  { limit: 300, windowMs: 60 * 60_000 },
+]);
+
+/** Службові виклики CopilotKit, які не звертаються до моделі */
+const FREE_METHODS = new Set(["info", "agent/connect", "agent/stop"]);
+
+// Обробник створюємо ліниво — під час першого запиту, а не під час імпорту
+// модуля: ключа OpenAI може не бути в середовищі збірки.
+type Handler = (req: Request) => Response | Promise<Response>;
 let cachedHandler: Handler | null = null;
 
 function createHandler(apiKey: string): Handler {
-  const openai = new OpenAI({ apiKey });
-
-  const originalCreate = openai.chat.completions.create.bind(
-    openai.chat.completions,
-  );
-
-  // @ts-ignore
-  openai.chat.completions.create = async (params: any, options?: any) => {
-    const cleanParams = { ...params };
-    cleanParams.model = "gpt-4o";
-
-    const messages: any[] = Array.isArray(cleanParams.messages)
-      ? cleanParams.messages
-      : [];
-
-    const validMessages = messages
-      .map((m: any) => {
-        if (!m?.role) return null;
-        if (Array.isArray(m.content)) {
-          const text = m.content
-            .filter((c: any) => c?.type === "text")
-            .map((c: any) => c.text ?? "")
-            .join("");
-          return text ? { role: m.role, content: text } : null;
-        }
-        if (typeof m.content === "string" && m.content.trim()) {
-          return { role: m.role, content: m.content };
-        }
-        return null;
-      })
-      .filter(Boolean);
-
-    cleanParams.messages =
-      validMessages.length > 0
-        ? validMessages
-        : [{ role: "user", content: "Cześć!" }];
-
-    delete cleanParams.agentId;
-    delete cleanParams.threadId;
-    delete cleanParams.method;
-    delete cleanParams.body;
-    delete cleanParams.params;
-
-    return originalCreate(cleanParams, options);
-  };
-
   const { handleRequest } = copilotRuntimeNextJSAppRouterEndpoint({
-    runtime: new CopilotRuntime(),
-    serviceAdapter: new OpenAIAdapter({ openai: openai as any }),
+    runtime: new CopilotRuntime({
+      agents: {
+        default: new BuiltInAgent({
+          model: MODEL,
+          apiKey,
+          prompt: ASSISTANT_INSTRUCTIONS,
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
+        }),
+      },
+    }),
     endpoint: "/api/copilotkit",
   });
-
-  return handleRequest as Handler;
+  return handleRequest;
 }
 
-async function handle(req: NextRequest) {
-  if (!cachedHandler) {
-    const apiKey = process.env.OPENAI_API_KEY;
-    if (!apiKey) {
-      console.error("[COPILOTKIT] OPENAI_API_KEY is not set.");
-      return NextResponse.json(
-        { message: "AI assistant is not configured (missing OPENAI_API_KEY)." },
-        { status: 500 },
+// Vercel сам записує ці заголовки, тож клієнт не може їх підробити
+const clientIp = (req: NextRequest) =>
+  req.headers.get("x-real-ip") ??
+  req.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
+  "local";
+
+const badRequest = (message: string) =>
+  NextResponse.json({ message }, { status: 400 });
+
+/**
+ * Відмова у вигляді звичайної репліки бота (потік подій AG-UI). На код 429
+ * чат нічого не показує, і покупець не зрозумів би, чому бот мовчить.
+ */
+function botReply(
+  input: { threadId?: unknown; runId?: unknown } | undefined,
+  text: string,
+) {
+  const run = {
+    threadId: String(input?.threadId ?? randomUUID()),
+    runId: String(input?.runId ?? randomUUID()),
+  };
+  const messageId = randomUUID();
+  const events = [
+    { type: "RUN_STARTED", ...run },
+    { type: "TEXT_MESSAGE_START", messageId, role: "assistant" },
+    { type: "TEXT_MESSAGE_CONTENT", messageId, delta: text },
+    { type: "TEXT_MESSAGE_END", messageId },
+    { type: "RUN_FINISHED", ...run },
+  ];
+  return new Response(
+    events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(""),
+    {
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+      },
+    },
+  );
+}
+
+const waitText = (ms: number) => {
+  const minutes = Math.ceil(ms / 60_000);
+  return minutes <= 1 ? "za minutę" : `za ${minutes} min`;
+};
+
+const TOO_LONG_REPLY =
+  "Ta rozmowa zrobiła się dla mnie za długa. Odśwież stronę, a zaczniemy od nowa — Twój koszyk zostanie bez zmian.";
+
+export async function POST(req: NextRequest) {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    console.error("[COPILOTKIT] OPENAI_API_KEY is not set.");
+    return NextResponse.json(
+      { message: "AI assistant is not configured (missing OPENAI_API_KEY)." },
+      { status: 500 },
+    );
+  }
+
+  const text = await req.text();
+  let payload: any;
+  try {
+    payload = JSON.parse(text);
+  } catch {
+    return badRequest("Invalid JSON");
+  }
+
+  let body = text;
+  if (!FREE_METHODS.has(payload?.method)) {
+    const rate = checkRate(clientIp(req));
+    if (!rate.ok) {
+      return botReply(
+        payload?.body,
+        `Dostaję teraz bardzo dużo wiadomości 🙂 Napisz do mnie ponownie ${waitText(rate.retryAfterMs)}.`,
       );
     }
-    cachedHandler = createHandler(apiKey);
-  }
-  return cachedHandler(req);
-}
 
-export const POST = handle;
-export const GET = handle;
+    if (!Array.isArray(payload?.body?.messages)) {
+      return badRequest("Missing messages");
+    }
+    const input =
+      text.length <= MAX_BODY_CHARS ? limitRunInput(payload.body) : null;
+    if (!input) return botReply(payload.body, TOO_LONG_REPLY);
+    body = JSON.stringify({ ...payload, body: input });
+  }
+
+  const headers = new Headers(req.headers);
+  headers.delete("content-length");
+
+  cachedHandler ??= createHandler(apiKey);
+  return cachedHandler(
+    new Request(req.url, {
+      method: "POST",
+      headers,
+      body,
+      signal: req.signal,
+    }),
+  );
+}
