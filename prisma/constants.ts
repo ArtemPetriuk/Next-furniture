@@ -489,7 +489,7 @@ export const products = [
     imageUrl: "/images/bed-maried2.webp",
     categoryId: 4,
     description:
-      "Tapicerowane łóżko z miękkim zagłówkiem do sypialni. Dostępne w rozmiarach 140x200, 160x200 i 180x200 cm.",
+      "Drewniane łóżko z prostym zagłówkiem do sypialni. Dostępne w rozmiarach 140x200, 160x200 i 180x200 cm.",
     _filterTags: ["sypialnia", "pokoj", "vip"],
     options: JSON.stringify([
       { name: "140x200", price: 1299 },
@@ -501,7 +501,7 @@ export const products = [
     colors: [
       { name: "Jasny szary", hex: "#d1d5db" },
       { name: "Ciemny szary", hex: "#4b5563" },
-      { name: "Beżowy", hex: "#e5e5f7" },
+      { name: "Beżowy", hex: "#d8cbb3" },
     ],
   },
   {
