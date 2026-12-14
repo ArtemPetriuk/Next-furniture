@@ -1151,19 +1151,21 @@ const focusChatInput = () => {
 /** Скільки агент має бути вільним, щоб вважати підключення завершеним:
  *  CopilotKit підключає його двічі (наш хук і вікно), і між ними буває пауза */
 const READY_SETTLE_MS = 300;
-/** Якщо сервер довго не відповідає, пускаємо у вікно все одно */
-const READY_FALLBACK_MS = 10_000;
+/** Скільки чекаємо на сервер (після простою він прокидається кілька секунд) */
+const CONNECT_TIMEOUT_MS = 30_000;
 
 /**
  * Вікно змонтоване одразу, але закрите й сховане за спінером, доки агент
  * не підключиться. Поки CopilotKit підключається, повідомлення, надіслане
  * у вікно, губиться (агент перезаписує розмову даними з сервера), тому
  * всі прохання відкрити чат (кнопки, assistant-store) виконуються лише тепер.
+ * Не підключився вчасно — вікно не відкриваємо: писати туди марно.
  */
 function ChatWindow() {
   const { isAvailable, isLoading } = useCopilotChat();
   const openRequests = useAssistantStore((s) => s.openRequests);
   const requestOpen = useAssistantStore((s) => s.requestOpen);
+  const reset = useAssistantStore((s) => s.reset);
 
   // Один раз готовий — назавжди: агент працює (isLoading) і під час відповіді,
   // а вікно тоді не повинно ховатися.
@@ -1174,9 +1176,13 @@ function ChatWindow() {
     return () => clearTimeout(timer);
   }, [ready, isAvailable, isLoading]);
   React.useEffect(() => {
-    const timer = setTimeout(() => setReady(true), READY_FALLBACK_MS);
+    if (ready) return;
+    const timer = setTimeout(() => {
+      toast.error("Nie udało się połączyć z doradcą AI. Spróbuj ponownie za chwilę.");
+      reset();
+    }, CONNECT_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, []);
+  }, [ready, reset]);
 
   // Відкриваємо вікно на кожне нове прохання, коли чат готовий.
   // CopilotPopup не дає керувати собою ззовні, тож натискаємо його кнопку.
