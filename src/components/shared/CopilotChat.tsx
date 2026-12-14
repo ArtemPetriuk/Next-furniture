@@ -30,6 +30,7 @@ import {
   ProductListSkeleton,
 } from "./copilot/chat-cards";
 import { OrdersCard } from "./copilot/orders-card";
+import { usePinChatToScreen } from "./copilot/use-pin-chat-to-screen";
 import { FurnitureSetCard } from "./copilot/furniture-set-card";
 import {
   activeLines,
@@ -1257,6 +1258,7 @@ const CONNECT_TIMEOUT_MS = 30_000;
  * Не підключився вчасно — вікно не відкриваємо: писати туди марно.
  */
 function ChatWindow() {
+  usePinChatToScreen();
   const { isAvailable, isLoading } = useCopilotChat();
   const openRequests = useAssistantStore((s) => s.openRequests);
   const requestOpen = useAssistantStore((s) => s.requestOpen);

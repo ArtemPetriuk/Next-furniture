@@ -21,6 +21,8 @@
 @media (max-width: 639px) {
   .copilotKitPopup .copilotKitWindow {
     touch-action: pan-x pan-y;
+    /* Біле тло довкола: поки виїжджає клавіатура, сайт не проглядає під чатом */
+    box-shadow: 0 0 0 100vmax #fff;
   }
 }
 @media (min-width: 640px) {
