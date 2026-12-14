@@ -117,8 +117,8 @@ export const MobileFilters: React.FC<MobileFiltersProps> = ({
 );
 
 /**
- * Рядок «Filtry + категорії» для телефона й планшета. Стоїть над товарами,
- * а при прокрутці його копія живе в закріпленій панелі зверху. Категорії лише
+ * Рядок «Filtry + категорії» для телефона й планшета: живе в закріпленій
+ * панелі зверху, а з `inline` стоїть ще й над товарами. Категорії лише
  * прокручують до своєї секції; фільтр за типом меблів — у шторці «Filtry».
  */
 export const MobileCatalogBar: React.FC<{
@@ -126,11 +126,13 @@ export const MobileCatalogBar: React.FC<{
   categories: FurnitureType[];
   /** Категорії, секції яких зараз є на сторінці */
   sections: FurnitureType[];
-  className?: string;
-}> = ({ categories, sections, className }) => {
+  /** Показати рядок і над товарами, а не лише в закріпленій панелі */
+  inline?: boolean;
+}> = ({ categories, sections, inline = false }) => {
   const filters = useFilters();
   const searchParams = useSearchParams();
-  const inlineRef = React.useRef<HTMLDivElement>(null);
+  // Початок списку товарів; без `inline` це порожній блок
+  const listStartRef = React.useRef<HTMLDivElement>(null);
   const [slot, setSlot] = React.useState<HTMLElement | null>(null);
 
   React.useEffect(() => {
@@ -140,7 +142,7 @@ export const MobileCatalogBar: React.FC<{
   const { activeId, scrollToSection } = useSectionScroll(
     sections,
     slot?.parentElement ?? null,
-    () => Boolean(inlineRef.current?.offsetParent),
+    () => Boolean(slot?.offsetParent), // null — десктоп, панель схована
   );
 
   // Фільтр змінили з закріпленої панелі глибоко внизу: список став іншим
@@ -151,12 +153,12 @@ export const MobileCatalogBar: React.FC<{
     if (search === prevSearch.current) return;
     prevSearch.current = search;
 
-    const bar = inlineRef.current;
+    const listStart = listStartRef.current;
     const stickyBar = slot?.parentElement;
-    if (!bar || !stickyBar || bar.offsetParent === null) return; // десктоп
+    if (!listStart || !stickyBar || !slot?.offsetParent) return; // десктоп
 
     const listTop =
-      bar.getBoundingClientRect().bottom +
+      listStart.getBoundingClientRect().bottom +
       window.scrollY +
       16 -
       stickyBar.offsetHeight;
@@ -184,8 +186,8 @@ export const MobileCatalogBar: React.FC<{
 
   return (
     <>
-      <div ref={inlineRef} className={cn("lg:hidden", className)}>
-        {bar}
+      <div ref={listStartRef} className={cn("lg:hidden", inline && "mb-8")}>
+        {inline && bar}
       </div>
       {slot &&
         createPortal(<div className="px-4 pb-2 sm:px-6">{bar}</div>, slot)}
