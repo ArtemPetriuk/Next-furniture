@@ -14,8 +14,6 @@ interface Props {
   selected: Set<string>;
   onToggle: (id: string) => void;
   onClear: () => void;
-  /** Один рядок, що гортається вбік (панель на телефоні), замість переносу */
-  scroll?: boolean;
   className?: string;
 }
 
@@ -25,7 +23,6 @@ export const FurnitureTypeChips: React.FC<Props> = ({
   selected,
   onToggle,
   onClear,
-  scroll = false,
   className,
 }) => {
   const chip = (active: boolean) =>
@@ -40,13 +37,7 @@ export const FurnitureTypeChips: React.FC<Props> = ({
     <div
       role="group"
       aria-label="Rodzaj mebli"
-      className={cn(
-        "flex gap-2",
-        scroll
-          ? "no-scrollbar overflow-x-auto pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)]"
-          : "flex-wrap",
-        className,
-      )}
+      className={cn("flex flex-wrap gap-2", className)}
     >
       <button
         type="button"

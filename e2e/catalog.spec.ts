@@ -49,6 +49,39 @@ test.describe("katalog", () => {
     ).toBeVisible();
   });
 
+  test("kategorie na telefonie przewijają do sekcji, nie filtrują", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "pasek kategorii jest tylko na telefonie");
+    await page.goto("/");
+    const sections = page.locator("h2").filter({
+      hasText: /^(Sofy|Stoły|Szafy|Łóżka|Krzesła)$/,
+    });
+    await expect(sections).toHaveCount(5);
+
+    const tabs = page
+      .getByRole("navigation", { name: "Kategorie" })
+      .filter({ visible: true });
+    for (const name of ["Szafy", "Sofy", "Krzesła"]) {
+      const tab = tabs.last().getByRole("link", { name, exact: true });
+      await tab.click();
+      await expect(tab).toHaveAttribute("aria-current", "true");
+
+      // Nagłówek sekcji zatrzymuje się tuż pod przyklejonym paskiem
+      const heading = page.getByRole("heading", { level: 2, name, exact: true });
+      await expect
+        .poll(async () => (await heading.boundingBox())?.y ?? -1)
+        .toBeGreaterThan(90);
+      await expect
+        .poll(async () => (await heading.boundingBox())?.y ?? 999)
+        .toBeLessThan(150);
+    }
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(sections).toHaveCount(5);
+  });
+
   test("nieistniejący produkt pokazuje stronę 404", async ({ page }) => {
     await page.goto("/product/abc");
     await expect(page.getByText("Nie znaleźliśmy tej strony")).toBeVisible();
