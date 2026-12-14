@@ -10,6 +10,7 @@ import { getServerSession } from "next-auth/next";
 import prisma from "@prisma/prisma-client";
 import type { Metadata } from "next";
 import { pageHref } from "@/lib/pagination";
+import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { sortCategories } from "@/lib/category-order";
 import { HomeHero, type HeroProduct } from "@/components/shared/home-hero";
@@ -136,12 +137,17 @@ export default async function Home({
 
       {/* Сюди веде кнопка «Przeglądaj meble» з банера */}
       <Container className="mt-10 lg:mt-14">
-        <div id="katalog" className="scroll-mt-6" />
+        {/* На телефоні відступ більший: зверху закріплена панель */}
+        <div id="katalog" className="scroll-mt-32 lg:scroll-mt-6" />
         <Title
           text={query ? `Wyniki dla „${query}”` : "Wszystkie meble"}
           size="lg"
           as={showHero ? "h2" : "h1"}
-          className="break-words font-extrabold"
+          className={cn(
+            "break-words font-extrabold",
+            // На телефоні каталог одразу починається з першої секції
+            showHero && "hidden lg:block",
+          )}
         />
       </Container>
 
@@ -149,13 +155,14 @@ export default async function Home({
       <TopBar categories={filteredCategories} className="hidden lg:block" />
 
       <Container className="mt-6 pb-14 lg:mt-10">
-        {/* Телефон і планшет: кнопка фільтрів і категорії; при прокрутці
-            цей рядок їде в закріплену панель зверху */}
+        {/* Телефон і планшет: кнопка фільтрів і категорії в закріпленій панелі
+            зверху. Над товарами рядок стоїть лише в результатах пошуку чи
+            фільтрів: там сторінка може бути закоротка, щоб панель з'явилась */}
         <Suspense>
           <MobileCatalogBar
             categories={furnitureTypes}
             sections={filteredCategories.map(({ id, name }) => ({ id, name }))}
-            className="mb-8"
+            inline={!showHero}
           />
         </Suspense>
 

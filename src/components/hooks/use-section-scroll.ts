@@ -8,8 +8,13 @@ interface Section {
 
 /** Проміжок між закріпленою панеллю і заголовком секції */
 const GAP = 16;
-/** Секція активна трохи раніше, ніж її заголовок торкнеться цього місця */
-const TOLERANCE = 24;
+/** Запас на заокруглення, коли визначаємо активну секцію */
+const TOLERANCE = 8;
+/**
+ * «Wszystkie» зупиняється трохи вище: каталог може починатися одразу з першої
+ * секції, а вона тут ще не має стати активною.
+ */
+const START_GAP = GAP + 24;
 /** Стільки без подій scroll — прокрутка закінчилась */
 const SCROLL_IDLE_MS = 200;
 
@@ -81,7 +86,7 @@ export const useSectionScroll = (
         el.getBoundingClientRect().top +
         window.scrollY -
         (stickyBar?.offsetHeight ?? 0) -
-        GAP,
+        (section ? GAP : START_GAP),
     });
   };
 
