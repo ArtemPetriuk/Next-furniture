@@ -34,6 +34,9 @@ const DEFAULT_COLOR: Record<Model3dKey, string> = {
   wardrobe: "#ffffff",
 };
 
+/** Розміри моделі (м) для камери; centerZ — зсув центру вперед, якщо щось висунуто. */
+type ModelSize = { width: number; depth: number; height: number; centerZ?: number };
+
 const SHADOW_SCALE: Record<Model3dKey, number> = { milano: 6, pufa: 3, wardrobe: 3.6 };
 
 const parseSeats = (variant?: string) => {
@@ -57,7 +60,7 @@ const VIEW_DIR = new THREE.Vector3(1, 0.62, 1.55).normalize();
  * камера плавно від'їжджає, зберігаючи кут, під яким дивиться покупець.
  */
 const FitCamera: React.FC<{
-  size: { width: number; depth: number; height: number; centerZ?: number };
+  size: ModelSize;
 }> = ({ size: { width, depth, height, centerZ = 0 } }) => {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const controls = useThree((s) => s.controls) as OrbitControlsImpl | null;
@@ -123,6 +126,23 @@ const FitCamera: React.FC<{
   return null;
 };
 
+/**
+ * Студійне освітлення без зовнішніх HDR-файлів. Memo без пропсів тут обов'язковий:
+ * drei перезнімає оточення щоразу, як міняються children, а three при повторному
+ * знімку псує його, якщо в сцені є ще одна карта оточення іншого розміру (скло й
+ * дзеркало шафи). Тоді після першого ж кліку модель темнішала, а тіні різкішали.
+ */
+const StudioEnvironment = React.memo(function StudioEnvironment() {
+  return (
+    <Environment resolution={256}>
+      <Lightformer intensity={1.2} position={[0, 5, 0]} rotation-x={Math.PI / 2} scale={[8, 8, 1]} />
+      <Lightformer intensity={0.9} position={[-5, 1.5, 2]} rotation-y={Math.PI / 2} scale={[6, 3, 1]} />
+      <Lightformer intensity={0.6} position={[5, 1.5, -2]} rotation-y={-Math.PI / 2} scale={[6, 3, 1]} />
+      <Lightformer intensity={0.5} position={[0, 1.5, 6]} scale={[8, 3, 1]} />
+    </Environment>
+  );
+});
+
 /** Без WebGL (старий браузер, вимкнене прискорення) показуємо повідомлення, а не порожнє місце. */
 class WebGLBoundary extends React.Component<
   { children: React.ReactNode },
@@ -179,7 +199,7 @@ export default function ProductViewer3D({ model, color, variant, features = [] }
     if ((led && !prev.led) || (hangers && !prev.hangers)) setDoorsOpen(true);
     prevAddons.current = { led, hangers };
   }, [led, hangers]);
-  const size = React.useMemo(
+  const size = React.useMemo<ModelSize>(
     () =>
       model === "milano"
         ? milanoSize(seats, { bedOpen: hasBed && bedOpen, footstool })
@@ -187,6 +207,11 @@ export default function ProductViewer3D({ model, color, variant, features = [] }
           ? wardrobeSize({ open: doorsOpen })
           : pufaSize(length),
     [model, seats, length, hasBed, bedOpen, footstool, doorsOpen],
+  );
+  // Центр обертання з першого кадру (далі ним керує FitCamera): інакше модель
+  // спершу малюється вище, ніж треба, і стрибає на місце
+  const [initialTarget] = React.useState(
+    () => new THREE.Vector3(0, size.height * 0.42, size.centerZ ?? 0),
   );
 
   return (
@@ -216,13 +241,7 @@ export default function ProductViewer3D({ model, color, variant, features = [] }
             shadow-camera-top={2.5}
             shadow-camera-bottom={-2.5}
           />
-          {/* Студійне освітлення без зовнішніх HDR-файлів */}
-          <Environment resolution={256}>
-            <Lightformer intensity={1.2} position={[0, 5, 0]} rotation-x={Math.PI / 2} scale={[8, 8, 1]} />
-            <Lightformer intensity={0.9} position={[-5, 1.5, 2]} rotation-y={Math.PI / 2} scale={[6, 3, 1]} />
-            <Lightformer intensity={0.6} position={[5, 1.5, -2]} rotation-y={-Math.PI / 2} scale={[6, 3, 1]} />
-            <Lightformer intensity={0.5} position={[0, 1.5, 6]} scale={[8, 3, 1]} />
-          </Environment>
+          <StudioEnvironment />
 
           {/* Пуф вантажиться як GLB; поки файл іде, сцена порожня, а зверху індикатор. Диван і шафа — у коді */}
           <React.Suspense fallback={null}>
@@ -266,6 +285,7 @@ export default function ProductViewer3D({ model, color, variant, features = [] }
           />
           <OrbitControls
             makeDefault
+            target={initialTarget}
             enablePan={false}
             enableDamping
             minPolarAngle={0.2}

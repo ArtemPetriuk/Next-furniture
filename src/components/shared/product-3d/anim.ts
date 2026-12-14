@@ -1,4 +1,22 @@
+import React from "react";
+
 /** Дрібні помічники для анімацій моделей (кадр за кадром у useFrame). */
+
+/**
+ * Коли (performance.now(), мс) востаннє змінився стан, від якого йдуть затримки
+ * «по черзі». Поки змін не було — «давно», тож при завантаженні нічого не
+ * програється. `from` — стан до появи моделі: додаток, вибраний ще до неї,
+ * має з'явитися з анімацією.
+ */
+export const useChangedAt = (value: boolean, from = value) => {
+  const changedAt = React.useRef(-1e9);
+  const prev = React.useRef(from);
+  React.useLayoutEffect(() => {
+    if (prev.current !== value) changedAt.current = performance.now();
+    prev.current = value;
+  }, [value]);
+  return changedAt;
+};
 
 /** Пружина: значення тягнеться до цілі з легким перескоком. */
 export const spring = (
