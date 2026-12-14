@@ -53,6 +53,10 @@ export const FAQ_GROUPS: { title: string; questions: FaqQuestion[] }[] = [
         link: { href: "/dostawa-i-platnosci", label: "Dostawa i płatności" },
       },
       {
+        q: "Dokąd dostarczacie meble?",
+        a: "Na terenie całej Polski. Nie wysyłamy mebli za granicę.",
+      },
+      {
         q: "Jak długo czeka się na meble?",
         a: `Kurierem 2–4 dni robocze, z wniesieniem 3–5 dni roboczych. Dokładny termin uzgadniamy telefonicznie po zaksięgowaniu płatności.`,
       },
