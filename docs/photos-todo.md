@@ -4,7 +4,7 @@
 
 **Готово повністю:** Kanapa Milano, Kanapa narożna, Kanapa Oslo, Fotel Gamingowy PRO, Pufa tapicerowana ze schowkiem, Kanapa skórzana, Sofa modułowa.
 
-**Переробити:** у Sofa modułowa (антрацит) і Kanapa Oslo (графітовий, морський) фото «bok» в іншому кольорі має той самий ракурс, що й перше фото кольору. Потрібен справжній ракурс ~45°: `sofa-modulowa-antracyt-bok.webp`, `osloTes-grafitowy-bok.webp`, `osloTes-morski-bok.webp`.
+**Переробити:** у Sofa modułowa (антрацит) і Kanapa narożna (чорний) фото «bok» має той самий ракурс, що й перше фото кольору. Потрібен справжній ракурс ~45°: `sofa-modulowa-antracyt-bok.webp`, `naruznik2-czarny-bok.webp`.
 
 Нижче лише ті фото, яких ще немає: 34 фото кольорів і ракурси для 36 товарів.
 
