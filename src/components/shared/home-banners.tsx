@@ -18,6 +18,19 @@ interface PhotoBannerProps {
   className?: string;
 }
 
+/** Половина банера з фото: під текстом на телефоні, поруч із ним від md */
+const BannerPhoto: React.FC<{ src: string; alt: string }> = ({ src, alt }) => (
+  <div className="relative min-h-[220px] sm:min-h-[260px] md:min-h-[300px]">
+    <Image
+      src={src}
+      alt={alt}
+      fill
+      sizes="(min-width: 1280px) 460px, (min-width: 768px) 45vw, 100vw"
+      className="object-cover"
+    />
+  </div>
+);
+
 /** Широкий банер між секціями каталогу: фото кімнати + запрошення в категорію */
 export const PhotoBanner: React.FC<PhotoBannerProps> = ({
   eyebrow,
@@ -61,15 +74,7 @@ export const PhotoBanner: React.FC<PhotoBannerProps> = ({
       </Link>
     </div>
 
-    <div className="relative min-h-[220px] sm:min-h-[260px] md:min-h-[300px]">
-      <Image
-        src={image}
-        alt={imageAlt}
-        fill
-        sizes="(min-width: 1280px) 460px, (min-width: 768px) 45vw, 100vw"
-        className="object-cover"
-      />
-    </div>
+    <BannerPhoto src={image} alt={imageAlt} />
   </section>
 );
 
@@ -79,22 +84,18 @@ export const AssistantBanner: React.FC<{ className?: string }> = ({
 }) => (
   <section
     className={cn(
-      "relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-700 to-primary p-6 text-white sm:p-8 xl:p-10",
+      "grid overflow-hidden rounded-3xl bg-gradient-to-br from-violet-700 to-primary text-white md:grid-cols-2",
       className,
     )}
   >
-    {/* Декоративні кола на фоні */}
-    <span
-      aria-hidden="true"
-      className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10"
-    />
-    <span
-      aria-hidden="true"
-      className="pointer-events-none absolute -bottom-24 right-24 h-48 w-48 rounded-full bg-white/5"
-    />
+    <div className="relative flex flex-col justify-center overflow-hidden p-6 sm:p-8 xl:p-10">
+      {/* Декоративне коло на фоні */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -right-16 h-64 w-64 rounded-full bg-white/5"
+      />
 
-    <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-      <div className="max-w-[520px]">
+      <div className="relative">
         <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-violet-200">
           <Sparkles size={16} aria-hidden="true" />
           Doradca AI
@@ -106,13 +107,17 @@ export const AssistantBanner: React.FC<{ className?: string }> = ({
           Opisz, czego szukasz, a doradca znajdzie meble w Twoim budżecie,
           porówna warianty i doda wybrany do koszyka. Na przykład:{" "}
           <q className="font-semibold text-white">
-            Szukam sofy do salonu do 3000 zł
+            Szukam sofy do salonu do 3000&nbsp;zł
           </q>
           .
         </p>
+        <OpenAssistantButton className="mt-6 w-fit border-white/0 bg-white text-primary hover:bg-violet-50 focus-visible:ring-white focus-visible:ring-offset-primary" />
       </div>
-
-      <OpenAssistantButton className="w-fit shrink-0 border-white/0 bg-white text-primary hover:bg-violet-50 focus-visible:ring-white focus-visible:ring-offset-primary" />
     </div>
+
+    <BannerPhoto
+      src="/images/banner-doradca.webp"
+      alt="Fioletowy fotel w jasnym salonie i stolik z próbkami tkanin"
+    />
   </section>
 );
