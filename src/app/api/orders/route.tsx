@@ -162,6 +162,9 @@ export async function POST(req: NextRequest) {
           },
         ],
         mode: "payment",
+        // Email клієнт уже ввів у формі замовлення — Stripe показує його
+        // готовим і не просить вводити вдруге (форма його вже перевірила)
+        customer_email: form.email,
         // {CHECKOUT_SESSION_ID} Stripe підставляє сам — сторінка успіху перевіряє за ним оплату
         success_url: `${process.env.NEXTAUTH_URL}/checkout/success?orderId=${order.id}&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${process.env.NEXTAUTH_URL}/checkout`,
