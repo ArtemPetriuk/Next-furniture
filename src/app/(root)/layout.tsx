@@ -3,6 +3,7 @@ import { GlobalCartDrawer } from "@/components/shared/global-cart-drawer";
 import { Header } from "@/components/shared/header";
 import { MobileCartButton } from "@/components/shared/mobile-cart-button";
 import { MobileStickyBar } from "@/components/shared/mobile-sticky-bar";
+import { ScrollToTopButton } from "@/components/shared/scroll-to-top-button";
 
 export default function HomeLayout({
   children,
@@ -17,6 +18,7 @@ export default function HomeLayout({
       {children}
       <MobileStickyBar />
       <MobileCartButton />
+      <ScrollToTopButton />
       <GlobalCartDrawer />
       <AdminButton />
       {modal}
