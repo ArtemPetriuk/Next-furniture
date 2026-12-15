@@ -82,17 +82,34 @@ body {
 }
 
 .scrollbar::-webkit-scrollbar-track {
-  border-radius: 6px;
-  background: #fff;
+  background: transparent;
+  /* Коротша доріжка — коротша й сама смуга */
+  margin-block: 40px;
+}
+
+/* Вузька фіолетова смуга (список «Pokoje» у фільтрах). Панель фільтрів
+   задає scrollbar-color, а він успадковується і в Chrome вимикає
+   ::-webkit-scrollbar — смуга ставала широкою, зі стрілками. Тому скидаємо */
+.scrollbar {
+  scrollbar-color: auto;
+  scrollbar-width: auto;
 }
 
 .scrollbar::-webkit-scrollbar-thumb {
-  background: #dbdadd;
+  background: hsl(var(--primary));
   border-radius: 6px;
 }
 
 .scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #dbdadd;
+  background: hsl(var(--primary));
+}
+
+/* Firefox не знає ::-webkit-scrollbar */
+@supports not selector(::-webkit-scrollbar) {
+  .scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--primary)) transparent;
+  }
 }
 
 @layer utilities {
