@@ -29,8 +29,16 @@ export const findFurniture = async (params: GetSearchParams) => {
   ];
 
   // Визначаємо ціни
-  const minPrice = Number(params.priceFrom) || 0;
-  const maxPrice = Number(params.priceTo) || 100000;
+  // Не через `|| запасне`: priceTo=0 — це справжня межа «до 0 zł»,
+  // а не відсутність фільтра (інакше 0–0 показувало всі товари)
+  const price = (value: string | undefined, fallback: number) => {
+    const n = Number(value);
+    return value !== undefined && value.trim() !== "" && Number.isFinite(n)
+      ? n
+      : fallback;
+  };
+  const minPrice = price(params.priceFrom, 0);
+  const maxPrice = price(params.priceTo, 100000);
 
   const categoryIds = (params.categories?.split(",") || [])
     .map(Number)
