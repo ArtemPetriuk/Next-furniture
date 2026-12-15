@@ -66,8 +66,11 @@ const RangeSlider = React.forwardRef(
             <div
               className="absolute text-center"
               style={{
-                left: `calc(${((value - min) / (max - min)) * 100}% + 0px)`,
+                left: `${((value - min) / (max - min)) * 100}%`,
                 top: `10px`,
+                // Зсув на ту саму частку власної ширини: на краях підпис
+                // не вилазить за повзунок (інакше з'являлась горизонтальна прокрутка)
+                transform: `translateX(-${((value - min) / (max - min)) * 100}%)`,
               }}
             >
               <span className="text-sm">
