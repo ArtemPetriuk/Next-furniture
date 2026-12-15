@@ -6,7 +6,6 @@ import { Categories } from "./categories";
 import { SortPopup } from "./sort-popup";
 import { CartButton } from "./cart-button";
 import { ProfileButton } from "./profile-button";
-import { Category } from "@prisma/client";
 import { AuthModal } from "./modals/auth-modal";
 import Link from "next/link";
 import Image from "next/image";
@@ -15,11 +14,18 @@ import { useSession } from "next-auth/react";
 import { Heart, Search, X } from "lucide-react";
 
 interface Props {
-  categories: Category[];
+  /** Усі типи меблів — вкладки завжди на місці, навіть коли фільтр їх ховає */
+  categories: { id: number; name: string }[];
+  /** Категорії, які є в поточних результатах */
+  availableIds?: number[];
   className?: string;
 }
 
-export const TopBar: React.FC<Props> = ({ categories, className }) => {
+export const TopBar: React.FC<Props> = ({
+  categories,
+  availableIds,
+  className,
+}) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [openAuthModal, setOpenAuthModal] = useState(false);
   // У закріпленій панелі пошук — іконка, що розгортається на місці категорій
@@ -94,7 +100,11 @@ export const TopBar: React.FC<Props> = ({ categories, className }) => {
             </div>
 
             {/* Категорії гортаються вбік, якщо не влазять */}
-            <Categories items={categories} className="flex-1" />
+            <Categories
+              items={categories}
+              availableIds={availableIds}
+              className="flex-1"
+            />
           </div>
 
           {/* ПРАВА ЧАСТИНА */}
