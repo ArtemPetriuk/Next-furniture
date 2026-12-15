@@ -90,6 +90,38 @@ body {
   margin-block: 40px;
 }
 
+/* Панель фільтрів висока, тож відступи більші */
+.scrollbar-shorter::-webkit-scrollbar-track {
+  margin-block: 120px;
+}
+
+/* Смуга прокрутки сторінки замість стандартної сірої зі стрілками.
+   Лише html: глобальний ::-webkit-scrollbar зачепив би й чат та інші блоки */
+html::-webkit-scrollbar {
+  width: 12px;
+}
+
+html::-webkit-scrollbar-track {
+  background: rgb(241 245 249); /* колір фону сторінки (body) */
+}
+
+html::-webkit-scrollbar-thumb {
+  /* Рамка кольору доріжки робить смугу тоншою й відсуває її від краю */
+  border: 3px solid rgb(241 245 249);
+  border-radius: 9999px;
+  background: hsl(var(--primary) / 0.55);
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--primary));
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-color: hsl(var(--primary) / 0.55) rgb(241 245 249);
+  }
+}
+
 /* Вузька (4px) фіолетова смуга: панель фільтрів і список «Pokoje».
    scrollbar-color/-width у Chrome вимикають ::-webkit-scrollbar (смуга стає
    широкою, зі стрілками), а ще й успадковуються — тому скидаємо */
