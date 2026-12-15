@@ -3,6 +3,7 @@ import { Title } from "@/components/shared/title";
 import { TopBar } from "@/components/shared/top-bar";
 import { Filters } from "@/components/shared/filters";
 import { MobileCatalogBar } from "@/components/shared/mobile-filters";
+import { CatalogScrollAnchor } from "@/components/shared/catalog-scroll-anchor";
 import { ProductsGroupList } from "@/components/shared/product-group-list";
 import { Suspense } from "react";
 import { findFurniture, GetSearchParams } from "@/lib/find-furniture";
@@ -152,7 +153,11 @@ export default async function Home({
       </Container>
 
       {/* На телефоні замість неї — рядок фільтрів нижче */}
-      <TopBar categories={filteredCategories} className="hidden lg:block" />
+      <TopBar
+        categories={furnitureTypes}
+        availableIds={filteredCategories.map(({ id }) => id)}
+        className="hidden lg:block"
+      />
 
       <Container className="mt-6 pb-14 lg:mt-10">
         {/* Телефон і планшет: кнопка фільтрів і категорії в закріпленій панелі
@@ -166,7 +171,13 @@ export default async function Home({
           />
         </Suspense>
 
-        <div className="flex gap-10 xl:gap-[80px]">
+        {/* Десктоп: після зміни фільтра — одразу до початку списку */}
+        <Suspense>
+          <CatalogScrollAnchor />
+        </Suspense>
+
+        {/* Не нижча за екран: короткий результат не кидає сторінку у футер */}
+        <div className="flex gap-10 lg:min-h-[calc(100vh-120px)] xl:gap-[80px]">
           {/* Ліва частина - Фільтри (від lg) */}
           {/* Панель вища за екран, тож прокручується сама; стоїть нижче
               закріпленої верхньої панелі (~100px), а не під нею */}
