@@ -83,13 +83,16 @@ body {
 
 .scrollbar::-webkit-scrollbar-track {
   background: transparent;
-  /* Коротша доріжка — коротша й сама смуга */
+}
+
+/* Коротша доріжка — коротша й сама смуга (список «Pokoje») */
+.scrollbar-short::-webkit-scrollbar-track {
   margin-block: 40px;
 }
 
-/* Вузька фіолетова смуга (список «Pokoje» у фільтрах). Панель фільтрів
-   задає scrollbar-color, а він успадковується і в Chrome вимикає
-   ::-webkit-scrollbar — смуга ставала широкою, зі стрілками. Тому скидаємо */
+/* Вузька (4px) фіолетова смуга: панель фільтрів і список «Pokoje».
+   scrollbar-color/-width у Chrome вимикають ::-webkit-scrollbar (смуга стає
+   широкою, зі стрілками), а ще й успадковуються — тому скидаємо */
 .scrollbar {
   scrollbar-color: auto;
   scrollbar-width: auto;

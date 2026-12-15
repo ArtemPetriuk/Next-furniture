@@ -86,7 +86,7 @@ export const CheckboxFiltersGroup: React.FC<Props> = ({
       <div className="space-y-5">
         <div>
           <p className="mb-3 font-bold">{title}</p>
-          <div className="scrollbar flex max-h-96 flex-col gap-3 overflow-auto pr-2">
+          <div className="scrollbar scrollbar-short flex max-h-96 flex-col gap-3 overflow-auto pr-2">
             {list.map((item, index) => (
               <FilterCheckbox
                 key={`${name}-${index}`}
