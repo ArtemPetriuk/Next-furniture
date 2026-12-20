@@ -30,6 +30,7 @@ import {
   ProductListSkeleton,
 } from "./copilot/chat-cards";
 import { OrdersCard } from "./copilot/orders-card";
+import { useKeepPageScroll } from "./copilot/use-keep-page-scroll";
 import { usePinChatToScreen } from "./copilot/use-pin-chat-to-screen";
 import { FurnitureSetCard } from "./copilot/furniture-set-card";
 import {
@@ -1259,6 +1260,7 @@ const CONNECT_TIMEOUT_MS = 30_000;
  */
 function ChatWindow() {
   usePinChatToScreen();
+  const onSetOpen = useKeepPageScroll();
   const { isAvailable, isLoading } = useCopilotChat();
   const openRequests = useAssistantStore((s) => s.openRequests);
   const requestOpen = useAssistantStore((s) => s.requestOpen);
@@ -1306,6 +1308,7 @@ function ChatWindow() {
           placeholder: "Np. pokaż najtańsze sofy do 3000 zł",
         }}
         suggestions={SUGGESTIONS}
+        onSetOpen={onSetOpen}
       />
       {!ready && <LauncherButton loading onClick={requestOpen} />}
     </>
