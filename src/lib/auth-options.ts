@@ -4,6 +4,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import prisma from "../../prisma/prisma-client";
 import { compare } from "bcryptjs";
 import { UserRole } from "@prisma/client";
+import { EMAIL_NOT_VERIFIED } from "@/lib/password-change";
 
 export const authOptions: AuthOptions = {
   providers: [
@@ -30,16 +31,19 @@ export const authOptions: AuthOptions = {
           where: values,
         });
 
-        if (!findUser) return null;
+        // Без пароля — акаунт, у який входять лише через Google
+        if (!findUser?.password) return null;
 
         const isPasswordValid = await compare(
           credentials.password,
-          findUser.password as string,
+          findUser.password,
         );
 
         if (!isPasswordValid) return null;
 
-        // if (!findUser.verified) return null; // Якщо будемо робити підтвердження пошти
+        // Лише після перевірки пароля: стороння людина не дізнається,
+        // що акаунт існує, але не підтверджений
+        if (!findUser.verified) throw new Error(EMAIL_NOT_VERIFIED);
 
         return {
           id: String(findUser.id),
@@ -76,6 +80,12 @@ export const authOptions: AuthOptions = {
               data: {
                 provider: account.provider,
                 providerId: account.providerAccountId,
+                // Google довів, що пошта належить цій людині. Якщо досі її
+                // ніхто не підтвердив, пароль міг поставити хтось інший —
+                // прибираємо його, щоб він не відкривав цей акаунт.
+                ...(findUser.verified
+                  ? {}
+                  : { verified: new Date(), password: null }),
               },
             });
 
@@ -88,6 +98,7 @@ export const authOptions: AuthOptions = {
               fullName: user.name || "User #" + user.id,
               password: Math.random().toString(36).slice(-8), // Генеруємо випадковий пароль для Google-юзерів
               role: "USER",
+              verified: new Date(),
               provider: account.provider,
               providerId: account.providerAccountId,
             },

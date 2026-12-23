@@ -9,6 +9,7 @@ import {
 } from "@/components/email/return-email";
 import { parseReturnItems } from "@/lib/returns";
 import { formatPLN, parseOrderSummary } from "@/lib/order-summary";
+import type { PasswordCodePurpose } from "@/lib/password-code";
 import { sendMail } from "./mailer";
 
 type OrderForEmail = Pick<
@@ -73,12 +74,18 @@ export async function sendOrderPaidEmail(order: OrderForEmail) {
   }
 }
 
-/** Кидає помилку, якщо лист не відправлено: без коду змінити пароль не можна. */
+const CODE_SUBJECTS: Record<PasswordCodePurpose, string> = {
+  change: "Kod do zmiany hasła",
+  reset: "Kod do odzyskania hasła",
+  verify: "Kod do potwierdzenia adresu",
+};
+
+/** Кидає помилку, якщо лист не відправлено: без коду далі не пройти. */
 export async function sendPasswordCodeEmail(
   email: string,
   code: string,
   expiresInMinutes: number,
-  purpose: "change" | "reset" = "change",
+  purpose: PasswordCodePurpose = "change",
 ) {
   const html = await render(
     <PasswordCodeEmail
@@ -90,9 +97,7 @@ export async function sendPasswordCodeEmail(
 
   await sendMail({
     to: email,
-    subject: `Next Furniture | ${
-      purpose === "reset" ? "Kod do odzyskania hasła" : "Kod do zmiany hasła"
-    }: ${code}`,
+    subject: `Next Furniture | ${CODE_SUBJECTS[purpose]}: ${code}`,
     html,
   });
 }

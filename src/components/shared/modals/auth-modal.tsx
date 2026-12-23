@@ -6,6 +6,10 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { LoginForm } from "../auth/login-form";
 import { RegisterForm } from "../auth/register-form";
 import { ForgotPasswordForm } from "../auth/forgot-password-form";
+import {
+  VerifyEmailForm,
+  type PendingVerification,
+} from "../auth/verify-email-form";
 import { signIn } from "next-auth/react";
 
 interface Props {
@@ -18,6 +22,9 @@ export const AuthModal: React.FC<Props> = ({ open, onClose }) => {
   // E-mail переноситься між входом і відновленням пароля
   const [email, setEmail] = useState("");
 
+  // Акаунт, пошту якого треба підтвердити кодом (після реєстрації чи входу)
+  const [pending, setPending] = useState<PendingVerification | null>(null);
+
   const onSwitchType = () => {
     setType(type === "login" ? "register" : "login");
   };
@@ -27,6 +34,7 @@ export const AuthModal: React.FC<Props> = ({ open, onClose }) => {
     if (open) {
       setType("login");
       setEmail("");
+      setPending(null);
     }
   }, [open]);
 
@@ -34,7 +42,17 @@ export const AuthModal: React.FC<Props> = ({ open, onClose }) => {
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="w-[450px] rounded-3xl bg-white p-10">
         {/* Показуємо форму залежно від типу */}
-        {type === "forgot" ? (
+        {pending ? (
+          <VerifyEmailForm
+            {...pending}
+            onClose={onClose}
+            onBack={(value) => {
+              setPending(null);
+              setEmail(value);
+              setType("login");
+            }}
+          />
+        ) : type === "forgot" ? (
           <ForgotPasswordForm
             defaultEmail={email}
             onClose={onClose}
@@ -52,11 +70,12 @@ export const AuthModal: React.FC<Props> = ({ open, onClose }) => {
               setEmail(value);
               setType("forgot");
             }}
+            onVerify={setPending}
           />
         ) : (
-          <RegisterForm onClose={onClose} />
+          <RegisterForm onVerify={setPending} />
         )}
-        {type !== "forgot" && (
+        {type !== "forgot" && !pending && (
           <>
             <hr className="my-4" />
             <div className="flex flex-col gap-3">

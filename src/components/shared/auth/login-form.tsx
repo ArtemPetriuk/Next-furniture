@@ -4,18 +4,26 @@ import { signIn } from "next-auth/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { EMAIL_NOT_VERIFIED } from "@/lib/password-change";
+import {
+  requestVerificationCode,
+  type PendingVerification,
+} from "./verify-email-form";
 
 interface Props {
   onClose?: () => void;
   defaultEmail?: string;
   /** Перехід до «Nie pamiętasz hasła?» з уже введеним e-mail */
   onForgotPassword?: (email: string) => void;
+  /** Пароль правильний, але пошту ще треба підтвердити кодом */
+  onVerify: (pending: PendingVerification) => void;
 }
 
 export const LoginForm: React.FC<Props> = ({
   onClose,
   defaultEmail = "",
   onForgotPassword,
+  onVerify,
 }) => {
   const form = useForm({
     defaultValues: {
@@ -31,6 +39,17 @@ export const LoginForm: React.FC<Props> = ({
         ...data,
         redirect: false, // Не перезавантажувати сторінку
       });
+
+      if (resp?.error === EMAIL_NOT_VERIFIED) {
+        const sent = await requestVerificationCode(data.email, data.password);
+        // 429 — попередній код надіслано щойно, він ще діє
+        onVerify({
+          email: data.email,
+          password: data.password,
+          codeSent: sent.ok || sent.status === 429,
+        });
+        return;
+      }
 
       if (!resp?.ok) {
         throw Error();

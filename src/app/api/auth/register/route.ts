@@ -2,6 +2,7 @@ import prisma from "../../../../../prisma/prisma-client";
 import { NextResponse } from "next/server";
 import { hash } from "bcryptjs";
 import { validateNewPassword } from "@/lib/password-change";
+import { issuePasswordCode } from "@/lib/password-code";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FULL_NAME_MAX_LENGTH = 100;
@@ -54,8 +55,8 @@ export async function POST(req: Request) {
     // 3. Шифруємо пароль (щоб не зберігати "123456")
     const hashedPassword = await hash(data.password, 10);
 
-    // 4. Створюємо користувача
-    await prisma.user.create({
+    // 4. Створюємо користувача. Увійти він зможе після підтвердження пошти
+    const created = await prisma.user.create({
       data: {
         fullName,
         email,
@@ -63,10 +64,15 @@ export async function POST(req: Request) {
         role: "USER",
         provider: "credentials",
       },
+      select: { id: true, email: true },
     });
 
+    // 5. Код на пошту. Якщо лист не пішов, акаунт лишається: код можна
+    //    надіслати ще раз із того самого вікна
+    const sent = await issuePasswordCode(created, "verify");
+
     return NextResponse.json(
-      { message: "Pomyślna rejestracja" },
+      { message: "Pomyślna rejestracja", codeSent: sent.ok },
       { status: 201 },
     );
   } catch (error) {

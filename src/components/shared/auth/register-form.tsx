@@ -7,12 +7,14 @@ import {
   PASSWORD_MAX_LENGTH,
   validateNewPassword,
 } from "@/lib/password-change";
+import type { PendingVerification } from "./verify-email-form";
 
 interface Props {
-  onClose?: () => void;
+  /** Акаунт створено — лишилося підтвердити пошту кодом */
+  onVerify: (pending: PendingVerification) => void;
 }
 
-export const RegisterForm: React.FC<Props> = ({ onClose }) => {
+export const RegisterForm: React.FC<Props> = ({ onVerify }) => {
   const form = useForm({
     mode: "onChange", // перевірка під час введення
     defaultValues: {
@@ -44,8 +46,12 @@ export const RegisterForm: React.FC<Props> = ({ onClose }) => {
         );
       }
 
-      toast.success("Rejestracja zakończona sukcesem!");
-      onClose?.();
+      const { codeSent } = await response.json();
+      onVerify({
+        email: data.email.trim(),
+        password: data.password,
+        codeSent: Boolean(codeSent),
+      });
     } catch (error) {
       toast.error("Nie udało się zarejestrować. Spróbuj ponownie.");
     }

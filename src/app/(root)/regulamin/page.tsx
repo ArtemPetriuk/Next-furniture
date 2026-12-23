@@ -45,7 +45,8 @@ const sections: LegalSection[] = [
         </p>
         <p>
           Konto zakłada się, podając imię i nazwisko, adres e-mail i hasło, albo
-          logując się kontem Google. Klient odpowiada za poufność swojego hasła.
+          logując się kontem Google. Przy rejestracji hasłem adres trzeba
+          potwierdzić kodem wysłanym na e-mail. Klient odpowiada za poufność swojego hasła.
           Hasło można zmienić w profilu po potwierdzeniu kodem wysłanym na
           e-mail.
         </p>

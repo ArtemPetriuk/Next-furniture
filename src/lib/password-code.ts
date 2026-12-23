@@ -9,13 +9,13 @@ import {
 } from "@/lib/password-change";
 
 /**
- * Одноразовий 6-значний код для встановлення нового пароля.
- * Спільний для зміни пароля в профілі й відновлення з вікна входу:
- * в обох випадках код приходить на пошту акаунта, тож володіння поштою
- * і є підтвердженням.
+ * Одноразовий 6-значний код, який приходить на пошту акаунта.
+ * Спільний для зміни пароля в профілі, відновлення з вікна входу
+ * й підтвердження адреси після реєстрації: в усіх випадках код доводить,
+ * що людина має доступ до цієї пошти.
  */
 
-export type PasswordCodePurpose = "change" | "reset";
+export type PasswordCodePurpose = "change" | "reset" | "verify";
 
 type Failure = { ok: false; status: number; message: string };
 
@@ -74,14 +74,10 @@ export async function issuePasswordCode(
 
 export const CODE_EXPIRED_MESSAGE = "Kod wygasł. Wyślij nowy kod.";
 
-/**
- * Перевіряє код і, якщо він правильний, ставить новий пароль.
- * Пароль має бути вже перевірений validateNewPassword.
- */
-export async function setPasswordWithCode(
+/** Звіряє код і рахує спробу. Сам код не видаляє — це робить той, хто викликав. */
+async function checkCode(
   userId: number,
   code: string,
-  password: string,
 ): Promise<{ ok: true; email: string } | Failure> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -123,20 +119,69 @@ export async function setPasswordWithCode(
     };
   }
 
+  return { ok: true, email: user.email };
+}
+
+/**
+ * Перевіряє код і, якщо він правильний, ставить новий пароль.
+ * Пароль має бути вже перевірений validateNewPassword.
+ */
+export async function setPasswordWithCode(
+  userId: number,
+  code: string,
+  password: string,
+): Promise<{ ok: true; email: string } | Failure> {
+  const result = await checkCode(userId, code);
+  if (!result.ok) return result;
+
   const passwordHash = await hash(password, 10);
 
-  // Новий пароль і видалення коду — разом (код одноразовий)
+  // Новий пароль і видалення коду — разом (код одноразовий).
+  // Код прийшов на пошту, тож адресу заодно підтверджено.
   await prisma.$transaction([
     prisma.user.update({
-      where: { id: user.id },
-      data: { password: passwordHash },
+      where: { id: userId },
+      data: { password: passwordHash, verified: new Date() },
     }),
-    prisma.verificationCode.delete({ where: { userId: user.id } }),
+    prisma.verificationCode.delete({ where: { userId } }),
   ]);
 
-  await sendPasswordChangedEmail(user.email);
+  await sendPasswordChangedEmail(result.email);
 
-  return { ok: true, email: user.email };
+  return result;
+}
+
+/** Підтверджує адресу після реєстрації кодом із листа. */
+export async function verifyEmailWithCode(
+  userId: number,
+  code: string,
+): Promise<{ ok: true; email: string } | Failure> {
+  const result = await checkCode(userId, code);
+  if (!result.ok) return result;
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: userId },
+      data: { verified: new Date() },
+    }),
+    prisma.verificationCode.delete({ where: { userId } }),
+  ]);
+
+  return result;
+}
+
+/**
+ * Акаунт за e-mail і паролем — для кроку підтвердження пошти, коли сесії
+ * ще немає. Без пароля чужу адресу не можна ні засипати листами, ні
+ * підтвердити.
+ */
+export async function findUserByCredentials(email: string, password: string) {
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, email: true, password: true, verified: true },
+  });
+  if (!user?.password || !(await compare(password, user.password))) return null;
+  return { id: user.id, email: user.email, verified: user.verified };
 }
 
 /**

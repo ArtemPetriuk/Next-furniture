@@ -13,6 +13,9 @@ export const PASSWORD_CODE_MAX_ATTEMPTS = 5;
 /** Скільки секунд чекати перед повторною відправкою коду. */
 export const PASSWORD_CODE_RESEND_SECONDS = 60;
 
+/** Помилка входу, коли пароль правильний, а пошту ще не підтверджено. */
+export const EMAIL_NOT_VERIFIED = "EMAIL_NOT_VERIFIED";
+
 export const PASSWORD_MIN_LENGTH = 6;
 /** bcrypt враховує лише перші 72 байти. */
 export const PASSWORD_MAX_LENGTH = 72;
