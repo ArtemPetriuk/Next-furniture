@@ -17,7 +17,7 @@ export default async function EditProductPage({
   const id = Number(params.id);
   if (!Number.isInteger(id) || id <= 0) notFound();
 
-  const [product, categories, additions] = await Promise.all([
+  const [product, categories, additions, rooms] = await Promise.all([
     prisma.product.findUnique({
       where: { id },
       select: {
@@ -27,6 +27,11 @@ export default async function EditProductPage({
         imageUrl: true,
         categoryId: true,
         additionally: { select: { id: true } },
+        filterOptions: { select: { id: true } },
+        colors: {
+          select: { id: true, name: true, hex: true },
+          orderBy: { id: "asc" },
+        },
         items: {
           select: { id: true, options: true, price: true, stock: true },
           orderBy: { id: "asc" },
@@ -40,6 +45,10 @@ export default async function EditProductPage({
     prisma.additionally.findMany({
       select: { id: true, name: true, price: true, imageUrl: true },
       orderBy: { name: "asc" },
+    }),
+    prisma.filterOption.findMany({
+      select: { id: true, name: true, group: true },
+      orderBy: { id: "asc" },
     }),
   ]);
 
@@ -64,6 +73,7 @@ export default async function EditProductPage({
       <ProductForm
         categories={categories}
         additions={additions}
+        rooms={rooms}
         product={{
           id: product.id,
           name: product.name,
@@ -71,6 +81,8 @@ export default async function EditProductPage({
           imageUrl: product.imageUrl,
           categoryId: product.categoryId,
           additionallyIds: product.additionally.map((a) => a.id),
+          filterOptionIds: product.filterOptions.map((o) => o.id),
+          colors: product.colors,
           variants: product.items.map((item) => ({
             ...item,
             options: item.options ?? "",

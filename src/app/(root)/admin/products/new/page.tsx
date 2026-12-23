@@ -8,7 +8,7 @@ export const metadata = { title: "Dodaj produkt" };
 export const dynamic = "force-dynamic";
 
 export default async function NewProductPage() {
-  const [categories, additions] = await Promise.all([
+  const [categories, additions, rooms] = await Promise.all([
     prisma.category.findMany({
       select: { id: true, name: true },
       orderBy: { name: "asc" },
@@ -17,6 +17,10 @@ export default async function NewProductPage() {
       select: { id: true, name: true, price: true, imageUrl: true },
       orderBy: { name: "asc" },
     }),
+    prisma.filterOption.findMany({
+      select: { id: true, name: true, group: true },
+      orderBy: { id: "asc" },
+    }),
   ]);
 
   return (
@@ -24,9 +28,13 @@ export default async function NewProductPage() {
       <AdminPageHeader
         icon={PlusCircle}
         title="Dodaj produkt"
-        description="Uzupełnij dane, warianty i dodatki. Podgląd karty aktualizuje się na bieżąco."
+        description="Uzupełnij dane, warianty, kolory i pomieszczenia. Podgląd karty aktualizuje się na bieżąco."
       />
-      <ProductForm categories={categories} additions={additions} />
+      <ProductForm
+        categories={categories}
+        additions={additions}
+        rooms={rooms}
+      />
     </div>
   );
 }

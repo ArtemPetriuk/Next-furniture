@@ -8,6 +8,7 @@ import {
   productSchema,
   type ProductFormData,
 } from "@/lib/product-schema";
+import { ownsEveryId, productUpdateSteps } from "@/lib/product-update";
 
 export async function updateProduct(productId: number, input: ProductFormData) {
   if (!(await isAdmin())) return { success: false, error: NO_ACCESS };
@@ -26,61 +27,29 @@ export async function updateProduct(productId: number, input: ProductFormData) {
   try {
     const product = await prisma.product.findUnique({
       where: { id: productId },
-      select: { items: { select: { id: true } } },
+      select: {
+        id: true,
+        items: { select: { id: true } },
+        colors: { select: { id: true, name: true, hex: true } },
+      },
     });
     if (!product) return { success: false, error: "Produkt nie istnieje." };
 
-    const existingIds = new Set(product.items.map((i) => i.id));
-    const keptVariants = data.variants.filter((v) => v.id !== undefined);
-    // Чужий id означав би редагування варіанта іншого товару
-    if (keptVariants.some((v) => !existingIds.has(v.id!))) {
+    // Чужий id означав би редагування варіанта чи кольору іншого товару
+    if (!ownsEveryId(product.items, data.variants)) {
       return {
         success: false,
         error: "Lista wariantów jest nieaktualna. Odśwież stronę.",
       };
     }
-    const keptIds = new Set(keptVariants.map((v) => v.id!));
-    const removedIds = Array.from(existingIds).filter((id) => !keptIds.has(id));
+    if (!ownsEveryId(product.colors, data.colors)) {
+      return {
+        success: false,
+        error: "Lista kolorów jest nieaktualna. Odśwież stronę.",
+      };
+    }
 
-    await prisma.$transaction([
-      // Видалений варіант більше не можна купити, тож прибираємо його й
-      // з кошиків; сума кошика перерахується при наступному завантаженні
-      prisma.cartItem.deleteMany({
-        where: { productItemId: { in: removedIds } },
-      }),
-      prisma.productItem.deleteMany({ where: { id: { in: removedIds } } }),
-      ...keptVariants.map((v) =>
-        prisma.productItem.update({
-          where: { id: v.id },
-          data: {
-            options: v.options,
-            price: v.price,
-            ...(v.stock !== undefined && { stock: v.stock }),
-          },
-        }),
-      ),
-      prisma.product.update({
-        where: { id: productId },
-        data: {
-          name: data.name,
-          description: data.description,
-          imageUrl: data.imageUrl,
-          categoryId: data.categoryId,
-          additionally: {
-            set: data.additionallyIds.map((id) => ({ id })),
-          },
-          items: {
-            createMany: {
-              data: newVariants.map((v) => ({
-                options: v.options,
-                price: v.price,
-                stock: v.stock!,
-              })),
-            },
-          },
-        },
-      }),
-    ]);
+    await prisma.$transaction(productUpdateSteps(prisma, product, data));
 
     // Товар видно на головній, у категоріях, на своїй сторінці й у мапі сайту
     revalidatePath("/", "layout");

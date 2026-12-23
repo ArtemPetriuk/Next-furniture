@@ -24,6 +24,13 @@ interface Addition {
   imageUrl: string;
 }
 
+/** Приміщення або зона, за якою товар знаходять фільтри каталогу */
+interface Room {
+  id: number;
+  name: string;
+  group: string[];
+}
+
 /** Наявний товар — форма відкривається в режимі редагування. */
 export interface EditableProduct {
   id: number;
@@ -32,12 +39,15 @@ export interface EditableProduct {
   imageUrl: string;
   categoryId: number;
   additionallyIds: number[];
+  filterOptionIds: number[];
+  colors: { id: number; name: string; hex: string }[];
   variants: { id: number; options: string; price: number; stock: number }[];
 }
 
 interface Props {
   categories: Category[];
   additions: Addition[];
+  rooms: Room[];
   product?: EditableProduct;
 }
 
@@ -51,6 +61,16 @@ type Variant = {
   price: string;
   stock: string;
 };
+
+type Color = {
+  key: number;
+  /** id наявного кольору; у нового його немає */
+  id?: number;
+  name: string;
+  hex: string;
+};
+
+const NEW_COLOR_HEX = "#9ca3af";
 
 const DESCRIPTION_MAX = 5000;
 
@@ -72,6 +92,7 @@ const initialVariants = (product?: EditableProduct): Variant[] =>
 export const ProductForm: React.FC<Props> = ({
   categories,
   additions,
+  rooms,
   product,
 }) => {
   const isEdit = Boolean(product);
@@ -99,6 +120,25 @@ export const ProductForm: React.FC<Props> = ({
     product?.additionallyIds ?? [],
   );
 
+  const [colors, setColors] = React.useState<Color[]>(() =>
+    (product?.colors ?? []).map((color, key) => ({ ...color, key })),
+  );
+  const nextColorKey = React.useRef(colors.length);
+  const [selectedRooms, setSelectedRooms] = React.useState<number[]>(
+    product?.filterOptionIds ?? [],
+  );
+  // Те саме приміщення буває і в домі, і в готелі: показуємо його один раз
+  const roomGroups = [
+    { label: "Do domu", items: rooms.filter((r) => r.group.includes("dom")) },
+    {
+      label: "Tylko do firm",
+      items: rooms.filter((r) => !r.group.includes("dom")),
+    },
+  ].filter(({ items }) => items.length > 0);
+
+  const removedColors = product
+    ? product.colors.length - colors.filter((c) => c.id).length
+    : 0;
   const removedCount = product
     ? product.variants.length - variants.filter((v) => v.id).length
     : 0;
@@ -138,6 +178,25 @@ export const ProductForm: React.FC<Props> = ({
       list.includes(id) ? list.filter((x) => x !== id) : [...list, id],
     );
 
+  const updateColor = (key: number, field: "name" | "hex", value: string) =>
+    setColors((list) =>
+      list.map((c) => (c.key === key ? { ...c, [field]: value } : c)),
+    );
+
+  const addColor = () =>
+    setColors((list) => [
+      ...list,
+      { key: nextColorKey.current++, name: "", hex: NEW_COLOR_HEX },
+    ]);
+
+  const removeColor = (key: number) =>
+    setColors((list) => list.filter((c) => c.key !== key));
+
+  const toggleRoom = (id: number) =>
+    setSelectedRooms((list) =>
+      list.includes(id) ? list.filter((x) => x !== id) : [...list, id],
+    );
+
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -153,6 +212,8 @@ export const ProductForm: React.FC<Props> = ({
       imageUrl: trimmedUrl,
       categoryId: Number(categoryId),
       additionallyIds: selectedAdditions,
+      filterOptionIds: selectedRooms,
+      colors: colors.map(({ id, name, hex }) => ({ id, name, hex })),
       variants: variants.map((v) => {
         const stock = Number(v.stock) || 0;
         return {
@@ -360,14 +421,118 @@ export const ProductForm: React.FC<Props> = ({
           )}
         </FormSection>
 
-        {/* 4. Dodatki */}
+        {/* 4. Kolory */}
+        <FormSection
+          step={4}
+          title="Kolory"
+          description="Klient wybiera jeden z nich na stronie produktu. Bez kolorów wybór się nie pojawi."
+        >
+          {colors.length > 0 && (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {colors.map((color, index) => (
+                <li key={color.key} className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    aria-label={`Odcień koloru ${index + 1}`}
+                    value={color.hex}
+                    onChange={(e) =>
+                      updateColor(color.key, "hex", e.target.value)
+                    }
+                    className="h-11 w-11 shrink-0 cursor-pointer rounded-xl border border-gray-200 bg-white p-1"
+                  />
+                  <input
+                    required
+                    maxLength={60}
+                    aria-label={`Nazwa koloru ${index + 1}`}
+                    value={color.name}
+                    onChange={(e) =>
+                      updateColor(color.key, "name", e.target.value)
+                    }
+                    placeholder="np. Beżowy"
+                    className={fieldClass}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeColor(color.key)}
+                    title="Usuń kolor"
+                    aria-label={`Usuń kolor ${index + 1}`}
+                    className="flex h-11 w-9 shrink-0 items-center justify-center rounded-xl text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                  >
+                    <Trash2 size={18} aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button
+            type="button"
+            onClick={addColor}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gray-200 text-sm font-semibold text-gray-500 transition-colors hover:border-violet-300 hover:bg-violet-50/50 hover:text-violet-700"
+          >
+            <Plus size={16} aria-hidden />
+            Dodaj kolor
+          </button>
+          {removedColors > 0 && (
+            <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">
+              Usunięte kolory ({removedColors}) znikną po zapisaniu razem ze
+              swoimi zdjęciami — także z koszyków klientów. Złożone zamówienia
+              pozostaną bez zmian.
+            </p>
+          )}
+        </FormSection>
+
+        {/* 5. Pomieszczenia */}
+        {roomGroups.length > 0 && (
+          <FormSection
+            step={5}
+            title="Pomieszczenia"
+            description="Według nich działają filtry w katalogu. Można wybrać kilka."
+          >
+            {roomGroups.map(({ label, items }) => (
+              <fieldset key={label}>
+                <legend className="mb-2 text-sm font-medium text-gray-700">
+                  {label}
+                </legend>
+                <div className="flex flex-wrap gap-2">
+                  {items.map((room) => {
+                    const checked = selectedRooms.includes(room.id);
+                    return (
+                      <label
+                        key={room.id}
+                        className={cn(
+                          "relative flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-violet-500/20",
+                          checked
+                            ? "border-violet-500 bg-violet-50 font-medium text-violet-700"
+                            : "border-gray-200 text-gray-600 hover:border-violet-300",
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleRoom(room.id)}
+                          className="sr-only"
+                        />
+                        {checked && (
+                          <Check size={14} strokeWidth={3} aria-hidden />
+                        )}
+                        {room.name}
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            ))}
+          </FormSection>
+        )}
+
+        {/* 6. Dodatki */}
         {additions.length > 0 && (
           <FormSection
-            step={4}
+            step={6}
             title="Dodatki"
             description="Opcjonalne akcesoria, które klient może dobrać do produktu."
           >
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {additions.map((item) => {
                 const checked = selectedAdditions.includes(item.id);
                 return (
@@ -474,6 +639,14 @@ export const ProductForm: React.FC<Props> = ({
             value={pluralizeVariants(variants.length)}
           />
           <SummaryRow label="Łącznie na stanie" value={`${totalStock} szt.`} />
+          <SummaryRow
+            label="Kolory"
+            value={colors.length ? String(colors.length) : "brak"}
+          />
+          <SummaryRow
+            label="Pomieszczenia"
+            value={selectedRooms.length ? String(selectedRooms.length) : "brak"}
+          />
           <SummaryRow
             label="Dodatki"
             value={

@@ -36,6 +36,12 @@ export async function createProduct(input: ProductFormData) {
         additionally: {
           connect: data.additionallyIds.map((id) => ({ id })),
         },
+        filterOptions: {
+          connect: data.filterOptionIds.map((id) => ({ id })),
+        },
+        colors: {
+          create: data.colors.map(({ name, hex }) => ({ name, hex })),
+        },
       },
     });
 
