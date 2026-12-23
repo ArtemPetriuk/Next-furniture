@@ -3,6 +3,14 @@ import prisma from "@prisma/prisma-client";
 import { NextRequest, NextResponse } from "next/server";
 import { stockLimitMessage } from "@/lib/stock";
 
+// Позицію шукаємо лише в кошику з cookie: id послідовні, і без цієї умови
+// можна було б змінити чужий кошик. Чужа й неіснуюча позиція — та сама відповідь.
+const itemNotFound = () =>
+  NextResponse.json(
+    { message: "Nie znaleziono produktu w koszyku" },
+    { status: 404 },
+  );
+
 export async function PATCH(
   req: NextRequest,
   { params }: { params: { id: string } }
@@ -13,7 +21,7 @@ export async function PATCH(
     const token = req.cookies.get("cartToken")?.value;
 
     if (!token) {
-      return NextResponse.json({ error: "Cart token not found" });
+      return itemNotFound();
     }
 
     const quantity = Math.floor(Number(data.quantity));
@@ -27,6 +35,7 @@ export async function PATCH(
     const cartItem = await prisma.cartItem.findFirst({
       where: {
         id,
+        cart: { token },
       },
       include: {
         productItem: {
@@ -36,7 +45,7 @@ export async function PATCH(
     });
 
     if (!cartItem) {
-      return NextResponse.json({ error: "Cart item not found" });
+      return itemNotFound();
     }
 
     // Склад: збільшувати можна лише в межах залишку. Інші рядки
@@ -99,17 +108,18 @@ export async function DELETE(
     const token = req.cookies.get("cartToken")?.value;
 
     if (!token) {
-      return NextResponse.json({ error: "Cart token not found" });
+      return itemNotFound();
     }
 
     const cartItem = await prisma.cartItem.findFirst({
       where: {
-        id: Number(params.id),
+        id,
+        cart: { token },
       },
     });
 
     if (!cartItem) {
-      return NextResponse.json({ error: "Cart item not found" });
+      return itemNotFound();
     }
 
     await prisma.cartItem.delete({
