@@ -2,12 +2,13 @@
 
 /* eslint-disable @next/next/no-img-element -- мініатюри зі знімка замовлення, як в історії */
 import React, { useMemo, useState } from "react";
-import { Minus, Package, Plus } from "lucide-react";
+import { ChevronDown, Minus, Package, Plus, X } from "lucide-react";
 import { toast } from "react-hot-toast";
 import type { Order, ReturnStatus } from "@prisma/client";
 import { createReturn } from "@/app/actions/returns";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
@@ -67,6 +68,7 @@ export const ReturnDialog: React.FC<Props> = ({
       quantity,
     }))
     .filter((s) => s.quantity > 0);
+  const selectedCount = selection.reduce((sum, s) => sum + s.quantity, 0);
 
   let quote: ReturnType<typeof quoteReturn> | null = null;
   try {
@@ -87,7 +89,7 @@ export const ReturnDialog: React.FC<Props> = ({
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quote) return;
+    if (selectedCount === 0 || !quote) return;
     setSubmitting(true);
     const result = await createReturn({
       orderId: order.id,
@@ -110,10 +112,22 @@ export const ReturnDialog: React.FC<Props> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] max-w-xl overflow-y-auto rounded-3xl bg-white p-6 sm:p-8">
-        <DialogTitle className="text-xl font-bold">
-          Zwrot produktów · zamówienie #{order.id}
-        </DialogTitle>
+      <DialogContent
+        hideClose
+        className="max-h-[92vh] max-w-xl overflow-y-auto rounded-3xl bg-white p-6 sm:p-8"
+      >
+        {/* Хрестик у тому ж flex-рядку, що й заголовок: центр на висоті першого рядка */}
+        <div className="flex items-start justify-between gap-4">
+          <DialogTitle className="text-xl font-bold leading-8">
+            Zwrot produktów · zamówienie #{order.id}
+          </DialogTitle>
+          <DialogClose
+            aria-label="Zamknij"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          >
+            <X size={18} />
+          </DialogClose>
+        </div>
         <DialogDescription className="-mt-2 text-sm text-gray-500">
           {deadline && (
             <>Zwrot możesz zgłosić do {dateFormat.format(deadline)}. </>
@@ -199,17 +213,24 @@ export const ReturnDialog: React.FC<Props> = ({
 
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-gray-700">
             Powód zwrotu
-            <select
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              className="h-11 rounded-xl border border-gray-200 bg-white px-3 font-normal text-gray-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-            >
-              {RETURN_REASONS.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                className="h-11 w-full cursor-pointer appearance-none rounded-xl border border-gray-200 bg-white pl-3 pr-11 font-normal text-gray-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              >
+                {RETURN_REASONS.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                size={18}
+                aria-hidden
+                className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+              />
+            </div>
           </label>
 
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-gray-700">
@@ -219,7 +240,7 @@ export const ReturnDialog: React.FC<Props> = ({
               onChange={(e) => setComment(e.target.value)}
               maxLength={RETURN_COMMENT_MAX}
               rows={3}
-              placeholder="Np. kiedy możemy odebrać meble"
+              placeholder="Dodatkowe informacje dotyczące zwrotu"
               className="resize-none rounded-xl border border-gray-200 px-3 py-2 font-normal text-gray-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
@@ -244,16 +265,16 @@ export const ReturnDialog: React.FC<Props> = ({
               <dd className="tabular-nums">{formatPLN(quote?.amount ?? 0)}</dd>
             </div>
             <p className="pt-1 text-xs text-gray-500">
-              Pieniądze wrócą na kartę po odebraniu przez nas mebli. Usługa
-              montażu nie podlega zwrotowi.
+              Pieniądze wrócą tą samą metodą płatności po odebraniu przez nas
+              mebli. Usługa montażu nie podlega zwrotowi.
             </p>
           </dl>
 
           <Button
             type="submit"
-            disabled={!quote || submitting}
+            disabled={selectedCount === 0 || !quote || submitting}
             loading={submitting}
-            className="h-12 rounded-2xl text-base font-bold"
+            className="h-12 rounded-xl text-base font-bold"
           >
             Zgłoś zwrot
           </Button>
