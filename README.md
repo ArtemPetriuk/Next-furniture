@@ -40,7 +40,7 @@ Projekt dyplomowy: Next.js 14 (App Router), TypeScript, Prisma i PostgreSQL.
 
 ![Asystent AI](docs/screenshots/ai-chat.jpg)
 
-Czat (CopilotKit + OpenAI GPT-4o) pomaga w zakupach poleceniami w języku naturalnym. Potrafi:
+Czat (CopilotKit + OpenAI gpt-6-luna) pomaga w zakupach poleceniami w języku naturalnym. Potrafi:
 
 - wyszukać meble według kategorii, ceny i dostępności;
 - pokazać szczegóły produktu, warianty i kolory;
@@ -87,7 +87,7 @@ Gdy model jest niedostępny, bot przeprasza i podaje kontakt do sklepu.
 | Baza danych | PostgreSQL (Neon), Prisma ORM |
 | Autoryzacja | NextAuth.js (e-mail i hasło, Google), bcrypt |
 | Płatności | Stripe Checkout + webhook |
-| AI | CopilotKit, OpenAI GPT-4o |
+| AI | CopilotKit, OpenAI gpt-6-luna |
 | Stan po stronie klienta | Zustand |
 | Formularze i walidacja | React Hook Form, Zod (te same schematy w przeglądarce i na serwerze) |
 | UI | Tailwind CSS, shadcn/ui (Radix UI), lucide-react |

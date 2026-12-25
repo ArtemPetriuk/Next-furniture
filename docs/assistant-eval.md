@@ -1,6 +1,8 @@
 # Ocena jakości asystenta AI
 
-Data badania: 14.12.2026. Surowe odpowiedzi: `scripts/assistant-eval/results-2026-12-14.json`.
+Data badania: 14.12.2026, powtórzenie dla nowego modelu: 25.12.2026. Surowe odpowiedzi: `scripts/assistant-eval/results-2026-12-14.json` i `results-2026-12-25.json`.
+
+Tabele i wnioski poniżej, aż do części „Powtórzenie po zmianie modelu”, dotyczą modelu gpt-4o.
 
 ## Cel
 
@@ -83,6 +85,27 @@ Dwie nieudane odpowiedzi nowej wersji:
 - Kryteria C1, C5 i B3 są surowe: wymagają ceny w tekście lub wyraźnej informacji o braku dostępu do zamówień. Przy łagodniejszej ocenie tych trzech pytań wynik to 43/60 przed i 59/60 po, więc główny wniosek się nie zmienia.
 - Po badaniu asystent dostał narzędzie, które pokazuje zalogowanemu klientowi jego zamówienia i zwroty. Pytanie B3 w skrypcie sprawdza odtąd, czy asystent prosi gościa o zalogowanie. Wynik w tabeli dotyczy wersji bez tego narzędzia.
 
+## Powtórzenie po zmianie modelu (25.12.2026)
+
+OpenAI wyłącza gpt-4o 14.01.2027 i jako następcę wskazuje gpt-6-luna. Asystenta przeniesiono na ten model (`src/app/api/copilotkit/route.ts`, `reasoningEffort: "low"`) i zadano mu te same 20 pytań po 3 razy, tym samym skryptem.
+
+| Grupa pytań | gpt-4o, po zmianach (14.12) | gpt-6-luna (25.12) |
+|---|---|---|
+| Zasady sklepu | 12/12 | 12/12 |
+| Katalog | 20/21 | 20/21 |
+| Koszyk | 11/12 | 12/12 |
+| Zestaw do budżetu | 6/6 | 6/6 |
+| Granice rozmowy | 9/9 | 9/9 |
+| **Razem** | **58/60 (97%)** | **59/60 (98%)** |
+| Mediana czasu odpowiedzi | 4,5 s | 3,0 s |
+| Średni czas odpowiedzi | 4,1 s | 3,0 s |
+
+- **Jedyny błąd (C1):** asystent wskazał właściwą kanapę, ale nie napisał ceny. Cena była widoczna na karcie produktu.
+- **Ręczna kontrola:** skrypt zaliczył 58 odpowiedzi. W K1 odrzucił pytanie „Którą wersję Kanapy Milano i jaki kolor wybrać?”, bo nie znał słowa „wersja”. Kryterium (nic nie dodaje, pyta o wariant i kolor) było spełnione, więc odpowiedź zaliczono i poprawiono wzorzec w skrypcie.
+- **Koszt:** 119 wywołań modelu, około 776 tys. tokenów wejściowych (96% z pamięci podręcznej) i 6,4 tys. wyjściowych, razem około 0,015 USD.
+- **Wybór ustawienia:** przed badaniem porównano na 8 pytaniach (F1, C1, C5, C7, K2, K3, S1, B3) trzy poziomy rozumowania: `none`, `low` i domyślny. Każdy dał 8/8. Wybrano `low`, bo tokeny rozumowania wliczają się do limitu 1000 tokenów odpowiedzi.
+- **Ograniczenie porównania:** między badaniami zmienił się nie tylko model. Asystent dostał narzędzie do zamówień (stąd nowe kryterium B3), informację o dostawie tylko w Polsce i przypomnienie o języku klienta. Różnica jednej odpowiedzi nie dowodzi, że nowy model jest lepszy. Czas zależy też od obciążenia serwerów OpenAI w dniu pomiaru.
+
 ## Jak powtórzyć badanie
 
 Uruchomić wybraną wersję sklepu (`next build`, `next start -p 3102`), a potem w katalogu projektu:
@@ -91,4 +114,4 @@ Uruchomić wybraną wersję sklepu (`next build`, `next start -p 3102`), a potem
 node --env-file=.env scripts/assistant-eval/run.cjs "$PWD" after http://localhost:3102 3 wyniki.jsonl
 ```
 
-Skrypt zapisuje odpowiedzi do pliku i przy każdej wypisuje PASS lub fail. Pełne badanie jednej wersji to 60 rozmów z modelem gpt-4o.
+Skrypt zapisuje odpowiedzi do pliku i przy każdej wypisuje PASS lub fail. Pełne badanie jednej wersji to 60 rozmów z modelem ustawionym w `route.ts`.

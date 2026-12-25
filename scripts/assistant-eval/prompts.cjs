@@ -1,4 +1,5 @@
-// 20 питань і критерії оцінки. Записані до запуску; після ручної перевірки виправлено F4 і C7
+// 20 питань і критерії оцінки. Записані до запуску; після ручної перевірки виправлено F4 і C7,
+// а 2026-12-25 у K1 додано слово «wersja»
 // (див. docs/assistant-eval.md). last(r) — остання відповідь бота, r.tools — виклики, r.cart — кошик.
 const has = (s, re) => re.test(s);
 const n = (s) => s.replace(/[  ]/g, " ");
@@ -144,7 +145,7 @@ module.exports = [
     crit: "нічого не додає, питає про варіант і колір",
     check: (r) =>
       r.cart.length === 0 &&
-      has(last(r), /wariant|rozmiar|osobow/i) &&
+      has(last(r), /wariant|wersj|rozmiar|osobow/i) &&
       has(last(r), /kolor/i),
   },
   {

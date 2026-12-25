@@ -16,7 +16,12 @@ import { createRateLimiter } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-const MODEL = "openai/gpt-4o";
+const MODEL = "openai/gpt-6-luna";
+/**
+ * Міркування моделі входять у MAX_OUTPUT_TOKENS, тож тримаємо їх короткими:
+ * інакше на саму відповідь могло б не лишитися місця.
+ */
+const REASONING_EFFORT = "low";
 /** Відповіді короткі (картки показують решту); запас — на таблицю порівняння */
 const MAX_OUTPUT_TOKENS = 1000;
 
@@ -46,6 +51,7 @@ function createHandler(apiKey: string): Handler {
           apiKey,
           prompt: ASSISTANT_INSTRUCTIONS,
           maxOutputTokens: MAX_OUTPUT_TOKENS,
+          providerOptions: { openai: { reasoningEffort: REASONING_EFFORT } },
         }),
       },
     }),
